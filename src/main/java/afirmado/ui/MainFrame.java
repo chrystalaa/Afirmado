@@ -1,12 +1,20 @@
 package afirmado.ui;
 
-
 import afirmado.ui.panels.NavigationPanel;
 import afirmado.ui.panels.VerificationPanel;
 import afirmado.ui.panels.ReportPanel;
+import afirmado.ui.panels.SigningPanel;
 
-import java.awt.*;
-import javax.swing.*;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Dimension;
+
+import javax.swing.BorderFactory;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+
 
 /**
  * MainFrame: Serves as the primary application window
@@ -65,6 +73,9 @@ public class MainFrame extends JFrame{
         for (String page : PAGES) {
             JPanel panel = switch (page) {
 
+                case "Sign Document" ->
+                    new SigningPanel();
+
                 case "Verify Signature" ->
                         new VerificationPanel();
 
@@ -77,7 +88,8 @@ public class MainFrame extends JFrame{
 
             contentPanel.add(panel, page);
         }    
-    }
+}
+    
 
     /**
      * Displays the selected application screen.

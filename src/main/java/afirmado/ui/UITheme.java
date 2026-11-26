@@ -8,6 +8,7 @@ import javax.swing.*;
  * UITheme: Defines the shared visual styling
  * and resuable component styles of Afirmado.
  */
+
 public final class UITheme {
 
     // Brand colors
