@@ -1,5 +1,110 @@
 package afirmado.ui;
 
-public class MainFrame {
-    
+
+import afirmado.ui.panels.NavigationPanel;
+
+import java.awt.*;
+import javax.swing.*;
+
+/**
+ * MainFrame: Serves as the primary application window
+ * and manages navigation between feature panels.
+ */
+public class MainFrame extends JFrame{
+    private final CardLayout cardLayout;
+    private final JPanel contentPanel;
+    private final NavigationPanel navigationPanel;
+
+    // Available application screens
+    private static final String[] PAGES = {
+        "Sign Document",
+        "Verify Signature",
+        "Key Management",
+        "Reports",
+        "History",
+        "Audit Logs"
+    };
+
+    public MainFrame() {
+
+        // Window configuration
+        setTitle("Afirmado");
+        setSize(1200, 800);
+        setMinimumSize(new Dimension(900, 600));
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+
+        setLayout(new BorderLayout());
+
+        // Screen container
+        cardLayout = new CardLayout();
+        contentPanel = new JPanel(cardLayout);
+        contentPanel.setBackground(UITheme.BACKGROUND);
+
+        // Initialize navigation
+        navigationPanel = new NavigationPanel(
+                PAGES, this::showPage);
+
+        // Register application screens
+        initializePanels();
+
+        // Assemble main window
+        add(navigationPanel, BorderLayout.WEST);
+        add(contentPanel, BorderLayout.CENTER);
+
+        // Display initial screen
+        showPage(PAGES[0]);
+    }
+
+    /**
+     * Registers the application's feature panels.
+     */
+    private void initializePanels() {
+
+        // Temporary placeholders until integration
+        // e.g.: contentPanel.add(new SigningPanel(), "Sign Document");
+        for (String page : PAGES) {
+            contentPanel.add(createPlaceholder(page), page);
+        }
+    }
+
+    /**
+     * Displays the selected application screen.
+     *
+     * @param page the name of the screen to display
+     */
+    public void showPage(String page) {
+        cardLayout.show(contentPanel, page);
+    }
+
+    /**
+     * Creates a temporary panel for an unfinished feature.
+     *
+     * @param page the screen name
+     * @return the placeholder panel
+     */
+    private JPanel createPlaceholder(String page) {
+
+        JPanel panel = new JPanel(new BorderLayout());
+
+        panel.setBackground(UITheme.BACKGROUND);
+        panel.setBorder(BorderFactory.createEmptyBorder(
+                24, 24, 24, 24));
+
+        JLabel title = new JLabel(page);
+        title.setFont(UITheme.TITLE_FONT);
+        title.setForeground(UITheme.TEXT);
+
+        JLabel description = new JLabel(
+                "This feature is currently under development.",
+                SwingConstants.CENTER);
+
+        description.setFont(UITheme.BODY_FONT);
+        description.setForeground(UITheme.TEXT_SECONDARY);
+
+        panel.add(title, BorderLayout.NORTH);
+        panel.add(description, BorderLayout.CENTER);
+
+        return panel;
+    }
 }
