@@ -1,12 +1,15 @@
 package afirmado.persistence.repository;
 
 import afirmado.core.document.Document;
+import afirmado.core.document.StoredDocument;
+
 import java.util.List;
 import java.util.Optional;
 
 public interface DocumentRepository {
-    void save(Document doc);
-    Optional<Document> findById(String id);
-    List<Document> findAll();
-    boolean delete(String id);
+    long save(Document document);                    // returns the database-generated ID
+    boolean update(long id, Document document);      // stores the signature after signing
+    Optional<StoredDocument> findById(long id);
+    List<StoredDocument> findAll();
+    boolean delete(long id);
 }

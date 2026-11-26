@@ -1,4 +1,4 @@
-package afirmado.exceptions;
+package afirmado.exceptions.document;
 
 // Thrown when the storage layer fails.
 // Carries a message (what failed) and a cause (the original error).

@@ -5,6 +5,8 @@ import afirmado.persistence.repository.DocumentRepository;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,23 +17,54 @@ public class DocumentManagement {
         this.repository = repository;
     }
 
-    public Document addDocument(String name, byte[] content) {
-        if (name == null || name.isBlank())
-            throw new IllegalArgumentException("Document name is required");
-        if (content == null || content.length == 0)
-            throw new IllegalArgumentException("Document is empty");
-
-        Document doc = new Document(name, content);
-        repository.save(doc);
-        return doc;
+    // Adds a document with no signature: ready for signing.
+    public StoredDocument addDocument(byte[] content) {
+        return addDocument(content, null);
     }
 
-    public Document importFile(Path path) throws IOException {
-        byte[] content = Files.readAllBytes(path);
-        return addDocument(path.getFileName().toString(), content);
+    // Adds a document with a signature: ready for verification.
+    public StoredDocument addDocument(byte[] content, byte[] signature) {
+        Document document = new Document(content, signature, LocalDateTime.now());
+        long id = repository.save(document);
+        return new StoredDocument(id, document);
     }
 
-    public Optional<Document> getDocument(String id) { return repository.findById(id); }
-    public List<Document> listDocuments()            { return repository.findAll(); }
-    public boolean removeDocument(String id)         { return repository.delete(id); }
+    public StoredDocument importFile(Path path) throws IOException {
+        return addDocument(Files.readAllBytes(path));
+    }
+
+    // Saves the signed version of an existing document.
+    // Returns false if no document has that ID.
+    public boolean storeSigned(long id, Document signed) {
+        if (!signed.isSigned())
+            throw new IllegalArgumentException("Document is not signed");
+
+        Optional<StoredDocument> existing = repository.findById(id);
+        if (existing.isEmpty())
+            return false;
+
+        if (!Arrays.equals(existing.get().document().getContent(), signed.getContent()))
+            throw new IllegalArgumentException("Signed document does not match the stored content");
+
+        return repository.update(id, signed);
+    }
+
+    public Optional<StoredDocument> getDocument(long id) { return repository.findById(id); }
+    public List<StoredDocument> listDocuments()          { return repository.findAll(); }
+    public boolean removeDocument(long id)               { return repository.delete(id); }
+
+    // Optional: lists filtered by status, using the status on Document.
+    public List<StoredDocument> listReadyForSigning() {
+        return listByStatus(DocumentStatus.READY_FOR_SIGNING);
+    }
+
+    public List<StoredDocument> listReadyForVerification() {
+        return listByStatus(DocumentStatus.READY_FOR_VERIFICATION);
+    }
+
+    private List<StoredDocument> listByStatus(DocumentStatus status) {
+        return repository.findAll().stream()
+            .filter(stored -> stored.document().getStatus() == status)
+            .toList();
+    }
 }

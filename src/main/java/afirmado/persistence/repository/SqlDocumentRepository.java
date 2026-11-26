@@ -1,7 +1,8 @@
 package afirmado.persistence.repository;
 
 import afirmado.core.document.Document;
-import afirmado.exceptions.DocumentStorageException;
+import afirmado.core.document.StoredDocument;
+import afirmado.exceptions.document.DocumentStorageException;
 
 import java.sql.*;
 import java.time.LocalDateTime;
@@ -11,7 +12,7 @@ import java.util.Optional;
 
 public class SqlDocumentRepository implements DocumentRepository {
     private final String url;
-
+    // to use the SQLite driver on the file documents.db
     public SqlDocumentRepository(String dbPath) {
         this.url = "jdbc:sqlite:" + dbPath;
         createTable();
@@ -24,9 +25,9 @@ public class SqlDocumentRepository implements DocumentRepository {
     private void createTable() {
         String sql = """
             CREATE TABLE IF NOT EXISTS documents (
-                id         TEXT PRIMARY KEY,
-                name       TEXT NOT NULL,
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
                 content    BLOB NOT NULL,
+                signature  BLOB,
                 created_at TEXT NOT NULL
             )""";
         try (Connection conn = connect(); Statement st = conn.createStatement()) {
@@ -37,24 +38,42 @@ public class SqlDocumentRepository implements DocumentRepository {
     }
 
     @Override
-    public void save(Document doc) {
-        String sql = "INSERT INTO documents (id, name, content, created_at) VALUES (?, ?, ?, ?)";
-        try (Connection conn = connect(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, doc.getId());
-            ps.setString(2, doc.getName());
-            ps.setBytes(3, doc.getContent());
-            ps.setString(4, doc.getCreatedAt().toString());
+    public long save(Document document) {
+        String sql = "INSERT INTO documents (content, signature, created_at) VALUES (?, ?, ?)";
+        try (Connection conn = connect();
+            PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setBytes(1, document.getContent());
+            setSignature(ps, 2, document);
+            ps.setString(3, document.getCreatedAt().toString());
             ps.executeUpdate();
+
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) return keys.getLong(1);
+                throw new DocumentStorageException("Document saved but no ID was returned");
+            }
         } catch (SQLException e) {
-            throw new DocumentStorageException("Could not save document", e);
+            throw storageError("Could not save document", e);
+        }
+    }
+
+    // Only the signature changes after a document is first saved.
+    @Override
+    public boolean update(long id, Document document) {
+        String sql = "UPDATE documents SET signature = ? WHERE id = ?";
+        try (Connection conn = connect(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            setSignature(ps, 1, document);
+            ps.setLong(2, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw storageError("Could not update document", e);
         }
     }
 
     @Override
-    public Optional<Document> findById(String id) {
+    public Optional<StoredDocument> findById(long id) {
         String sql = "SELECT * FROM documents WHERE id = ?";
         try (Connection conn = connect(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, id);
+            ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(fromRow(rs)) : Optional.empty();
             }
@@ -64,9 +83,9 @@ public class SqlDocumentRepository implements DocumentRepository {
     }
 
     @Override
-    public List<Document> findAll() {
-        List<Document> docs = new ArrayList<>();
-        String sql = "SELECT * FROM documents ORDER BY created_at DESC";
+    public List<StoredDocument> findAll() {
+        List<StoredDocument> docs = new ArrayList<>();
+        String sql = "SELECT * FROM documents ORDER BY id DESC";   // newest first
         try (Connection conn = connect();
             Statement st = conn.createStatement();
             ResultSet rs = st.executeQuery(sql)) {
@@ -80,22 +99,40 @@ public class SqlDocumentRepository implements DocumentRepository {
     }
 
     @Override
-    public boolean delete(String id) {
+    public boolean delete(long id) {
         String sql = "DELETE FROM documents WHERE id = ?";
         try (Connection conn = connect(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, id);
+            ps.setLong(1, id);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             throw new DocumentStorageException("Could not delete document", e);
         }
     }
 
-    private Document fromRow(ResultSet rs) throws SQLException {
-        return new Document(
-            rs.getString("id"),
-            rs.getString("name"),
+    // Stores the signature, or SQL NULL when the document is unsigned.
+    private void setSignature(PreparedStatement ps, int index, Document document) throws SQLException {
+        byte[] signature = document.getSignature().orElse(null);
+        if (signature == null) {
+            ps.setNull(index, Types.BLOB);
+        } else {
+            ps.setBytes(index, signature);
+        }
+    }
+
+    // Turns a full database into a clear message; everything else keeps the given message.
+    private DocumentStorageException storageError(String message, SQLException e) {
+        // SQLite result code 13 = SQLITE_FULL (database or disk is full)
+        if ((e.getErrorCode() & 0xFF) == 13)
+            return new DocumentStorageException("No storage left in the database", e);
+        return new DocumentStorageException(message, e);
+    }
+
+    private StoredDocument fromRow(ResultSet rs) throws SQLException {
+        Document document = new Document(
             rs.getBytes("content"),
+            rs.getBytes("signature"),            // null when the column is NULL
             LocalDateTime.parse(rs.getString("created_at"))
         );
+        return new StoredDocument(rs.getLong("id"), document);
     }
 }
