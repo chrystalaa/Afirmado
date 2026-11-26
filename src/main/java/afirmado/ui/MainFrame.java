@@ -2,6 +2,7 @@ package afirmado.ui;
 
 
 import afirmado.ui.panels.NavigationPanel;
+import afirmado.ui.panels.SigningPanel;
 
 import java.awt.*;
 import javax.swing.*;
