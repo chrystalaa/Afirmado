@@ -1,6 +1,10 @@
 
 package afirmado.ui.panels;
 
+import afirmado.core.signing.SignatureService;
+import afirmado.core.signing.SignatureServiceSelector;
+import afirmado.ui.UITheme;
+
 // comes from Java AWT
 import java.awt.BorderLayout;
 import java.awt.GridBagConstraints;
@@ -14,8 +18,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
-import afirmado.ui.UITheme;
-
 public class SigningPanel extends JPanel {
 
     // UI components
@@ -28,6 +30,8 @@ public class SigningPanel extends JPanel {
     // represents input or selection components
     private JTextField documentField;
     private JComboBox<String> algorithmComboBox;
+    private SignatureServiceSelector serviceSelector;
+    private SignatureService signatureService;
     private JComboBox<String> keyComboBox;
 
     private JButton browseButton;
@@ -35,8 +39,35 @@ public class SigningPanel extends JPanel {
 
     // constructor is executed whenever we create a new SigningPanel object
     public SigningPanel() {
-        initializeComponents();     // initializes the components that we previously declared
-        setupLayout();          // after creating the components, we arrange them inside the panel
+        setLayout(new BorderLayout());
+        setBackground(UITheme.BACKGROUND);
+
+        // initializes the selector
+        serviceSelector = new SignatureServiceSelector();
+
+        // creates the components used in the Signing Panel
+        initializeComponents();
+
+        // updates the service whenever the user changes the selected algorithm
+        algorithmComboBox.addActionListener(
+            e -> updateSignatureService()
+        );
+
+        // selects the initial signature service
+        updateSignatureService();
+
+        // arranges the components in the panel
+        setupLayout();
+    }
+
+    // Updates the signature service based on the selected algorithm
+    private void updateSignatureService() {
+
+        String selectedAlgorithm =
+            (String) algorithmComboBox.getSelectedItem();
+
+        signatureService =
+            serviceSelector.createService(selectedAlgorithm);
     }
 
     // creates the components used in the Signing Panel
