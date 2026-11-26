@@ -2,6 +2,8 @@ package afirmado.ui;
 
 
 import afirmado.ui.panels.NavigationPanel;
+import afirmado.ui.panels.VerificationPanel;
+import afirmado.ui.panels.ReportPanel;
 
 import java.awt.*;
 import javax.swing.*;
@@ -60,12 +62,21 @@ public class MainFrame extends JFrame{
      * Registers the application's feature panels.
      */
     private void initializePanels() {
-
-        // Temporary placeholders until integration
-        // e.g.: contentPanel.add(new SigningPanel(), "Sign Document");
         for (String page : PAGES) {
-            contentPanel.add(createPlaceholder(page), page);
-        }
+            JPanel panel = switch (page) {
+
+                case "Verify Signature" ->
+                        new VerificationPanel();
+
+                case "Reports" ->
+                        new ReportPanel();
+
+                default ->
+                        createPlaceholder(page);
+            };
+
+            contentPanel.add(panel, page);
+        }    
     }
 
     /**
