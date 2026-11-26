@@ -1,11 +1,18 @@
 package afirmado.ui;
 
 
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Dimension;
+
+import javax.swing.BorderFactory;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+
 import afirmado.ui.panels.NavigationPanel;
 import afirmado.ui.panels.SigningPanel;
-
-import java.awt.*;
-import javax.swing.*;
 
 /**
  * MainFrame: Serves as the primary application window
@@ -62,12 +69,15 @@ public class MainFrame extends JFrame{
      */
     private void initializePanels() {
 
-        // Temporary placeholders until integration
-        // e.g.: contentPanel.add(new SigningPanel(), "Sign Document");
-        for (String page : PAGES) {
-            contentPanel.add(createPlaceholder(page), page);
-        }
+        // display the actual Signing Panel
+        contentPanel.add(new SigningPanel(), "Sign Document");
+
+        // temporary placeholders for unfinished features
+        for (int i = 1; i < PAGES.length; i++) {
+            contentPanel.add(createPlaceholder(PAGES[i]), PAGES[i]);
     }
+}
+    
 
     /**
      * Displays the selected application screen.
