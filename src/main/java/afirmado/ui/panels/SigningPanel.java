@@ -1,6 +1,7 @@
 
 package afirmado.ui.panels;
 
+// comes from Java AWT
 import java.awt.BorderLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -24,6 +25,7 @@ public class SigningPanel extends JPanel {
     private JLabel keyLabel;
     private JLabel statusLabel;
 
+    // represents input or selection components
     private JTextField documentField;
     private JComboBox<String> algorithmComboBox;
     private JComboBox<String> keyComboBox;
@@ -31,12 +33,13 @@ public class SigningPanel extends JPanel {
     private JButton browseButton;
     private JButton signButton;
 
+    // constructor is executed whenever we create a new SigningPanel object
     public SigningPanel() {
-        initializeComponents();
-        setupLayout();
+        initializeComponents();     // initializes the components that we previously declared
+        setupLayout();          // after creating the components, we arrange them inside the panel
     }
 
-    // Creates the components used in the Signing Panel
+    // creates the components used in the Signing Panel
     private void initializeComponents() {
 
         titleLabel = new JLabel("Sign a Document");
@@ -58,19 +61,19 @@ public class SigningPanel extends JPanel {
         signButton = new JButton("Sign Document");
     }
 
-    // Arranges the components in the panel
+    // arranges the components in the panel
     private void setupLayout() {
 
         setLayout(new BorderLayout(20, 20));
         setBackground(UITheme.BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
-        // Title
+        // title
         titleLabel.setFont(UITheme.TITLE_FONT);
         titleLabel.setForeground(UITheme.TEXT);
         add(titleLabel, BorderLayout.NORTH);
 
-        // Form panel
+        // form panel
         JPanel formPanel = new JPanel(new GridBagLayout());
         formPanel.setBackground(UITheme.BACKGROUND);
 
@@ -79,7 +82,7 @@ public class SigningPanel extends JPanel {
         gbc.anchor = GridBagConstraints.WEST;
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        // Document selection
+        // document selection
         gbc.gridx = 0;
         gbc.gridy = 0;
         gbc.weightx = 0;
@@ -93,7 +96,7 @@ public class SigningPanel extends JPanel {
         gbc.weightx = 0;
         formPanel.add(browseButton, gbc);
 
-        // Algorithm selection
+        // algorithm selection
         gbc.gridx = 0;
         gbc.gridy = 1;
         formPanel.add(algorithmLabel, gbc);
@@ -102,7 +105,7 @@ public class SigningPanel extends JPanel {
         gbc.gridwidth = 2;
         formPanel.add(algorithmComboBox, gbc);
 
-        // Private key selection
+        // private key selection
         gbc.gridx = 0;
         gbc.gridy = 2;
         gbc.gridwidth = 1;
@@ -114,7 +117,7 @@ public class SigningPanel extends JPanel {
 
         add(formPanel, BorderLayout.CENTER);
 
-        // Bottom panel
+        // bottom panel
         JPanel bottomPanel = new JPanel(new BorderLayout(15, 10));
         bottomPanel.setBackground(UITheme.BACKGROUND);
 
