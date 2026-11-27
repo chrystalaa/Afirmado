@@ -2,18 +2,26 @@ package afirmado.core.keymanagement;
 
 import java.security.*;
 import java.security.spec.InvalidKeySpecException;
+import java.util.Arrays;
 
-import javax.crypto.spec.PBEKeySpec;
-import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.*;
+import javax.crypto.*;
+
+import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public class PrivateKeyStorageService {
 
     // Constants for salting and encryption
     private static final int SALT_LEN = 16; // bytes 
-    private static final int NONCE_LEN = 12; // bytes (96-bit)
+    private static final int IV_LEN = 12; // bytes (96-bit)
     private static final int KEY_BITS = 256; // secret key size
-    private static final int ITERATION_COUNT = 600_000; // hash n times 
+    private static final int ITERATION_COUNT = 600000; // hash n times, std for PBKDF2-HMAC-SHA256
+    private static final int TAG_BITS = 128; // GCM tag length
+    private static final int HEADER_LEN = 4 + SALT_LEN;
 
+    private static final SecureRandom RNG = new SecureRandom();
 
     private static byte[] getSecretKey(char[] password, byte[] salt, int iterations) throws NoSuchAlgorithmException, InvalidKeySpecException{
         // Specifications for secret key to create
@@ -29,8 +37,32 @@ public class PrivateKeyStorageService {
         }
     }
 
-    public static void storeKey(String alias, PrivateKey privateKey, char[] password){
+    public static byte[] storeKey(String alias, PrivateKey privateKey, char[] password) throws GeneralSecurityException {
         
-        // Uses password to create salt and peppered key
+        byte[] salt = new byte[SALT_LEN];
+        byte[] IV = new byte[IV_LEN];
+        RNG.nextBytes(salt);
+        RNG.nextBytes(IV);
+        
+        // Create header for PKCS-8 file
+        byte[] header = ByteBuffer.allocate(HEADER_LEN)
+                                  .putInt(ITERATION_COUNT)
+                                  .put(salt)
+                                  .array();
+        // Generate AES key and 
+        byte[] aesKey = getSecretKey(password, salt, ITERATION_COUNT);
+        byte[] pkcs8 = privateKey.getEncoded();
+        
+        try {
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(aesKey, "AES"), new GCMParameterSpec(TAG_BITS, IV));
+            cipher.updateAAD(header);
+            byte[] cipherText = cipher.doFinal(pkcs8);
+            
+            return ByteBuffer.allocate(HEADER_LEN + IV_LEN + cipherText.length).put(header).put(IV).put(cipherText).array();
+        } finally {
+            Arrays.fill(aesKey, (byte) 0);
+            Arrays.fill(pkcs8, (byte) 0);
+        }
     }
 }
