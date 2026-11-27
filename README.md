@@ -1,7 +1,11 @@
+
 # Afirmado
 
+A Digital Signature and Document Verification System built with Java, Swing, Maven, and SQLite.
+
 ## Project Structure
-```
+
+```text
 Afirmado/
 ├── src/
 │   ├── main/
@@ -11,16 +15,16 @@ Afirmado/
 │   │   │       │
 │   │   │       ├── core/
 │   │   │       │   ├── keymanagement/
-│   │   │       │   │   ├── KeyManagement.java
-│   │   │       │   │   ├── PrivateKeyStorage.java
-│   │   │       │   │   └── PublicKeyStorage.java
+│   │   │       │   │   ├── KeyManagementService.java
+│   │   │       │   │   ├── PrivateKeyStorageService.java
+│   │   │       │   │   └── PublicKeyStorageService.java
 │   │   │       │   │
 │   │   │       │   ├── signing/
 │   │   │       │   │   ├── ECDSASignatureFactory.java
 │   │   │       │   │   ├── ECDSASignatureService.java
+│   │   │       │   │   ├── HashingService.java
 │   │   │       │   │   ├── RSASignatureFactory.java
 │   │   │       │   │   ├── RSASignatureService.java
-│   │   │       │   │   ├── HashingService.java
 │   │   │       │   │   ├── SignatureFactory.java
 │   │   │       │   │   ├── SignatureService.java
 │   │   │       │   │   └── SignatureServiceSelector.java
@@ -34,21 +38,16 @@ Afirmado/
 │   │   │       │       ├── Document.java
 │   │   │       │       ├── DocumentManagement.java
 │   │   │       │       ├── DocumentStatus.java
-|   |   |       |       └── StoredDocument.java
+│   │   │       │       └── StoredDocument.java
 │   │   │       │
 │   │   │       ├── persistence/
 │   │   │       │   ├── keystore/
-│   │   │       │   │   ├── KeyStoreManager.java
-│   │   │       │   │   └── PublicKeyRegistry.java
 │   │   │       │   │
 │   │   │       │   └── repository/
 │   │   │       │       ├── DocumentRepository.java
-│   │   │       │       ├── SignatureRecord.java
-│   │   │       │       └── SignatureRepository.java
+│   │   │       │       └── SqlDocumentRepository.java
 │   │   │       │
 │   │   │       ├── audit/
-│   │   │       │   ├── AuditLogger.java
-│   │   │       │   └── AuditEntry.java
 │   │   │       │
 │   │   │       ├── events/
 │   │   │       │   ├── AppEvent.java
@@ -57,13 +56,15 @@ Afirmado/
 │   │   │       │   └── EventPublisher.java
 │   │   │       │
 │   │   │       ├── exceptions/
-│   │   │       │   ├── KeyManagementException.java
-│   │   │       │   ├── SigningException.java
-│   │   │       │   ├── VerificationException.java
-│   │   │       │   └── DocumentException.java
+│   │   │       │   ├── KeyDecryptionException.java
+│   │   │       │   ├── KeyTypeMismatchException.java
+│   │   │       │   │
+│   │   │       │   └── document/
+│   │   │       │       ├── DocumentStorageException.java
+│   │   │       │       ├── EmptyDocumentException.java
+│   │   │       │       └── UnsignedDocumentException.java
 │   │   │       │
 │   │   │       ├── util/
-│   │   │       │   └── HashService.java
 │   │   │       │
 │   │   │       └── ui/
 │   │   │           ├── MainFrame.java
@@ -71,45 +72,23 @@ Afirmado/
 │   │   │           │
 │   │   │           ├── panels/
 │   │   │           │   ├── NavigationPanel.java
-│   │   │           │   ├── KeyManagementPanel.java
+│   │   │           │   ├── ReportPanel.java
 │   │   │           │   ├── SigningPanel.java
-│   │   │           │   ├── VerificationPanel.java
-│   │   │           │   ├── HistoryPanel.java
-│   │   │           │   └── AuditLogPanel.java
+│   │   │           │   └── VerificationPanel.java
 │   │   │           │
 │   │   │           └── components/
 │   │   │
 │   │   └── resources/
-│   │       ├── icons/
-│   │       ├── images/
-│   │       └── fonts/
 │   │
 │   └── test/
-│       ├── java/
-│       │   └── afirmado/
-│       │       ├── core/
-│       │       │   ├── keymanagement/
-│       │       │   ├── signing/
-│       │       │   ├── verification/
-│       │       │   └── document/
-│       │       ├── persistence/
-│       │       │   ├── keystore/
-│       │       │   └── repository/
-│       │       ├── audit/
-│       │       ├── events/
-│       │       └── util/
-│       │
-│       └── resources/
-│           ├── documents/
-│           └── signatures/
+│       └── java/
+│           └── afirmado/
+│               └── core/
+│                   └── signing/
+│                       ├── HashingServiceTest.java
+│                       └── SignatureServiceTest.java
 │
-├── docs/
-├── .mvn/
-│   └── wrapper/
-│       └── maven-wrapper.properties
 ├── .gitignore
-├── mvnw
-├── mvnw.cmd
 ├── pom.xml
 └── README.md
 ```
