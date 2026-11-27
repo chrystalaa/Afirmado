@@ -4,7 +4,7 @@ import java.security.*;
 public class KeyManagementService {
     private final static int BIT_SIZE = 2048; 
 
-    public void createPersistentKey(String sigType, String alias) throws NoSuchAlgorithmException {
+    public void createPersistentKey(String sigType, String alias, char[] password) throws NoSuchAlgorithmException {
         KeyPairGenerator generator = KeyPairGenerator.getInstance(sigType);
         generator.initialize(BIT_SIZE);
         KeyPair pair = generator.generateKeyPair();
