@@ -11,23 +11,30 @@ Afirmado/
 │   │   │       │
 │   │   │       ├── core/
 │   │   │       │   ├── keymanagement/
-│   │   │       │   │   ├── KeyPairService.java
-│   │   │       │   │   ├── RSAKeyPairService.java
-│   │   │       │   │   └── ECKeyPairService.java
+│   │   │       │   │   ├── KeyManagement.java
+│   │   │       │   │   ├── PrivateKeyStorage.java
+│   │   │       │   │   └── PublicKeyStorage.java
 │   │   │       │   │
 │   │   │       │   ├── signing/
-│   │   │       │   │   ├── SignatureService.java
-│   │   │       │   │   ├── RSASignatureService.java
+│   │   │       │   │   ├── ECDSASignatureFactory.java
 │   │   │       │   │   ├── ECDSASignatureService.java
-│   │   │       │   │   └── SignatureServiceFactory.java
+│   │   │       │   │   ├── RSASignatureFactory.java
+│   │   │       │   │   ├── RSASignatureService.java
+│   │   │       │   │   ├── HashingService.java
+│   │   │       │   │   ├── SignatureFactory.java
+│   │   │       │   │   ├── SignatureService.java
+│   │   │       │   │   └── SignatureServiceSelector.java
 │   │   │       │   │
 │   │   │       │   ├── verification/
-│   │   │       │   │   ├── VerificationService.java
-│   │   │       │   │   └── VerificationResult.java
+│   │   │       │   │   ├── VerificationReport.java
+│   │   │       │   │   ├── VerificationResult.java
+│   │   │       │   │   └── VerificationService.java
 │   │   │       │   │
 │   │   │       │   └── document/
 │   │   │       │       ├── Document.java
-│   │   │       │       └── DocumentService.java
+│   │   │       │       ├── DocumentManagement.java
+│   │   │       │       ├── DocumentStatus.java
+|   |   |       |       └── StoredDocument.java
 │   │   │       │
 │   │   │       ├── persistence/
 │   │   │       │   ├── keystore/
@@ -46,6 +53,7 @@ Afirmado/
 │   │   │       ├── events/
 │   │   │       │   ├── AppEvent.java
 │   │   │       │   ├── AppEventListener.java
+│   │   │       │   ├── AppEventType.java
 │   │   │       │   └── EventPublisher.java
 │   │   │       │
 │   │   │       ├── exceptions/
