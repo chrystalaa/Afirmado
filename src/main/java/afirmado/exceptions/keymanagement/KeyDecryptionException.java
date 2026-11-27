@@ -1,4 +1,4 @@
-package afirmado.exceptions;
+package afirmado.exceptions.keymanagement;
 
 import java.security.GeneralSecurityException;
 
