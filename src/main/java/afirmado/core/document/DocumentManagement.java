@@ -17,12 +17,12 @@ public class DocumentManagement {
         this.repository = repository;
     }
 
-    // Adds a document with no signature: ready for signing.
+    // Stores a document with no signature: ready for signing.
     public StoredDocument addDocument(byte[] content) {
         return addDocument(content, null);
     }
 
-    // Adds a document with a signature: ready for verification.
+    // Stores a document as given. With a signature it is ready for verification.
     public StoredDocument addDocument(byte[] content, byte[] signature) {
         Document document = new Document(content, signature, LocalDateTime.now());
         long id = repository.save(document);
@@ -33,7 +33,7 @@ public class DocumentManagement {
         return addDocument(Files.readAllBytes(path));
     }
 
-    // Saves the signed version of an existing document.
+    // Records the signed version of an existing document (moves it to the signed table).
     // Returns false if no document has that ID.
     public boolean storeSigned(long id, Document signed) {
         if (!signed.isSigned())
@@ -53,18 +53,12 @@ public class DocumentManagement {
     public List<StoredDocument> listDocuments()          { return repository.findAll(); }
     public boolean removeDocument(long id)               { return repository.delete(id); }
 
-    // Optional: lists filtered by status, using the status on Document.
+    // The repository picks the right table for each status.
     public List<StoredDocument> listReadyForSigning() {
-        return listByStatus(DocumentStatus.READY_FOR_SIGNING);
+        return repository.findByStatus(DocumentStatus.READY_FOR_SIGNING);
     }
 
     public List<StoredDocument> listReadyForVerification() {
-        return listByStatus(DocumentStatus.READY_FOR_VERIFICATION);
-    }
-
-    private List<StoredDocument> listByStatus(DocumentStatus status) {
-        return repository.findAll().stream()
-            .filter(stored -> stored.document().getStatus() == status)
-            .toList();
+        return repository.findByStatus(DocumentStatus.READY_FOR_VERIFICATION);
     }
 }
