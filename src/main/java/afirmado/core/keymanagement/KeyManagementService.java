@@ -1,6 +1,8 @@
 package afirmado.core.keymanagement;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.io.File;
+import java.io.FileNotFoundException;
 import java.security.*;
 import java.io.IOException;
 
@@ -25,12 +27,23 @@ public class KeyManagementService {
         // Query key using alias
     }
 
-    public void getPrivateKey(String alias, char[] password){
-        // Check if password yields same hash,
+    public PrivateKey getPrivateKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
+        byte[] blob = queryFile(alias, "private");
+        return PrivateKeyStorageService.loadKey(blob, password, algo);
     }
 
-    public void rotateKey(String alias, char[] password){
+    public void rotateKey(String alias, char[] password, String algo) throws IOException, GeneralSecurityException {
         // If authorized, overwrites curr private key, gen new key, add to list of public keys for alias
-        getPrivateKey(alias, password);
+        getPrivateKey(alias, password, algo);
+    }
+
+    private byte[] queryFile(String alias, String keyType) throws IOException{
+        String extension = keyType.equals("public") ? ".pub" : ".key";
+        File f = new File(directory, alias + extension);
+        if (f.isFile()) {
+            return Files.readAllBytes(f.toPath());
+        }
+
+        throw new FileNotFoundException("a");
     }
 }
