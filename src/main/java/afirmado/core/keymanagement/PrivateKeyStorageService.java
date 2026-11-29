@@ -8,8 +8,7 @@ import javax.crypto.spec.*;
 import javax.crypto.*;
 
 import java.nio.ByteBuffer;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.security.spec.PKCS8EncodedKeySpec;
 
 public class PrivateKeyStorageService {
 
@@ -25,7 +24,7 @@ public class PrivateKeyStorageService {
 
     private static byte[] getSecretKey(char[] password, byte[] salt, int iterations) throws NoSuchAlgorithmException, InvalidKeySpecException{
         // Specifications for secret key to create
-        PBEKeySpec spec = new PBEKeySpec(password, salt, ITERATION_COUNT, KEY_BITS);
+        PBEKeySpec spec = new PBEKeySpec(password, salt, iterations, KEY_BITS);
 
         // Create salted secret key
         try {
