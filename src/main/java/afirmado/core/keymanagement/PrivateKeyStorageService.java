@@ -33,6 +33,7 @@ public class PrivateKeyStorageService {
                                    .getEncoded();
         } finally {
             spec.clearPassword();
+            Arrays.fill(password, '\0');
         }
     }
 
@@ -64,4 +65,6 @@ public class PrivateKeyStorageService {
             Arrays.fill(pkcs8, (byte) 0);
         }
     }
+
+    public static 
 }
