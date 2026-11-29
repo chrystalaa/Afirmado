@@ -6,6 +6,7 @@ import java.io.IOException;
 
 public class KeyManagementService {
     private final static int BIT_SIZE = 2048; 
+    private final static String directory = "src/main/java/afirmado/persistence/keystore/";
 
     public static void createPersistentKey(String sigType, String alias, char[] password) throws GeneralSecurityException, IOException {
         KeyPairGenerator generator = KeyPairGenerator.getInstance(sigType);
@@ -15,8 +16,9 @@ public class KeyManagementService {
         PrivateKey privateKey = pair.getPrivate();
         PublicKey publicKey = pair.getPublic();
 
+        // Write private key, store in private subdir
         byte[] blob = PrivateKeyStorageService.storeKey(alias, privateKey, password);
-        Files.write(Path.of("src/main/java/afirmado/persistence/keystore//"+ alias + ".key"), blob);
+        Files.write(Path.of(directory + "private//" + alias + ".key"), blob);
     }
 
     public void getPublicKey(String alias){
