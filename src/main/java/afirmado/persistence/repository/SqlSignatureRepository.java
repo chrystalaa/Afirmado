@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+// TODO: provide the proper format for signature to be stored
 public class SqlSignatureRepository implements SignatureRepository {
     private final String url;
 
