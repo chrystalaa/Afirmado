@@ -41,7 +41,6 @@ public class PrivateKeyStorageService {
     }
 
     public static byte[] storeKey(String alias, PrivateKey privateKey, char[] password) throws GeneralSecurityException {
-        
         byte[] salt = new byte[SALT_LEN];
         byte[] IV = new byte[IV_LEN];
         RNG.nextBytes(salt);
@@ -52,20 +51,21 @@ public class PrivateKeyStorageService {
                                   .putInt(ITERATION_COUNT)
                                   .put(salt)
                                   .array();
-        // Generate AES key and 
+        
+        // Generate AES key and byte-equiv of priv key 
         byte[] aesKey = getSecretKey(password, salt, ITERATION_COUNT);
-        byte[] pkcs8 = privateKey.getEncoded();
+        byte[] priv = privateKey.getEncoded();
         
         try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(aesKey, "AES"), new GCMParameterSpec(TAG_BITS, IV));
             cipher.updateAAD(header);
-            byte[] cipherText = cipher.doFinal(pkcs8);
+            byte[] cipherText = cipher.doFinal(priv);
             
             return ByteBuffer.allocate(HEADER_LEN + IV_LEN + cipherText.length).put(header).put(IV).put(cipherText).array();
         } finally {
             Arrays.fill(aesKey, (byte) 0);
-            Arrays.fill(pkcs8, (byte) 0);
+            Arrays.fill(priv, (byte) 0);
         }
     }
 
