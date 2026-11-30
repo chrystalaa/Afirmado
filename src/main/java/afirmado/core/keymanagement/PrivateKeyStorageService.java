@@ -1,15 +1,11 @@
 package afirmado.core.keymanagement;
 
 import java.security.*;
-import java.security.spec.InvalidKeySpecException;
-import java.security.spec.KeySpec;
 import java.util.Arrays;
 
 import javax.crypto.spec.*;
 import javax.crypto.*;
 
-import java.io.File;
-import java.io.FileInputStream;
 import java.nio.ByteBuffer;
 import java.security.spec.PKCS8EncodedKeySpec;
 
