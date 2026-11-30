@@ -1,9 +1,14 @@
+
 package afirmado.ui;
 
 import afirmado.ui.panels.NavigationPanel;
 import afirmado.ui.panels.VerificationPanel;
 import afirmado.ui.panels.ReportPanel;
 import afirmado.ui.panels.SigningPanel;
+import afirmado.ui.panels.HistoryPanel;
+
+import afirmado.core.document.DocumentManagement;
+import afirmado.core.signature.ActivityManagement;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -20,10 +25,14 @@ import javax.swing.SwingConstants;
  * MainFrame: Serves as the primary application window
  * and manages navigation between feature panels.
  */
-public class MainFrame extends JFrame{
+public class MainFrame extends JFrame {
+
     private final CardLayout cardLayout;
     private final JPanel contentPanel;
     private final NavigationPanel navigationPanel;
+
+    private final DocumentManagement documents;
+    private final ActivityManagement activities;
 
     // Available application screens
     private static final String[] PAGES = {
@@ -35,7 +44,12 @@ public class MainFrame extends JFrame{
         "Audit Logs"
     };
 
-    public MainFrame() {
+    public MainFrame(
+            DocumentManagement documents,
+            ActivityManagement activities) {
+
+        this.documents = documents;
+        this.activities = activities;
 
         // Window configuration
         setTitle("Afirmado");
@@ -53,7 +67,9 @@ public class MainFrame extends JFrame{
 
         // Initialize navigation
         navigationPanel = new NavigationPanel(
-                PAGES, this::showPage);
+            PAGES,
+            this::showPage
+        );
 
         // Register application screens
         initializePanels();
@@ -70,26 +86,30 @@ public class MainFrame extends JFrame{
      * Registers the application's feature panels.
      */
     private void initializePanels() {
+
         for (String page : PAGES) {
+
             JPanel panel = switch (page) {
 
                 case "Sign Document" ->
                     new SigningPanel();
 
                 case "Verify Signature" ->
-                        new VerificationPanel();
+                    new VerificationPanel();
 
                 case "Reports" ->
-                        new ReportPanel();
+                    new ReportPanel();
+
+                case "History" ->
+                    new HistoryPanel(documents, activities);
 
                 default ->
-                        createPlaceholder(page);
+                    createPlaceholder(page);
             };
 
             contentPanel.add(panel, page);
-        }    
-}
-    
+        }
+    }
 
     /**
      * Displays the selected application screen.
@@ -112,15 +132,17 @@ public class MainFrame extends JFrame{
 
         panel.setBackground(UITheme.BACKGROUND);
         panel.setBorder(BorderFactory.createEmptyBorder(
-                24, 24, 24, 24));
+            24, 24, 24, 24
+        ));
 
         JLabel title = new JLabel(page);
         title.setFont(UITheme.TITLE_FONT);
         title.setForeground(UITheme.TEXT);
 
         JLabel description = new JLabel(
-                "This feature is currently under development.",
-                SwingConstants.CENTER);
+            "This feature is currently under development.",
+            SwingConstants.CENTER
+        );
 
         description.setFont(UITheme.BODY_FONT);
         description.setForeground(UITheme.TEXT_SECONDARY);
