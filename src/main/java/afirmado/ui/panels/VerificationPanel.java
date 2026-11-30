@@ -24,7 +24,7 @@ public class VerificationPanel extends JPanel{
         setBorder(BorderFactory.createEmptyBorder(
                 24, 24, 24, 24));
 
-        // Initialize input components
+        // initialize input components
         documentField = createFileField();
         signatureField = createFileField();
         publicKeyField = createFileField();
@@ -32,14 +32,14 @@ public class VerificationPanel extends JPanel{
         algorithmBox = new JComboBox<>(new String[]{
                 "SHA256withRSA",
                 "SHA256withECDSA"
-                // May add additional algoritms 
+                // may add additional algorithms 
         });
 
         statusLabel = new JLabel("No verification performed yet.", SwingConstants.CENTER);
         statusLabel.setFont(UITheme.BODY_FONT);
         statusLabel.setForeground(UITheme.TEXT_SECONDARY);
 
-        // Assemble panel
+        // assemble panel
         add(createHeader(), BorderLayout.NORTH);
         add(createForm(), BorderLayout.CENTER);
         add(statusLabel, BorderLayout.SOUTH);
@@ -48,8 +48,6 @@ public class VerificationPanel extends JPanel{
     /**
      * Creates the panel heading and description.
      */
-
-    
     private JPanel createHeader() {
 
         JPanel header = new JPanel();
@@ -90,7 +88,7 @@ public class VerificationPanel extends JPanel{
         form.add(createFileRow(
                 "Public Key", publicKeyField));
 
-        // Algorithm selection
+        // algorithm selections
         JPanel algorithmPanel = new JPanel(new BorderLayout(0, 8));
         algorithmPanel.setOpaque(false);
 
@@ -168,8 +166,7 @@ public class VerificationPanel extends JPanel{
      */
     private JPanel createActionButtons() {
 
-        JPanel buttons = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 
         buttons.setOpaque(false);
 
@@ -200,9 +197,7 @@ public class VerificationPanel extends JPanel{
                 || publicKeyField.getText().isBlank()) {
 
             statusLabel.setForeground(UITheme.ERROR);
-
-            statusLabel.setText(
-                    "Please select all required files.");
+            statusLabel.setText("Please select all required files.");
 
             return;
         }
@@ -213,9 +208,7 @@ public class VerificationPanel extends JPanel{
         // TODO: Display the generated VerificationReport.
 
         statusLabel.setForeground(UITheme.TEXT_SECONDARY);
-
-        statusLabel.setText(
-                "Inputs selected. Verification integration is pending.");
+        statusLabel.setText("Inputs selected. Verification integration is pending.");
     }
 
     /**
