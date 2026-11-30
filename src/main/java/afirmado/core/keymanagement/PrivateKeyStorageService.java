@@ -18,27 +18,11 @@ public class PrivateKeyStorageService {
     // Constants for salting and encryption
     private static final int SALT_LEN = 16; // bytes 
     private static final int IV_LEN = 12; // bytes (96-bit)
-    private static final int KEY_BITS = 256; // secret key size
     private static final int ITERATION_COUNT = 600000; // hash n times, std for PBKDF2-HMAC-SHA256
     private static final int TAG_BITS = 128; // GCM tag length
     private static final int HEADER_LEN = 4 + SALT_LEN;
 
     private static final SecureRandom RNG = new SecureRandom();
-
-    private static byte[] getSecretKey(char[] password, byte[] salt, int iterations) throws NoSuchAlgorithmException, InvalidKeySpecException{
-        // Specifications for secret key to create
-        PBEKeySpec spec = new PBEKeySpec(password, salt, iterations, KEY_BITS);
-
-        // Create salted secret key
-        try {
-            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-                                   .generateSecret(spec)
-                                   .getEncoded();
-        } finally {
-            spec.clearPassword();
-            Arrays.fill(password, '\0');
-        }
-    }
 
     public static byte[] storeKey(String alias, PrivateKey privateKey, char[] password) throws GeneralSecurityException {
         byte[] salt = new byte[SALT_LEN];
@@ -53,7 +37,7 @@ public class PrivateKeyStorageService {
                                   .array();
         
         // Generate AES key and byte-equiv of priv key 
-        byte[] aesKey = getSecretKey(password, salt, ITERATION_COUNT);
+        byte[] aesKey = SecretKeyDerivation.getPassDerivedAES(password, salt, ITERATION_COUNT);
         byte[] priv = privateKey.getEncoded();
         
         try {
@@ -68,6 +52,8 @@ public class PrivateKeyStorageService {
             Arrays.fill(priv, (byte) 0);
         }
     }
+
+    // TODO: Add alias to header of encrypted private key
 
     public static PrivateKey loadKey(byte[] blob, char[] password, String algo) throws GeneralSecurityException {
         
@@ -92,7 +78,7 @@ public class PrivateKeyStorageService {
         byte[] cipherText = new byte[buf.remaining()];
         buf.get(cipherText);
 
-        byte[] aesKey = getSecretKey(password, salt, iterations);
+        byte[] aesKey = SecretKeyDerivation.getPassDerivedAES(password, salt, iterations);
         byte[] pkcs8 = null;
         try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
