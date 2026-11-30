@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import afirmado.core.document.Document;
 import afirmado.core.document.DocumentManagement;
+import afirmado.core.document.DocumentStatus;
 import afirmado.core.document.StoredDocument;
 import afirmado.persistence.repository.DocumentRepository;
 
@@ -209,6 +210,13 @@ public class SigningWorkflowServiceTest {
             );
 
             return id;
+        }
+
+        @Override
+        public List<StoredDocument> findByStatus(DocumentStatus status) {
+            return documents.values().stream()
+                .filter(stored -> stored.document().getStatus() == status)
+                .toList();
         }
 
         @Override
