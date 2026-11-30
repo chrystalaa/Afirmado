@@ -1,19 +1,19 @@
 package afirmado.core.keymanagement;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.io.File;
-import java.io.FileNotFoundException;
+import java.nio.file.StandardOpenOption;
 import java.security.*;
-import java.util.Base64;
+import java.util.Arrays;
 import java.io.IOException;
 
 public class KeyManagementService {
-    private final static int BIT_SIZE = 2048; 
+    private final static int RSA_SIZE = 2048;
+    private final static int EC_SIZE = 256; 
     private final static String directory = "src/main/java/afirmado/persistence/keystore/";
 
-    public static void createPersistentKey(String sigType, String alias, char[] password) throws GeneralSecurityException, IOException {
-        KeyPairGenerator generator = KeyPairGenerator.getInstance(sigType);
-        generator.initialize(BIT_SIZE);
+    public static void createPersistentKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance(algo);
+        generator.initialize(EC_SIZE);
         KeyPair pair = generator.generateKeyPair();
 
         PrivateKey privateKey = pair.getPrivate();
@@ -21,13 +21,18 @@ public class KeyManagementService {
 
         // Write private key, store in private subdir
         byte[] blob = PrivateKeyStorageService.storeKey(alias, privateKey, password);
-
         Files.createDirectories(Path.of(directory + "/private"));
-
         Files.write(Path.of(directory + "private//" + alias + ".key"), blob);
+
+        blob = PublicKeyStorageService.storeKey(alias, publicKey);
+        Files.createDirectories(Path.of(directory + "/public"));
+        Files.write(Path.of(directory + "public//" + alias + ".pub"), blob, StandardOpenOption.CREATE_NEW);
+        Arrays.fill(blob, (byte) 0);
     }
 
-    public static void getPublicKey(String alias){
+    public static PublicKey getPublicKey(String alias, String algo) throws GeneralSecurityException, IOException {
+        byte[] blob = queryFile(alias, "public");
+        return PublicKeyStorageService.loadKey(blob, algo);
         // Query key using alias
     }
 
