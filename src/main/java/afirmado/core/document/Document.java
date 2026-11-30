@@ -9,16 +9,17 @@ import java.util.Objects;
 import java.util.Optional;
 
 public class Document {
+    // document is made up of the sig, content, its date
     private final byte[] content;
-    private final byte[] signature;          // null while the document is unsigned
+    private final byte[] signature;          
     private final LocalDateTime createdAt;
 
-    // New document: unsigned, timestamped now
+    // if its a new document: unsigned, timestamped now
     public Document(byte[] content) {
         this(content, null, LocalDateTime.now());
     }
 
-    // Signed document, or one loaded from the database
+    // if its a signed document, or one loaded from the database
     public Document(byte[] content, byte[] signature, LocalDateTime createdAt) {
         if (content == null || content.length == 0)
             throw new EmptyDocumentException();
@@ -41,14 +42,14 @@ public class Document {
     public DocumentStatus getStatus() {
         return isSigned() ? DocumentStatus.READY_FOR_VERIFICATION: DocumentStatus.READY_FOR_SIGNING;
     }
-
+    // Content
     public byte[] getContent() { return content.clone(); }
-
+    // Signature
     public Optional<byte[]> getSignature() {
         return Optional.ofNullable(signature).map(byte[]::clone);
     }
-
-    public boolean isSigned() { return signature != null; }
-
+    // Date created
     public LocalDateTime getCreatedAt() { return createdAt; }
+    
+    public boolean isSigned() { return signature != null; }
 }
