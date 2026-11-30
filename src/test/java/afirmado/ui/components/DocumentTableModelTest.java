@@ -34,7 +34,7 @@ class DocumentTableModelTest {
     @Test
     void startsEmpty() {
         assertEquals(0, model.getRowCount());
-        assertEquals(4, model.getColumnCount());
+        assertEquals(5, model.getColumnCount());
     }
 
     @Test
@@ -48,13 +48,13 @@ class DocumentTableModelTest {
     void showsIdStatusSizeAndCreatedTime() {
         model.setDocuments(List.of(unsigned(1), signed(2)));
 
-        assertEquals(1L, (long) model.getValueAt(0, 0));
-        assertEquals("Ready for signing", model.getValueAt(0, 1));
-        assertEquals(3L, (long) model.getValueAt(0, 2));
-        assertEquals("2026-11-29 10:30", model.getValueAt(0, 3));
+        assertEquals(1L, (long) model.getValueAt(0, 1));
+        assertEquals("Ready for signing", model.getValueAt(0, 2));
+        assertEquals(3L, (long) model.getValueAt(0, 3));
+        assertEquals("2026-11-29 10:30", model.getValueAt(0, 0));
 
-        assertEquals("Ready for verification", model.getValueAt(1, 1));
-        assertEquals(5L, (long) model.getValueAt(1, 2));
+        assertEquals("Ready for verification", model.getValueAt(1, 2));
+        assertEquals(5L, (long) model.getValueAt(1, 3));
     }
 
     @Test
@@ -63,7 +63,7 @@ class DocumentTableModelTest {
         model.setDocuments(List.of(signed(3)));
 
         assertEquals(1, model.getRowCount());
-        assertEquals(3L, (long) model.getValueAt(0, 0));
+        assertEquals(3L, (long) model.getValueAt(0, 1));
     }
 
     @Test
