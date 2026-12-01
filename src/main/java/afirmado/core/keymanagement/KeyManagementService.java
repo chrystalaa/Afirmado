@@ -2,14 +2,20 @@ package afirmado.core.keymanagement;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.security.*;
-import java.security.spec.ECGenParameterSpec;
 import java.util.Arrays;
 import java.io.IOException;
+import java.security.GeneralSecurityException;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PublicKey;
+import java.security.PrivateKey;
+import java.security.SecureRandom;
+import java.security.spec.ECGenParameterSpec;
+
 
 public class KeyManagementService {
     private final static int RSA_SIZE = 2048;
-    private final static String directory = "src/main/java/afirmado/persistence/keystore/";
+    static String directory = "src/main/java/afirmado/persistence/keystore/";
 
     public static void createPersistentKey(String alias, char[] password, String algo, boolean rotate) 
         throws GeneralSecurityException, IOException {
