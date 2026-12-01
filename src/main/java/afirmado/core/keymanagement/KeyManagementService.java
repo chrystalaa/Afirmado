@@ -3,19 +3,36 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.security.*;
+import java.security.spec.ECGenParameterSpec;
 import java.util.Arrays;
 import java.io.IOException;
 
 public class KeyManagementService {
     private final static int RSA_SIZE = 2048;
-    private final static int EC_SIZE = 256; 
     private final static String directory = "src/main/java/afirmado/persistence/keystore/";
 
-    public static void createPersistentKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
+    public static void createPersistentKey(String alias, char[] password, String algo, boolean rotate) 
+        throws GeneralSecurityException, IOException {
+        
         KeyPairGenerator generator = KeyPairGenerator.getInstance(algo);
-        generator.initialize(EC_SIZE);
+        
+        switch (algo) {
+            case "EC":
+                // elliptic curve for 256bit EC
+                ECGenParameterSpec ECSpec = new ECGenParameterSpec("secp256r1");
+                generator.initialize(ECSpec, new SecureRandom());
+                break;
+            case "RSA":
+                // init 2048 bit RSA
+                generator.initialize(RSA_SIZE);
+                break;
+            default:
+                throw new IllegalArgumentException("No such algorithm " + algo + " is implemented.");
+        }
+
         KeyPair pair = generator.generateKeyPair();
 
+        // Load keys
         PrivateKey privateKey = pair.getPrivate();
         PublicKey publicKey = pair.getPublic();
 
