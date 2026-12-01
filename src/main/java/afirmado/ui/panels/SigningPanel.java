@@ -49,9 +49,7 @@ public class SigningPanel extends JPanel {
         initializeComponents();
 
         // updates the service whenever the user changes the selected algorithm
-        algorithmComboBox.addActionListener(
-            e -> updateSignatureService()
-        );
+        algorithmComboBox.addActionListener(e -> updateSignatureService());
 
         // selects the initial signature service
         updateSignatureService();
@@ -60,14 +58,10 @@ public class SigningPanel extends JPanel {
         setupLayout();
     }
 
-    // Updates the signature service based on the selected algorithm
+    // updates the signature service based on the selected algorithm
     private void updateSignatureService() {
-
-        String selectedAlgorithm =
-            (String) algorithmComboBox.getSelectedItem();
-
-        signatureService =
-            serviceSelector.createService(selectedAlgorithm);
+        String selectedAlgorithm = (String) algorithmComboBox.getSelectedItem();
+        signatureService = serviceSelector.createService(selectedAlgorithm);
     }
 
     // creates the components used in the Signing Panel
@@ -83,7 +77,7 @@ public class SigningPanel extends JPanel {
         documentField.setEditable(false);
 
         algorithmComboBox = new JComboBox<>(
-            new String[]{"RSA", "ECDSA"}
+            new String[]{"RSA", "ECDSA"}    // may add algorithms
         );
 
         keyComboBox = new JComboBox<>();
