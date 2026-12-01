@@ -110,10 +110,9 @@ public final class VerificationReport {
         public VerificationReport build() {
             validateRequired(documentName, "Document name");
 
-            Objects.requireNonNull(result,
-                    "Verification result is required.");
+            Objects.requireNonNull(result, "Verification result is required.");
 
-            // Completed verifications require cryptographic metadata.
+            // completed verifications require cryptographic metadata
             if (result != VerificationResult.ERROR) {
                 validateRequired(algorithm, "Signature algorithm");
                 validateRequired(keyId, "Public key ID");
@@ -125,8 +124,7 @@ public final class VerificationReport {
 
         private void validateRequired(String value, String fieldName) {
             if (value == null || value.isBlank()) {
-                throw new IllegalArgumentException(
-                        fieldName + " is required.");
+                throw new IllegalArgumentException(fieldName + " is required.");
             }
         }
     }
