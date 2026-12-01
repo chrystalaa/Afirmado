@@ -105,62 +105,16 @@ public class SigningPanel extends JPanel {
         this.serviceSelector = new SignatureServiceSelector();
 
         initializeComponents();
-<<<<<<< HEAD
-
-        // updates the service whenever the user changes the selected algorithm
-        algorithmComboBox.addActionListener(e -> updateSignatureService());
-
-        // selects the initial signature service
-=======
         attachEventListeners();
->>>>>>> f2299d2 (feat: implement SigningPanel UI and document/algorithm selection controls)
         updateSignatureService();
         setupLayout();
     }
 
-<<<<<<< HEAD
-    // updates the signature service based on the selected algorithm
-    private void updateSignatureService() {
-        String selectedAlgorithm = (String) algorithmComboBox.getSelectedItem();
-        signatureService = serviceSelector.createService(selectedAlgorithm);
-    }
-
     // creates the components used in the Signing Panel
-=======
->>>>>>> f2299d2 (feat: implement SigningPanel UI and document/algorithm selection controls)
     private void initializeComponents() {
         // header using UITheme font and text colors
         // creates main heading displayed at the top of the panel
         titleLabel = new JLabel("Sign a Document");
-<<<<<<< HEAD
-        documentLabel = new JLabel("Document");
-        algorithmLabel = new JLabel("Signature Algorithm");
-        keyLabel = new JLabel("Private Key");
-        statusLabel = new JLabel("Select a document and signing options.");
-
-        documentField = new JTextField();
-        documentField.setEditable(false);
-
-        algorithmComboBox = new JComboBox<>(
-            new String[]{"RSA", "ECDSA"}    // may add algorithms
-        );
-
-        keyComboBox = new JComboBox<>();
-
-        browseButton = new JButton("Browse");
-        signButton = new JButton("Sign Document");
-    }
-
-    // arranges the components in the panel
-    private void setupLayout() {
-
-        setLayout(new BorderLayout(20, 20));
-        setBackground(UITheme.BACKGROUND);
-        setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
-
-        // title
-=======
->>>>>>> f2299d2 (feat: implement SigningPanel UI and document/algorithm selection controls)
         titleLabel.setFont(UITheme.TITLE_FONT);
         titleLabel.setForeground(UITheme.TEXT);
 
