@@ -10,6 +10,8 @@ import afirmado.ui.panels.HistoryPanel;
 import afirmado.core.document.DocumentManagement;
 import afirmado.core.signature.ActivityManagement;
 
+import afirmado.events.EventPublisher;
+
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -31,10 +33,11 @@ public class MainFrame extends JFrame {
     private final JPanel contentPanel;
     private final NavigationPanel navigationPanel;
 
+    private final EventPublisher eventPublisher;
     private final DocumentManagement documents;
     private final ActivityManagement activities;
 
-    // Available application screens
+    // available application screens
     private static final String[] PAGES = {
         "Sign Document",
         "Verify Signature",
@@ -45,13 +48,16 @@ public class MainFrame extends JFrame {
     };
 
     public MainFrame(
+            EventPublisher eventPublisher,
             DocumentManagement documents,
             ActivityManagement activities) {
 
+        this.eventPublisher = eventPublisher;
         this.documents = documents;
         this.activities = activities;
+        
 
-        // Window configuration
+        // window configuration
         setTitle("Afirmado");
         setSize(1200, 800);
         setMinimumSize(new Dimension(900, 600));
@@ -60,25 +66,28 @@ public class MainFrame extends JFrame {
 
         setLayout(new BorderLayout());
 
-        // Screen container
+        // screen container
         cardLayout = new CardLayout();
         contentPanel = new JPanel(cardLayout);
         contentPanel.setBackground(UITheme.BACKGROUND);
 
-        // Initialize navigation
+        // initialize navigation
         navigationPanel = new NavigationPanel(
             PAGES,
             this::showPage
         );
 
-        // Register application screens
+        // register application screens
         initializePanels();
 
-        // Assemble main window
+        // register application event observers
+        initializeObservers();
+
+        // assemble main window
         add(navigationPanel, BorderLayout.WEST);
         add(contentPanel, BorderLayout.CENTER);
 
-        // Display initial screen
+        // display initial screen
         showPage(PAGES[0]);
     }
 
@@ -90,21 +99,11 @@ public class MainFrame extends JFrame {
         for (String page : PAGES) {
 
             JPanel panel = switch (page) {
-
-                case "Sign Document" ->
-                    new SigningPanel();
-
-                case "Verify Signature" ->
-                    new VerificationPanel();
-
-                case "Reports" ->
-                    new ReportPanel();
-
-                case "History" ->
-                    new HistoryPanel(documents, activities);
-
-                default ->
-                    createPlaceholder(page);
+                case "Sign Document" -> new SigningPanel();
+                case "Verify Signature" -> new VerificationPanel();
+                case "Reports" -> new ReportPanel();
+                case "History" -> new HistoryPanel(documents, activities);
+                default -> createPlaceholder(page);
             };
 
             contentPanel.add(panel, page);
@@ -127,9 +126,7 @@ public class MainFrame extends JFrame {
      * @return the placeholder panel
      */
     private JPanel createPlaceholder(String page) {
-
         JPanel panel = new JPanel(new BorderLayout());
-
         panel.setBackground(UITheme.BACKGROUND);
         panel.setBorder(BorderFactory.createEmptyBorder(
             24, 24, 24, 24
@@ -151,5 +148,14 @@ public class MainFrame extends JFrame {
         panel.add(description, BorderLayout.CENTER);
 
         return panel;
+    }
+
+    /**
+     * Registers application-level event observers.
+     */
+    private void initializeObservers() {
+        eventPublisher.addListener(event -> {
+            System.out.println("Application event received: " + event);
+        });
     }
 }
