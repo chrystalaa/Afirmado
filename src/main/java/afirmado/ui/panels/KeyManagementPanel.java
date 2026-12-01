@@ -26,7 +26,7 @@ public class KeyManagementPanel extends JPanel {
     private JPanel buildHeader() {
 
         JPanel header = new JPanel();
-        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        header.setLayout(new BoxLayout(header, BoxLayout));
         header.setOpaque(false);
 
         JLabel title = new JLabel("Key Management");
