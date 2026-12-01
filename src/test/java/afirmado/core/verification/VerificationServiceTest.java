@@ -22,9 +22,8 @@ public class VerificationServiceTest {
     private static final String DOCUMENT_NAME = "document.txt";
     private static final String KEY_ID = "test-key-001";
 
-    private static final byte[] DOCUMENT =
-            "Original document content".getBytes(
-                    StandardCharsets.UTF_8);
+    private static final byte[] DOCUMENT = "Original document content"
+        .getBytes(StandardCharsets.UTF_8);
 
     private VerificationService verificationService;
 
@@ -42,13 +41,11 @@ public class VerificationServiceTest {
         
         // generate RSA key pair
         KeyPairGenerator rsaGenerator = KeyPairGenerator.getInstance("RSA");
-
         rsaGenerator.initialize(2048);
         rsaKeys = rsaGenerator.generateKeyPair();
 
         // generate EC key pair
         KeyPairGenerator ecGenerator = KeyPairGenerator.getInstance("EC");
-
         ecGenerator.initialize(new ECGenParameterSpec("secp256r1"));
         ecKeys = ecGenerator.generateKeyPair();
 
@@ -76,7 +73,6 @@ public class VerificationServiceTest {
             String algorithm) throws GeneralSecurityException {
 
         Signature signer = Signature.getInstance(algorithm);
-
         signer.initSign(privateKey);
         signer.update(document);
 
@@ -96,7 +92,7 @@ public class VerificationServiceTest {
                 DOCUMENT,
                 rsaSignature,
                 rsaKeys.getPublic(),
-                "SHA256withRSA",
+                "RSa",
                 KEY_ID
         );
 
@@ -114,7 +110,7 @@ public class VerificationServiceTest {
                 DOCUMENT,
                 ecSignature,
                 ecKeys.getPublic(),
-                "SHA256withECDSA",
+                "eCDSA",
                 KEY_ID
         );
 
@@ -134,21 +130,20 @@ public class VerificationServiceTest {
                 modifiedDocument,
                 rsaSignature,
                 rsaKeys.getPublic(),
-                "SHA256withRSA",
+                "rSA",
                 KEY_ID
         );
 
         assertEquals(
                 VerificationResult.INVALID,
                 report.getResult());
+                report.getDescription();
     }
 
     @Test // 05
-    void testRejectIncorrectPublicKey()
-            throws GeneralSecurityException {
+    void testRejectIncorrectPublicKey() throws GeneralSecurityException {
 
-        KeyPairGenerator generator =
-                KeyPairGenerator.getInstance("RSA");
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
 
         generator.initialize(2048);
         KeyPair incorrectKeys = generator.generateKeyPair();
@@ -158,13 +153,14 @@ public class VerificationServiceTest {
                 DOCUMENT,
                 rsaSignature,
                 incorrectKeys.getPublic(),
-                "SHA256withRSA",
+                "rSA",
                 KEY_ID
         );
 
         assertEquals(
                 VerificationResult.INVALID,
                 report.getResult());
+                report.getDescription();
     }
 
     @Test // 06
@@ -179,13 +175,14 @@ public class VerificationServiceTest {
                 DOCUMENT,
                 modifiedSignature,
                 rsaKeys.getPublic(),
-                "SHA256withRSA",
+                "rSA",
                 KEY_ID
         );
 
         assertEquals(
                 VerificationResult.INVALID,
                 report.getResult());
+                report.getDescription();
     }
 
     @Test // 07
@@ -196,7 +193,7 @@ public class VerificationServiceTest {
                 DOCUMENT,
                 rsaSignature,
                 rsaKeys.getPublic(),
-                "SHA256withRSA",
+                "rSA",
                 KEY_ID
         );
 
