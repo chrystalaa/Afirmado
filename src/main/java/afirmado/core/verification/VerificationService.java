@@ -10,10 +10,8 @@ import afirmado.events.EventPublisher;
 
 import java.security.PublicKey;
 import java.security.GeneralSecurityException;
-import java.security.NoSuchAlgorithmException;
 
 import java.util.HexFormat;
-import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -100,22 +98,17 @@ public class VerificationService {
                 algorithm,
                 keyId);
 
-        // calculate document hash using HashingService
-        String documentHash = calculateHash(documentData);
-
+        String documentHash = null;
         VerificationResult result;
         String description;
 
         try {
-            // normalize algorithm for compatibility
-            // with SignatureServiceSelector
-            String normalizedAlgorithm =
-                    normalizeAlgorithm(algorithm);
+            // calculate hash and convert to a readable representation
+            byte[] hash = hashingService.hash(documentData);
+            documentHash = HexFormat.of().formatHex(hash);
 
             // obtain the appropriate signature service
-            SignatureService signatureService =
-                    signatureServiceSelector.createService(
-                            normalizedAlgorithm);
+            SignatureService signatureService = signatureServiceSelector.createService(algorithm);
 
             // perform cryptographic verification
             boolean isValid = signatureService.verify(
@@ -133,12 +126,11 @@ public class VerificationService {
             }
 
         } catch (GeneralSecurityException | IllegalArgumentException e) {
-
             result = VerificationResult.ERROR;
             description = "Verification failed: " + e.getMessage();
         }
 
-        // construct verification report using Builder pattern
+        // construct verification report using Builder design pattern
         VerificationReport report = new VerificationReport.Builder()
                 .documentName(documentName)
                 .documentHash(documentHash)
@@ -148,7 +140,7 @@ public class VerificationService {
                 .description(description)
                 .build();
 
-        // publish verification event using Observer pattern
+        // publish verification event using Observer design pattern
         publishVerificationEvent(report);
 
         return report;
@@ -157,8 +149,7 @@ public class VerificationService {
     /**
      * Validates the required verification inputs.
      *
-     * @throws IllegalArgumentException if a required input
-     *         is missing or invalid
+     * @throws IllegalArgumentException if a required input is missing or invalid
      */
     private void validateInputs(
             String documentName,
@@ -169,89 +160,36 @@ public class VerificationService {
             String keyId) {
 
         if (documentName == null || documentName.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Document name is required.");
+            throw new IllegalArgumentException("Document name is required.");
         }
 
         if (documentData == null) {
-            throw new IllegalArgumentException(
-                    "Document data is required.");
+            throw new IllegalArgumentException("Document data is required.");
         }
 
         if (signature == null || signature.length == 0) {
-            throw new IllegalArgumentException(
-                    "Digital signature is required.");
+            throw new IllegalArgumentException("Digital signature is required.");
         }
 
         if (publicKey == null) {
-            throw new IllegalArgumentException(
-                    "Public key is required.");
+            throw new IllegalArgumentException("Public key is required.");
         }
 
         if (algorithm == null || algorithm.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Signature algorithm is required.");
+            throw new IllegalArgumentException("Signature algorithm is required.");
         }
 
         if (keyId == null || keyId.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Key ID is required.");
+            throw new IllegalArgumentException("Key ID is required.");
         }
     }
 
     /**
-     * Calculates the document's SHA-256 hash using the
-     * existing HashingService from the signing module.
-     *
-     * Converts the resulting byte array into a hexadecimal
-     * string for inclusion in the verification report.
-     *
-     * @param documentData the document's binary content
-     * @return the hexadecimal representation of the hash
-     */
-    private String calculateHash(byte[] documentData) {
-
-        try {
-            byte[] hash = hashingService.hash(documentData);
-
-            return HexFormat.of().formatHex(hash);
-
-        } catch (NoSuchAlgorithmException e) {
-
-            throw new IllegalStateException(
-                    "SHA-256 algorithm is unavailable.", e);
-        }
-    }
-
-    /**
-     * Normalizes algorithm names to match the naming
-     * convention used by SignatureServiceSelector.
-     *
-     * @param algorithm the requested signature algorithm
-     * @return the normalized algorithm name
-     */
-    private String normalizeAlgorithm(String algorithm) {
-
-        return switch (algorithm.toUpperCase(Locale.ROOT)) {
-
-            case "RSA", "SHA256WITHRSA" -> "RSA";
-
-            case "ECDSA", "SHA256WITHECDSA" -> "ECDSA";
-
-            default -> throw new IllegalArgumentException(
-                    "Unsupported signature algorithm: " + algorithm);
-        };
-    }
-
-    /**
-     * Publishes an application event based on the
-     * verification outcome.
+     * Publishes an application event based on verification outcome.
      *
      * @param report the generated verification report
      */
-    private void publishVerificationEvent(
-            VerificationReport report) {
-
+    private void publishVerificationEvent(VerificationReport report) {
         AppEventType eventType;
 
         if (report.getResult() == VerificationResult.ERROR) {
@@ -265,7 +203,6 @@ public class VerificationService {
                 + ": "
                 + report.getResult();
 
-        eventPublisher.publish(
-                new AppEvent(eventType, description));
+        eventPublisher.publish(new AppEvent(eventType, description));
     }
 }
