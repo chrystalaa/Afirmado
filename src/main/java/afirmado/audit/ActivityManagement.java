@@ -1,5 +1,5 @@
-
-package afirmado.core.signature;
+// the audit logger
+package afirmado.audit;
 
 import afirmado.persistence.repository.ActivityRepository;
 
@@ -14,21 +14,32 @@ public class ActivityManagement {
         this.repository = repository;
     }
 
-    // Records a new signing or verification activity
+    // For existing callers
     public void recordActivity(
             long documentId,
             ActivityType activity,
             ActivityStatus status) {
 
-        ActivityRecord record = new ActivityRecord(
+        recordActivity(Long.valueOf(documentId), activity, status, null, null);
+    }
+
+    // documentId, subject and detail may be null
+    public void recordActivity(
+            Long documentId,
+            ActivityType activity,
+            ActivityStatus status,
+            String subject,
+            String detail) {
+
+        repository.save(new ActivityRecord(
             0, // Database generates the actual ID
             documentId,
             activity,
             status,
-            LocalDateTime.now()
-        );
-
-        repository.save(record);
+            LocalDateTime.now(),
+            subject,
+            detail
+        ));
     }
 
     // Retrieves all activity records, newest first

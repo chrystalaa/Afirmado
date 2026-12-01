@@ -10,6 +10,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+// Add Documents
+// Determines by status (Verification / Signing)
+// Get, List, Remove
+
 public class DocumentManagement {
     private final DocumentRepository repository;
 

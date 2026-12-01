@@ -1,7 +1,6 @@
-
 package afirmado.persistence.repository;
 
-import afirmado.core.signature.ActivityRecord;
+import afirmado.audit.ActivityRecord;
 
 import java.util.List;
 

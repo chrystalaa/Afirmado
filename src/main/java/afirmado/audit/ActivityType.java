@@ -1,0 +1,11 @@
+package afirmado.audit;
+
+public enum ActivityType {
+    SIGNING,
+    VERIFICATION,
+    DOCUMENT_ADDITION,
+    DOCUMENT_IMPORT,
+    DOCUMENT_REMOVAL,
+    SIGNED_DOCUMENT_STORAGE,
+    KEY_GENERATION
+}
