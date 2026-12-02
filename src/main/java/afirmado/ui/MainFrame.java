@@ -1,15 +1,6 @@
 
 package afirmado.ui;
 
-import afirmado.ui.panels.NavigationPanel;
-import afirmado.ui.panels.VerificationPanel;
-import afirmado.ui.panels.ReportPanel;
-import afirmado.ui.panels.SigningPanel;
-import afirmado.ui.panels.HistoryPanel;
-import afirmado.ui.panels.KeyManagementPanel;
-import afirmado.core.document.DocumentManagement;
-import afirmado.core.signature.ActivityManagement;
-
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -20,11 +11,18 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
+import afirmado.core.document.DocumentManagement;
+import afirmado.core.signature.ActivityManagement;
+import afirmado.core.signing.HashingService;
+import afirmado.core.signing.SignatureServiceSelector;
+import afirmado.core.signing.SigningWorkflowService;
+import afirmado.ui.panels.HistoryPanel;
+import afirmado.ui.panels.KeyManagementPanel;
+import afirmado.ui.panels.NavigationPanel;
+import afirmado.ui.panels.ReportPanel;
+import afirmado.ui.panels.SigningPanel;
+import afirmado.ui.panels.VerificationPanel;
 
-/**
- * MainFrame: Serves as the primary application window
- * and manages navigation between feature panels.
- */
 public class MainFrame extends JFrame {
 
     private final CardLayout cardLayout;
@@ -34,7 +32,9 @@ public class MainFrame extends JFrame {
     private final DocumentManagement documents;
     private final ActivityManagement activities;
 
-    // Available application screens
+    // Shared signing workflow
+    private final SigningWorkflowService signingWorkflow;
+
     private static final String[] PAGES = {
         "Sign Document",
         "Verify Signature",
@@ -51,7 +51,13 @@ public class MainFrame extends JFrame {
         this.documents = documents;
         this.activities = activities;
 
-        // Window configuration
+        // Create the signing workflow and its dependencies
+        this.signingWorkflow = new SigningWorkflowService(
+            documents,
+            new HashingService(),
+            new SignatureServiceSelector()
+        );
+
         setTitle("Afirmado");
         setSize(1200, 800);
         setMinimumSize(new Dimension(900, 600));
@@ -60,31 +66,23 @@ public class MainFrame extends JFrame {
 
         setLayout(new BorderLayout());
 
-        // Screen container
         cardLayout = new CardLayout();
         contentPanel = new JPanel(cardLayout);
         contentPanel.setBackground(UITheme.BACKGROUND);
 
-        // Initialize navigation
         navigationPanel = new NavigationPanel(
             PAGES,
             this::showPage
         );
 
-        // Register application screens
         initializePanels();
 
-        // Assemble main window
         add(navigationPanel, BorderLayout.WEST);
         add(contentPanel, BorderLayout.CENTER);
 
-        // Display initial screen
         showPage(PAGES[0]);
     }
 
-    /**
-     * Registers the application's feature panels.
-     */
     private void initializePanels() {
 
         for (String page : PAGES) {
@@ -92,7 +90,7 @@ public class MainFrame extends JFrame {
             JPanel panel = switch (page) {
 
                 case "Sign Document" ->
-                    new SigningPanel();
+                    new SigningPanel(signingWorkflow, documents);
 
                 case "Verify Signature" ->
                     new VerificationPanel();
@@ -114,21 +112,10 @@ public class MainFrame extends JFrame {
         }
     }
 
-    /**
-     * Displays the selected application screen.
-     *
-     * @param page the name of the screen to display
-     */
     public void showPage(String page) {
         cardLayout.show(contentPanel, page);
     }
 
-    /**
-     * Creates a temporary panel for an unfinished feature.
-     *
-     * @param page the screen name
-     * @return the placeholder panel
-     */
     private JPanel createPlaceholder(String page) {
 
         JPanel panel = new JPanel(new BorderLayout());
