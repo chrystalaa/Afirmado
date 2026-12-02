@@ -113,7 +113,6 @@ public class SigningPanel extends JPanel {
     private ModernButton signButton;                    // main action button to sign or generate & sign
 
     // services & state
-    private SignatureService signatureService;
     private File selectedFile;
 
     public SigningPanel(SigningWorkflowService signingWorkflow) {
@@ -244,8 +243,6 @@ public class SigningPanel extends JPanel {
 
     // connects user actions to handler methods
     private void attachEventListeners() {
-        algorithmComboBox.addActionListener(e -> updateSignatureService());
-
         // checks whether <alias>.key exists whenever the user types or edits the alias
         aliasField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -384,12 +381,6 @@ public class SigningPanel extends JPanel {
         rsaCard.setSelected("RSA".equals(algo));
         ecdsaCard.setSelected("ECDSA".equals(algo));
         setStatus("New key pair algorithm set to " + algo + ".", STATUS_READY, false);
-    }
-
-    // gui communicates with the backend
-    private void updateSignatureService() {
-        String selectedAlgorithm = (String) algorithmComboBox.getSelectedItem();       // retrieves the currently selected algorithm
-        signatureService = serviceSelector.createService(selectedAlgorithm);        // obtains appropriate signing service
     }
 
     // opens the computer's file selection window
