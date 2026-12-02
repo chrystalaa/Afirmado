@@ -1,10 +1,15 @@
+
 package afirmado;
 
 import afirmado.ui.MainFrame;
 import afirmado.ui.UITheme;
 
 import afirmado.core.document.DocumentManagement;
-import afirmado.core.signature.ActivityManagement;
+
+import afirmado.audit.ActivityManagement;
+import afirmado.audit.AuditLogger;
+
+import afirmado.events.EventPublisher;
 
 import afirmado.persistence.repository.DocumentRepository;
 import afirmado.persistence.repository.ActivityRepository;
@@ -12,46 +17,69 @@ import afirmado.persistence.repository.ActivityRepository;
 import afirmado.persistence.repository.SqlDocumentRepository;
 import afirmado.persistence.repository.SqlActivityRepository;
 
-
 import javax.swing.SwingUtilities;
 
 /**
  * Main: Entry point of the Afirmado application.
  */
-
 public class Main {
+
     public static void main(String[] args) {
 
-        // 
         SwingUtilities.invokeLater(() -> {
-            // Apply shared application styling
+
+            // Apply shared application styling.
             UITheme.apply();
 
-            // Initialize document repository
+            // Initialize the central event publisher.
+            EventPublisher eventPublisher =
+                    new EventPublisher();
+
+            // Initialize document repository.
             DocumentRepository documentRepository =
                     new SqlDocumentRepository("afirmado.db");
 
-            // Initialize document management
+            // Initialize document management with the shared publisher.
             DocumentManagement documentManagement =
-                    new DocumentManagement(documentRepository);
+                    new DocumentManagement(
+                            documentRepository,
+                            eventPublisher
+                    );
 
-
-            // Initialize activity repository
+            // Initialize activity repository.
             ActivityRepository activityRepository =
                     new SqlActivityRepository("afirmado.db");
 
-            // Initialize activity management
+            // Initialize activity management.
             ActivityManagement activityManagement =
                     new ActivityManagement(activityRepository);
 
-            // Launch the main application window
+            // Initialize the audit logger.
+            AuditLogger auditLogger =
+                    new AuditLogger(activityManagement);
+
+            // Register AuditLogger as an event listener.
+            eventPublisher.addListener(auditLogger);
+
+            // TODO (Key Management):
+            // Inject the shared eventPublisher into the
+            // Key Management services.
+
+            // TODO (Signing):
+            // Inject the shared eventPublisher into the
+            // Signing services.
+
+            // TODO (Verification):
+            // Inject the shared eventPublisher into the
+            // Verification services.
+
+            // Launch the main application window.
             MainFrame mainFrame = new MainFrame(
-                documentManagement,
-                activityManagement
+                    documentManagement,
+                    activityManagement
             );
+
             mainFrame.setVisible(true);
         });
-
     }
-    
 }

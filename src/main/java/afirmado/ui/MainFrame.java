@@ -7,8 +7,9 @@ import afirmado.ui.panels.ReportPanel;
 import afirmado.ui.panels.SigningPanel;
 import afirmado.ui.panels.HistoryPanel;
 import afirmado.ui.panels.KeyManagementPanel;
+
 import afirmado.core.document.DocumentManagement;
-import afirmado.core.signature.ActivityManagement;
+import afirmado.audit.ActivityManagement;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -19,7 +20,6 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
-
 
 /**
  * MainFrame: Serves as the primary application window
@@ -126,7 +126,7 @@ public class MainFrame extends JFrame {
     /**
      * Creates a temporary panel for an unfinished feature.
      *
-     * @param page the screen name
+     * @param page the name of the screen
      * @return the placeholder panel
      */
     private JPanel createPlaceholder(String page) {
