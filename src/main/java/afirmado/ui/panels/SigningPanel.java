@@ -3,7 +3,8 @@ package afirmado.ui.panels;
 // import afirmado itself
 import afirmado.core.signing.SignatureService;              // handles crypto operations
 import afirmado.core.signing.SignatureServiceSelector;      // determines which signing implementation to use
-import afirmado.ui.UITheme;                                 // makes the interface visually consistent
+import afirmado.ui.UITheme; 
+import afirmado.core.signing.SigningWorkflowService;                                // makes the interface visually consistent
 
 // abstract window toolkit imports
 import java.awt.BasicStroke;        // thickness and style of lines and borders
@@ -60,6 +61,7 @@ import javax.swing.event.DocumentListener;
 
 public class SigningPanel extends JPanel {
 
+    private final SigningWorkflowService signingWorkflow;
     // directory where <alias>.key and <alias>.pub files are stored
     private static final String KEY_STORAGE_DIR = "keys";
 
@@ -111,18 +113,16 @@ public class SigningPanel extends JPanel {
     private ModernButton signButton;                    // main action button to sign or generate & sign
 
     // services & state
-    private final SignatureServiceSelector serviceSelector;
     private SignatureService signatureService;
     private File selectedFile;
 
-    public SigningPanel() {
-        this.serviceSelector = new SignatureServiceSelector();
+    public SigningPanel(SigningWorkflowService signingWorkflow) {
+        this.signingWorkflow = signingWorkflow;
 
         initializeComponents();
         attachEventListeners();
-        updateSignatureService();
         setupLayout();
-    }
+}
 
     // creates the components used in the Signing Panel
     private void initializeComponents() {
