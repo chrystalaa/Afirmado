@@ -1,0 +1,99 @@
+
+package afirmado.audit;
+
+import afirmado.events.AppEvent;
+import afirmado.events.AppEventListener;
+import afirmado.events.AppEventType;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+
+public class AuditLogger implements AppEventListener {
+
+    private final ActivityManagement activityManagement;
+
+    public AuditLogger(ActivityManagement activityManagement) {
+        this.activityManagement = activityManagement;
+    }
+
+    @Override
+    public void onEvent(AppEvent event) {
+
+        ActivityType activity = mapActivity(event.getType());
+
+        // Ignore events not currently handled by the audit system.
+        if (activity == null) {
+            return;
+        }
+
+        ActivityStatus status = mapStatus(event.getType());
+
+        // Preserve the timestamp when the event was created.
+        LocalDateTime timestamp = LocalDateTime.ofInstant(
+            event.getTimestamp(),
+            ZoneId.systemDefault()
+        );
+
+        String detail = event.getDetail() != null
+            ? event.getDetail()
+            : event.getDescription();
+
+        // Save the event as an activity record.
+        activityManagement.recordActivity(
+            event.getDocumentId(),
+            activity,
+            status,
+            timestamp,
+            event.getSubject(),
+            detail
+        );
+    }
+
+    // Converts application events into audit activity types.
+    private ActivityType mapActivity(AppEventType type) {
+
+        return switch (type) {
+
+            // Document activities
+            case DOCUMENT_ADDED ->
+                ActivityType.DOCUMENT_ADDITION;
+
+            case DOCUMENT_IMPORTED ->
+                ActivityType.DOCUMENT_IMPORT;
+
+            case DOCUMENT_REMOVED ->
+                ActivityType.DOCUMENT_REMOVAL;
+
+            case SIGNED_DOCUMENT_STORED ->
+                ActivityType.SIGNED_DOCUMENT_STORAGE;
+
+            // Signing activities
+            case DOCUMENT_SIGNED, SIGNING_FAILED ->
+                ActivityType.SIGNING;
+
+            // Verification activities
+            case VERIFICATION_COMPLETED, VERIFICATION_FAILED ->
+                ActivityType.VERIFICATION;
+
+            // Key management activities
+            case KEY_PAIR_GENERATED ->
+                ActivityType.KEY_GENERATION;
+
+            // Ignore unsupported events for now.
+            default -> null;
+        };
+    }
+
+    // Determines whether an activity succeeded or failed.
+    private ActivityStatus mapStatus(AppEventType type) {
+
+        return switch (type) {
+
+            case SIGNING_FAILED, VERIFICATION_FAILED ->
+                ActivityStatus.FAILURE;
+
+            default ->
+                ActivityStatus.SUCCESS;
+        };
+    }
+}

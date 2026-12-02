@@ -1,8 +1,8 @@
-// used by the document
 package afirmado.core.document;
 
-// enum makes the status either be READY_FOR_SIGNING or READY_FOR_VERIFICATION
+// Represents the document's current state
 public enum DocumentStatus {
-    READY_FOR_SIGNING,        // no signature yet
-    READY_FOR_VERIFICATION    // has a signature
+
+    READY_FOR_SIGNING,        // No signature yet
+    READY_FOR_VERIFICATION    // Has a signature
 }

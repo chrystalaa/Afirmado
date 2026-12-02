@@ -1,6 +1,21 @@
 
 package afirmado.ui;
 
+import afirmado.core.document.DocumentManagement;
+import afirmado.audit.ActivityManagement;
+import afirmado.persistence.repository.SignatureRepository;
+
+import afirmado.core.signing.HashingService;
+import afirmado.core.signing.SignatureServiceSelector;
+import afirmado.core.signing.SigningWorkflowService;
+
+import afirmado.ui.panels.KeyManagementPanel;
+import afirmado.ui.panels.NavigationPanel;
+import afirmado.ui.panels.ReportPanel;
+import afirmado.ui.panels.SigningPanel;
+import afirmado.ui.panels.VerificationPanel;
+import afirmado.ui.panels.RecordsManagementPanel;
+
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -11,18 +26,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-import afirmado.core.document.DocumentManagement;
-import afirmado.core.signature.ActivityManagement;
-import afirmado.core.signing.HashingService;
-import afirmado.core.signing.SignatureServiceSelector;
-import afirmado.core.signing.SigningWorkflowService;
-import afirmado.ui.panels.HistoryPanel;
-import afirmado.ui.panels.KeyManagementPanel;
-import afirmado.ui.panels.NavigationPanel;
-import afirmado.ui.panels.ReportPanel;
-import afirmado.ui.panels.SigningPanel;
-import afirmado.ui.panels.VerificationPanel;
-
 public class MainFrame extends JFrame {
 
     private final CardLayout cardLayout;
@@ -30,6 +33,7 @@ public class MainFrame extends JFrame {
     private final NavigationPanel navigationPanel;
 
     private final DocumentManagement documents;
+    private final SignatureRepository signatures;
     private final ActivityManagement activities;
 
     // Shared signing workflow
@@ -40,18 +44,19 @@ public class MainFrame extends JFrame {
         "Verify Signature",
         "Key Management",
         "Reports",
-        "History",
-        "Audit Logs"
+        "Records Management"
     };
 
     public MainFrame(
             DocumentManagement documents,
+            SignatureRepository signatures,
             ActivityManagement activities) {
 
         this.documents = documents;
+        this.signatures = signatures;
         this.activities = activities;
 
-        // Create the signing workflow and its dependencies
+        // Create the signing workflow and its dependencies.
         this.signingWorkflow = new SigningWorkflowService(
             documents,
             new HashingService(),
@@ -98,11 +103,15 @@ public class MainFrame extends JFrame {
                 case "Reports" ->
                     new ReportPanel();
 
-                case "History" ->
-                    new HistoryPanel(documents, activities);
-
                 case "Key Management" ->
                     new KeyManagementPanel();
+
+                case "Records Management" ->
+                    new RecordsManagementPanel(
+                        documents,
+                        signatures,
+                        activities
+                    );
 
                 default ->
                     createPlaceholder(page);
@@ -116,6 +125,12 @@ public class MainFrame extends JFrame {
         cardLayout.show(contentPanel, page);
     }
 
+    /**
+     * Creates a temporary panel for an unfinished feature.
+     *
+     * @param page the name of the screen
+     * @return the placeholder panel
+     */
     private JPanel createPlaceholder(String page) {
 
         JPanel panel = new JPanel(new BorderLayout());

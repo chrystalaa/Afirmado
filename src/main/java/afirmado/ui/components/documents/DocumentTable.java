@@ -8,6 +8,7 @@ import afirmado.ui.UITheme;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
+import javax.swing.BorderFactory;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
 
@@ -25,20 +26,27 @@ public class DocumentTable extends JTable {
         super(model);
         this.model = model;
 
+        // Table behavior
         setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         setAutoCreateRowSorter(true);
         setFillsViewportHeight(true);
-        setRowHeight(36);
 
         // Table appearance
+        setRowHeight(44);
+        setFont(UITheme.BODY_FONT);
         setBackground(UITheme.SURFACE);
         setForeground(UITheme.TEXT);
-        setFont(UITheme.BODY_FONT);
+
         setSelectionBackground(UITheme.ACCENT);
         setSelectionForeground(Color.WHITE);
+
         setGridColor(UITheme.BORDER);
         setShowGrid(true);
-        setIntercellSpacing(new Dimension(1, 1));
+        setShowHorizontalLines(true);
+        setShowVerticalLines(false);
+        setIntercellSpacing(new Dimension(0, 1));
+
+        setBorder(BorderFactory.createEmptyBorder());
 
         // Header appearance
         styleTableHeader();
@@ -48,29 +56,42 @@ public class DocumentTable extends JTable {
         updateRenderers();
     }
 
+    // Styles the table header.
     private void styleTableHeader() {
 
         JTableHeader header = getTableHeader();
 
-        header.setBackground(UITheme.PRIMARY);
-        header.setForeground(Color.WHITE);
+        header.setBackground(UITheme.SURFACE);
+        header.setForeground(UITheme.TEXT);
         header.setFont(UITheme.BUTTON_FONT);
-        header.setPreferredSize(new Dimension(0, 40));
+        header.setPreferredSize(new Dimension(0, 46));
         header.setReorderingAllowed(false);
+        header.setBorder(
+            BorderFactory.createMatteBorder(
+                0, 0, 1, 0, UITheme.BORDER
+            )
+        );
 
         DefaultTableCellRenderer headerRenderer =
             new DefaultTableCellRenderer();
 
-        headerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
-        headerRenderer.setBackground(UITheme.PRIMARY);
-        headerRenderer.setForeground(Color.WHITE);
+        headerRenderer.setHorizontalAlignment(
+            SwingConstants.CENTER
+        );
+
+        headerRenderer.setBackground(UITheme.SURFACE);
+        headerRenderer.setForeground(UITheme.TEXT);
         headerRenderer.setFont(UITheme.BUTTON_FONT);
         headerRenderer.setOpaque(true);
+
+        headerRenderer.setBorder(
+            BorderFactory.createEmptyBorder(0, 10, 0, 10)
+        );
 
         header.setDefaultRenderer(headerRenderer);
     }
 
-    // Centers the contents of every column.
+    // Centers and adds padding to every table cell.
     public void centerTableContents() {
 
         DefaultTableCellRenderer centerRenderer =
@@ -78,6 +99,10 @@ public class DocumentTable extends JTable {
 
         centerRenderer.setHorizontalAlignment(
             SwingConstants.CENTER
+        );
+
+        centerRenderer.setBorder(
+            BorderFactory.createEmptyBorder(0, 10, 0, 10)
         );
 
         for (int i = 0; i < getColumnCount(); i++) {
@@ -128,6 +153,10 @@ public class DocumentTable extends JTable {
 
         public StatusRenderer() {
             setHorizontalAlignment(SwingConstants.CENTER);
+
+            setBorder(
+                BorderFactory.createEmptyBorder(0, 10, 0, 10)
+            );
         }
 
         @Override
@@ -140,7 +169,12 @@ public class DocumentTable extends JTable {
                 int column) {
 
             Component cell = super.getTableCellRendererComponent(
-                table, value, isSelected, hasFocus, row, column
+                table,
+                value,
+                isSelected,
+                hasFocus,
+                row,
+                column
             );
 
             if (isSelected) {
