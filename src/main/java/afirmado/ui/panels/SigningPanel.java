@@ -1,10 +1,17 @@
 package afirmado.ui.panels;
 
+import afirmado.core.document.DocumentManagement;
 // import afirmado itself
 import afirmado.core.signing.SignatureService;              // handles crypto operations
-import afirmado.core.signing.SignatureServiceSelector;      // determines which signing implementation to use
+import afirmado.core.signing.SignatureServiceSelector;     // determines which signing implementation to use
+import afirmado.core.signing.SigningResult;
 import afirmado.ui.UITheme; 
 import afirmado.core.signing.SigningWorkflowService;                                // makes the interface visually consistent
+import afirmado.core.document.DocumentManagement;
+import afirmado.core.document.StoredDocument;
+import afirmado.core.keymanagement.KeyManagementService;
+import afirmado.core.signing.HashingService;
+import afirmado.core.keymanagement.KeyManagementService;
 
 // abstract window toolkit imports
 import java.awt.BasicStroke;        // thickness and style of lines and borders
@@ -41,6 +48,10 @@ import java.io.File;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.List;
+import java.io.IOException;
+import java.security.GeneralSecurityException;
+import java.security.PrivateKey;
+import java.util.Arrays;
 
 // actual gui components
 import javax.swing.BorderFactory;       // border around components
@@ -58,10 +69,17 @@ import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import java.nio.file.Files;
+import java.io.IOException;
+import java.util.HexFormat;
+import javax.swing.SwingWorker;
+
 
 public class SigningPanel extends JPanel {
 
     private final SigningWorkflowService signingWorkflow;
+    private final DocumentManagement documentManagement;
+    private long selectedDocumentId = -1;
     // directory where <alias>.key and <alias>.pub files are stored
     private static final String KEY_STORAGE_DIR = "keys";
 
@@ -115,13 +133,17 @@ public class SigningPanel extends JPanel {
     // services & state
     private File selectedFile;
 
-    public SigningPanel(SigningWorkflowService signingWorkflow) {
+    public SigningPanel(
+            SigningWorkflowService signingWorkflow,
+            DocumentManagement documentManagement) {
+
         this.signingWorkflow = signingWorkflow;
+        this.documentManagement = documentManagement;
 
         initializeComponents();
         attachEventListeners();
         setupLayout();
-}
+    }
 
     // creates the components used in the Signing Panel
     private void initializeComponents() {
@@ -318,6 +340,35 @@ public class SigningPanel extends JPanel {
         signButton.addActionListener(e -> handleSignDocument());
     }
 
+    // clears the currently selected document
+    private void clearSelectedDocument() {
+
+        // reset selected document references
+        selectedFile = null;
+        selectedDocumentId = -1;
+
+        // clear document field
+        documentField.setText("");
+
+        // reset dropzone display
+        dropzonePanel.setHasFile(false);
+        dropTitleLabel.setText("Drag and drop your document here");
+        dropMetaLabel.setText("or browse files from your computer");
+
+        // reset hash preview
+        hashPreviewLabel.setText("SHA-256: Waiting for document...");
+        hashPreviewLabel.setForeground(UITheme.TEXT_SECONDARY);
+
+        // hide clear button
+        clearFileButton.setVisible(false);
+
+        // update status
+        setStatus("No document selected.", STATUS_READY, false);
+
+        revalidate();
+        repaint();
+    }
+
     // checks if <alias>.key exists and adapts the UI automatically
     private void evaluateAliasState() {
         String rawAlias = aliasField.getText().trim();
@@ -392,84 +443,131 @@ public class SigningPanel extends JPanel {
         }
     }
 
-    // handles a selected document
+    // Handles a selected document
     private void loadDocumentFile(File file) {
-        // validate file
+
+        // Validate file
         if (file == null || !file.exists() || !file.isFile()) {
             setStatus("Invalid file selected.", STATUS_ERROR, true);
             return;
         }
-        // store the selected file
-        selectedFile = file;
-        documentField.setText(file.getAbsolutePath());
 
-        // update the dropzone
-        dropzonePanel.setHasFile(true);             // tells custom dropzone that a file has been selected
-        dropTitleLabel.setText(file.getName());     // retrieves only the file name
-        String parentPath = file.getParent() != null ? file.getParent() : "";
-        dropMetaLabel.setText(formatFileSize(file.length()) + "  •  " + parentPath);
-        clearFileButton.setVisible(true);
+        try {
+            // Import the document into the application's document storage
+            StoredDocument storedDocument =
+                documentManagement.importFile(file.toPath());
 
-        computeFileDigestAsync(file);
-        setStatus("Document ready: " + file.getName(), STATUS_READY, false);
+            // Save its generated database ID
+            selectedDocumentId = storedDocument.id();
+
+            // Store the selected file
+            selectedFile = file;
+            documentField.setText(file.getAbsolutePath());
+
+            // Update the dropzone
+            dropzonePanel.setHasFile(true);
+            dropTitleLabel.setText(file.getName());
+
+            String parentPath = file.getParent() != null
+                ? file.getParent()
+                : "";
+
+            dropMetaLabel.setText(
+                formatFileSize(file.length()) + "  •  " + parentPath
+            );
+
+            clearFileButton.setVisible(true);
+
+            computeFileDigestAsync(file);
+
+            setStatus(
+                "Document ready: " + file.getName(),
+                STATUS_READY,
+                false
+            );
+
+        } catch (Exception e) {
+            selectedDocumentId = -1;
+
+            setStatus(
+                "Could not import document: " + e.getMessage(),
+                STATUS_ERROR,
+                true
+            );
+        }
     }
 
-    // removes the selected document from the panel
-    private void clearSelectedDocument() {
-        selectedFile = null;
-        documentField.setText("");
-        dropzonePanel.setHasFile(false);
-        dropTitleLabel.setText("Drag & drop your document here, or click to browse");
-        dropMetaLabel.setText("Supports PDF, DOCX, TXT, JSON, or any binary file");
-        hashPreviewLabel.setText("SHA-256: Waiting for document...");
-        clearFileButton.setVisible(false);
-        setStatus("Document cleared.", STATUS_READY, false);
-    }
+    // computes the document's SHA-256 hash in the background
+    private void computeFileDigestAsync(File file) {
 
-    // calculates the document's SHA-256 hash in background
-    private void computeFileDigestAsync(final File file) {
-        hashPreviewLabel.setText("SHA-256: Calculating digest...");
-        Thread hashThread = new Thread(() -> {
-            try {
-                byte[] data = Files.readAllBytes(file.toPath());
-                MessageDigest md = MessageDigest.getInstance("SHA-256");
-                byte[] digest = md.digest(data);            // calculates the SHA-256 digest
-                StringBuilder hex = new StringBuilder();
-                for (byte b : digest) {
-                    hex.append(String.format("%02x", b));
-                }
-                final String shortHash = hex.substring(0, 24) + "..." + hex.substring(hex.length() - 12);
-                SwingUtilities.invokeLater(() -> hashPreviewLabel.setText("SHA-256: " + shortHash));
-            } catch (Exception ex) {
-                SwingUtilities.invokeLater(() -> hashPreviewLabel.setText("SHA-256: Unable to compute digest"));
+        // show that hashing is in progress
+        hashPreviewLabel.setText("SHA-256: Computing...");
+        hashPreviewLabel.setForeground(UITheme.TEXT_SECONDARY);
+
+        SwingWorker<String, Void> worker = new SwingWorker<>() {
+
+            @Override
+            protected String doInBackground() throws Exception {
+
+                // read the document's original bytes
+                byte[] documentData = Files.readAllBytes(file.toPath());
+
+                // generate its SHA-256 hash
+                HashingService hashingService = new HashingService();
+                byte[] hash = hashingService.hash(documentData);
+
+                // convert the hash into hexadecimal format
+                return HexFormat.of().formatHex(hash);
             }
-        });
-        hashThread.setDaemon(true);
-        hashThread.start();
+
+            @Override
+            protected void done() {
+                try {
+                    String hash = get();
+
+                    // display the computed SHA-256 hash
+                    hashPreviewLabel.setText("SHA-256: " + hash);
+                    hashPreviewLabel.setForeground(UITheme.TEXT_SECONDARY);
+
+                } catch (Exception e) {
+                    hashPreviewLabel.setText("SHA-256: Unable to calculate");
+                    hashPreviewLabel.setForeground(STATUS_ERROR);
+
+                    setStatus(
+                        "Could not calculate document hash.",
+                        STATUS_ERROR,
+                        true
+                    );
+                }
+            }
+        };
+
+        worker.execute();
     }
 
     // connected to sign button — executes either Existing Key Unlock or New Key Generation
     private void handleSignDocument() {
-        // 1. validate document selection
+
+        // 1. Validate document
         if (selectedFile == null || !selectedFile.exists()) {
-            setStatus("Please select or drop a document before signing.", STATUS_ERROR, true);
+            setStatus("Please select a document.", STATUS_ERROR, true);
             return;
         }
 
-        // 2. validate alias input
+        // 2. Validate alias
         String rawAlias = aliasField.getText().trim();
         String safeAlias = sanitizeAlias(rawAlias);
+
         if (safeAlias.isEmpty()) {
-            aliasField.requestFocusInWindow();
-            setStatus("Please enter a valid alias (letters, numbers, underscores, or hyphens).", STATUS_ERROR, true);
+            setStatus("Please enter a valid alias.", STATUS_ERROR, true);
             return;
         }
 
-        // 3. validate password input
+        // 3. Validate password
         char[] password = passwordField.getPassword();
+
         if (password == null || password.length == 0) {
-            passwordField.requestFocusInWindow();
-            setStatus("Please enter a password for alias '" + safeAlias + "'.", STATUS_ERROR, true);
+            setStatus("Please enter your password.", STATUS_ERROR, true);
             return;
         }
 
@@ -477,44 +575,117 @@ public class SigningPanel extends JPanel {
         File pubKeyFile = getPublicKeyFile(safeAlias);
 
         try {
-            if (privKeyFile.exists()) {
-                // =============================================================
-                // WORKFLOW 1: EXISTING KEY FOUND -> DECRYPT & SIGN
-                // =============================================================
-                // 1. Decrypt privKeyFile using password (throws exception if password is wrong)
-                //    PrivateKey privateKey = keyManager.loadAndDecryptPrivateKey(privKeyFile, password);
-                // 2. Ensure signatureService matches the key's algorithm ("RSA" or "ECDSA")
-                //    signatureService = serviceSelector.createService(privateKey.getAlgorithm());
-                // 3. Sign selectedFile and save signature
-                //    signatureService.sign(selectedFile, privateKey);
 
-                setStatus("Unlocked " + privKeyFile.getName() + " and signed " + selectedFile.getName() + ".", TEAL_PRIMARY, false);
+            if (privKeyFile.exists()) {
+
+                // WORKFLOW 1: EXISTING KEY
+
+                String detectedAlgorithm = detectKeyAlgorithm(safeAlias);
+
+                String keyAlgorithm = detectedAlgorithm.equals("ECDSA")
+                    ? "EC"
+                    : "RSA";
+
+                PrivateKey privateKey = KeyManagementService.getPrivateKey(
+                    safeAlias, password, keyAlgorithm
+                );
+
+                SigningResult result = signingWorkflow.signDocument(
+                    selectedDocumentId, detectedAlgorithm, privateKey
+                );
+
+                setStatus(
+                    "Successfully signed " + selectedFile.getName()
+                        + " using " + detectedAlgorithm + ".",
+                    TEAL_PRIMARY,
+                    false
+                );
+
             } else {
-                // =============================================================
-                // WORKFLOW 2: NO EXISTING KEY -> GENERATE, ENCRYPT, SAVE & SIGN
-                // =============================================================
+
+                // WORKFLOW 2: NEW KEY
+
                 String chosenAlgo = getSelectedAlgorithm();
 
-                // 1. Ensure keys directory exists
-                if (privKeyFile.getParentFile() != null) {
-                    privKeyFile.getParentFile().mkdirs();
+                if (chosenAlgo == null || chosenAlgo.isBlank()) {
+                    setStatus("Please select a signature algorithm.", STATUS_ERROR, true);
+                    return;
                 }
 
-                // 2. Generate new public-private key pair using chosenAlgo
-                //    KeyPair keyPair = keyManager.generateKeyPair(chosenAlgo);
-                // 3. Encrypt private key with password and save both <alias>.key and <alias>.pub
-                //    keyManager.saveEncryptedKeyPair(keyPair, privKeyFile, pubKeyFile, password);
-                // 4. Sign selectedFile using the newly generated private key & save signature
-                //    signatureService.sign(selectedFile, keyPair.getPrivate());
+                String keyAlgorithm = chosenAlgo.equalsIgnoreCase("ECDSA")
+                    ? "EC"
+                    : "RSA";
 
-                // refresh badge state now that <alias>.key exists
+                System.out.println("STEP 1: Generating keys...");
+
+                char[] passwordForGeneration = password.clone();
+                
+                KeyManagementService.createPersistentKey(
+                    safeAlias, passwordForGeneration, keyAlgorithm, false
+                );
+
+                System.out.println("STEP 1 SUCCESS");
+
+                System.out.println("STEP 2: Retrieving private key...");
+
+                PrivateKey privateKey = KeyManagementService.getPrivateKey(
+                    safeAlias, password, keyAlgorithm
+                );
+
+                System.out.println("STEP 2 SUCCESS");
+
+                System.out.println("STEP 3: Signing document...");
+
+                SigningResult result = signingWorkflow.signDocument(
+                    selectedDocumentId, chosenAlgo, privateKey
+                );
+
+                System.out.println("STEP 3 SUCCESS");
+
                 evaluateAliasState();
-                setStatus("Generated " + chosenAlgo + " keys (" + safeAlias + ".key / .pub) and signed " + selectedFile.getName() + ".", TEAL_PRIMARY, false);
+
+                setStatus(
+                    "Generated " + chosenAlgo + " keys and signed "
+                        + selectedFile.getName() + ".",
+                    TEAL_PRIMARY,
+                    false
+                );
             }
+
         } catch (Exception ex) {
-            // WORKFLOW 4: WRONG PASSWORD OR DECRYPTION ERROR
-            // Existing key files remain untouched; never overwrite an existing key on failure!
-            setStatus("Authentication failed for '" + safeAlias + "': Incorrect password. Existing key was preserved.", STATUS_ERROR, true);
+
+            ex.printStackTrace();
+
+            setStatus(
+                "Signing failed: " + ex.getMessage(),
+                STATUS_ERROR,
+                true
+            );
+
+        } finally {
+
+            Arrays.fill(password, '\0');
+        }
+    }
+
+    private String detectKeyAlgorithm(String alias) throws GeneralSecurityException, IOException {
+
+        // try loading the public key as RSA first
+        try {
+            KeyManagementService.getPublicKey(alias, "RSA");
+            return "RSA";
+
+        } catch (GeneralSecurityException rsaException) {
+
+            // if RSA fails, try loading it as EC
+            try {
+                KeyManagementService.getPublicKey(alias, "EC");
+                return "ECDSA";
+
+            } catch (GeneralSecurityException ecException) {
+                rsaException.addSuppressed(ecException);
+                throw rsaException;
+            }
         }
     }
 
