@@ -6,7 +6,7 @@ import afirmado.ui.panels.VerificationPanel;
 import afirmado.ui.panels.ReportPanel;
 import afirmado.ui.panels.SigningPanel;
 import afirmado.ui.panels.HistoryPanel;
-
+import afirmado.ui.panels.KeyManagementPanel;
 import afirmado.core.document.DocumentManagement;
 import afirmado.core.signature.ActivityManagement;
 
@@ -99,10 +99,12 @@ public class MainFrame extends JFrame {
         for (String page : PAGES) {
 
             JPanel panel = switch (page) {
+
                 case "Sign Document" -> new SigningPanel();
                 case "Verify Signature" -> new VerificationPanel();
                 case "Reports" -> new ReportPanel();
                 case "History" -> new HistoryPanel(documents, activities);
+                case "Key Management" -> new KeyManagementPanel();
                 default -> createPlaceholder(page);
             };
 

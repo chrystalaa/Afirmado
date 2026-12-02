@@ -2,32 +2,65 @@ package afirmado.core.keymanagement;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.security.*;
 import java.util.Arrays;
 import java.io.IOException;
+import java.security.GeneralSecurityException;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PublicKey;
+import java.security.PrivateKey;
+import java.security.SecureRandom;
+import java.security.spec.ECGenParameterSpec;
+
 
 public class KeyManagementService {
     private final static int RSA_SIZE = 2048;
-    private final static int EC_SIZE = 256; 
-    private final static String directory = "src/main/java/afirmado/persistence/keystore/";
+    static String directory = "src/main/java/afirmado/persistence/keystore/";
 
-    public static void createPersistentKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
+    public static void createPersistentKey(String alias, char[] password, String algo, boolean rotate) 
+        throws GeneralSecurityException, IOException {
+        
         KeyPairGenerator generator = KeyPairGenerator.getInstance(algo);
-        generator.initialize(EC_SIZE);
+        
+        switch (algo) {
+            case "EC":
+                // elliptic curve for 256bit EC
+                ECGenParameterSpec ECSpec = new ECGenParameterSpec("secp256r1");
+                generator.initialize(ECSpec, new SecureRandom());
+                break;
+            case "RSA":
+                // init 2048 bit RSA
+                generator.initialize(RSA_SIZE);
+                break;
+            default:
+                throw new IllegalArgumentException("No such algorithm " + algo + " is implemented.");
+        }
+
         KeyPair pair = generator.generateKeyPair();
 
+        // Load keys
         PrivateKey privateKey = pair.getPrivate();
         PublicKey publicKey = pair.getPublic();
 
-        // Write private key, store in private subdir
-        byte[] blob = PrivateKeyStorageService.storeKey(alias, privateKey, password);
-        Files.createDirectories(Path.of(directory + "/private"));
-        Files.write(Path.of(directory + "private//" + alias + ".key"), blob);
+        byte[] privBlob = PrivateKeyStorageService.storeKey(alias, privateKey, password);
+        byte[] pubBlob  = PublicKeyStorageService.storeKey(alias, publicKey);
 
-        blob = PublicKeyStorageService.storeKey(alias, publicKey);
-        Files.createDirectories(Path.of(directory + "/public"));
-        Files.write(Path.of(directory + "public//" + alias + ".pub"), blob, StandardOpenOption.CREATE_NEW);
-        Arrays.fill(blob, (byte) 0);
+        Path privTarget = Path.of(directory, "private", alias + ".key");
+        Path pubTarget  = Path.of(directory, "public",  alias + ".pub");
+
+        Files.createDirectories(privTarget.getParent());
+        Files.createDirectories(pubTarget.getParent());
+
+        // prevents unpaired keys
+        Files.write(pubTarget, pubBlob, StandardOpenOption.CREATE_NEW);
+        try {
+            Files.write(privTarget, privBlob, StandardOpenOption.CREATE_NEW);
+        } catch (IOException e) {
+            Files.deleteIfExists(pubTarget);
+            throw e;
+        } finally {
+            Arrays.fill(privBlob, (byte) 0);
+        }
     }
 
     public static PublicKey getPublicKey(String alias, String algo) throws GeneralSecurityException, IOException {
@@ -42,7 +75,7 @@ public class KeyManagementService {
     }
 
     public static void rotateKey(String alias, char[] password, String algo) throws IOException, GeneralSecurityException {
-        // If authorized, overwrites curr private key, gen new key, add to list of public keys for alias
+        // TODO: Oerwrites curr private key, gen new key, add to list of public keys for alias
         getPrivateKey(alias, password, algo);
     }
 
