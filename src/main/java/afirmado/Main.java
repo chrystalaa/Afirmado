@@ -13,9 +13,11 @@ import afirmado.events.EventPublisher;
 
 import afirmado.persistence.repository.DocumentRepository;
 import afirmado.persistence.repository.ActivityRepository;
+import afirmado.persistence.repository.SignatureRepository;
 
 import afirmado.persistence.repository.SqlDocumentRepository;
 import afirmado.persistence.repository.SqlActivityRepository;
+import afirmado.persistence.repository.SqlSignatureRepository;
 
 import javax.swing.SwingUtilities;
 
@@ -39,7 +41,7 @@ public class Main {
             DocumentRepository documentRepository =
                     new SqlDocumentRepository("afirmado.db");
 
-            // Initialize document management with the shared publisher.
+            // Initialize document management.
             DocumentManagement documentManagement =
                     new DocumentManagement(
                             documentRepository,
@@ -53,6 +55,10 @@ public class Main {
             // Initialize activity management.
             ActivityManagement activityManagement =
                     new ActivityManagement(activityRepository);
+
+            // Initialize signature repository.
+            SignatureRepository signatureRepository =
+                    new SqlSignatureRepository("afirmado.db");
 
             // Initialize the audit logger.
             AuditLogger auditLogger =
@@ -76,6 +82,7 @@ public class Main {
             // Launch the main application window.
             MainFrame mainFrame = new MainFrame(
                     documentManagement,
+                    signatureRepository,
                     activityManagement
             );
 
