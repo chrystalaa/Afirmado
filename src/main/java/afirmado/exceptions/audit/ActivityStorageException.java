@@ -1,4 +1,4 @@
-package afirmado.exceptions.signature;
+package afirmado.exceptions.audit;
 
 public class ActivityStorageException extends RuntimeException {
 

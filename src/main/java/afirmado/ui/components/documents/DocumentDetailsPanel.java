@@ -6,26 +6,17 @@ import afirmado.core.document.StoredDocument;
 import afirmado.ui.UITheme;
 
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.SwingConstants;
 
 import java.awt.BorderLayout;
-import java.awt.Desktop;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 
 public class DocumentDetailsPanel extends JPanel {
 
     private static final String EMPTY = "-";
-
-    private final List<JLabel> valueLabels = new ArrayList<>();
 
     private final JLabel idValue = new JLabel();
     private final JLabel statusValue = new JLabel();
@@ -33,54 +24,71 @@ public class DocumentDetailsPanel extends JPanel {
     private final JLabel contentValue = new JLabel();
     private final JLabel signatureValue = new JLabel();
 
-    private final JButton openButton = new JButton("Open Document");
-
-    private StoredDocument selectedDocument;
-
     public DocumentDetailsPanel() {
 
         setLayout(new BorderLayout(
-            UITheme.SPACING_SMALL,
+            0,
             UITheme.SPACING_MEDIUM
         ));
 
         setBackground(UITheme.SURFACE);
 
-        setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(UITheme.BORDER),
-            BorderFactory.createEmptyBorder(
-                UITheme.SPACING_MEDIUM,
-                UITheme.SPACING_MEDIUM,
-                UITheme.SPACING_MEDIUM,
-                UITheme.SPACING_MEDIUM
-            )
+        setBorder(BorderFactory.createEmptyBorder(
+            UITheme.SPACING_MEDIUM,
+            UITheme.SPACING_MEDIUM,
+            UITheme.SPACING_MEDIUM,
+            UITheme.SPACING_MEDIUM
         ));
+
+        // Dialog heading
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(UITheme.SURFACE);
+
+        JLabel title = new JLabel("Document Details");
+        title.setFont(UITheme.TITLE_FONT);
+        title.setForeground(UITheme.PRIMARY);
+
+        JLabel subtitle = new JLabel(
+            "Information about the selected document"
+        );
+        subtitle.setFont(UITheme.BODY_FONT);
+        subtitle.setForeground(UITheme.TEXT_SECONDARY);
+
+        header.add(title, BorderLayout.NORTH);
+        header.add(subtitle, BorderLayout.SOUTH);
 
         // Document information
         JPanel grid = new JPanel(
-            new GridLayout(0, 2, 8, 14)
+            new GridLayout(5, 2, 16, 18)
         );
 
         grid.setBackground(UITheme.SURFACE);
 
-        addRow(grid, "ID", idValue);
+        grid.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(
+                1, 0, 0, 0, UITheme.BORDER
+            ),
+            BorderFactory.createEmptyBorder(
+                UITheme.SPACING_MEDIUM,
+                0,
+                UITheme.SPACING_MEDIUM,
+                0
+            )
+        ));
+
+        addRow(grid, "Document ID", idValue);
         addRow(grid, "Status", statusValue);
-        addRow(grid, "Created", createdValue);
-        addRow(grid, "Content size", contentValue);
-        addRow(grid, "Signature size", signatureValue);
+        addRow(grid, "Date Created", createdValue);
+        addRow(grid, "Content Size", contentValue);
+        addRow(grid, "Signature Size", signatureValue);
 
-        // Open document button
-        openButton.setEnabled(false);
-        UITheme.stylePrimaryButton(openButton);
-
-        openButton.addActionListener(e -> openDocument());
-
-        add(grid, BorderLayout.NORTH);
-        add(openButton, BorderLayout.SOUTH);
+        add(header, BorderLayout.NORTH);
+        add(grid, BorderLayout.CENTER);
 
         clear();
     }
 
+    // Adds a label and its corresponding value.
     private void addRow(
             JPanel grid,
             String name,
@@ -88,13 +96,14 @@ public class DocumentDetailsPanel extends JPanel {
 
         JLabel label = new JLabel(name);
 
-        label.setFont(UITheme.BODY_FONT.deriveFont(Font.BOLD));
+        label.setFont(
+            UITheme.BODY_FONT.deriveFont(Font.BOLD)
+        );
         label.setForeground(UITheme.TEXT_SECONDARY);
 
         value.setFont(UITheme.BODY_FONT);
         value.setForeground(UITheme.TEXT);
-
-        valueLabels.add(value);
+        value.setHorizontalAlignment(SwingConstants.RIGHT);
 
         grid.add(label);
         grid.add(value);
@@ -103,7 +112,10 @@ public class DocumentDetailsPanel extends JPanel {
     // Displays the selected document's information.
     public void showDocument(StoredDocument stored) {
 
-        selectedDocument = stored;
+        if (stored == null) {
+            clear();
+            return;
+        }
 
         Document document = stored.document();
 
@@ -127,73 +139,20 @@ public class DocumentDetailsPanel extends JPanel {
 
         signatureValue.setText(
             document.getSignature()
-                .map(s -> s.length + " bytes")
+                .map(signature -> signature.length + " bytes")
                 .orElse(EMPTY)
         );
-
-        openButton.setEnabled(true);
     }
 
     // Clears the displayed information.
     public void clear() {
 
-        selectedDocument = null;
-
-        valueLabels.forEach(label -> label.setText(EMPTY));
+        idValue.setText(EMPTY);
+        statusValue.setText(EMPTY);
+        createdValue.setText(EMPTY);
+        contentValue.setText(EMPTY);
+        signatureValue.setText(EMPTY);
 
         statusValue.setForeground(UITheme.TEXT);
-
-        openButton.setEnabled(false);
-    }
-
-    // Opens the selected document using the system's default application.
-    private void openDocument() {
-
-        if (selectedDocument == null) {
-            return;
-        }
-
-        Path temporaryFile = null;
-
-        try {
-
-            // Creates a temporary file containing the stored document.
-            temporaryFile = Files.createTempFile(
-                "afirmado-document-",
-                ".tmp"
-            );
-
-            Files.write(
-                temporaryFile,
-                selectedDocument.document().getContent()
-            );
-
-            if (Desktop.isDesktopSupported()
-                    && Desktop.getDesktop().isSupported(
-                        Desktop.Action.OPEN)) {
-
-                Desktop.getDesktop().open(
-                    temporaryFile.toFile()
-                );
-
-            } else {
-
-                JOptionPane.showMessageDialog(
-                    this,
-                    "Opening documents is not supported on this system.",
-                    "Open Document",
-                    JOptionPane.WARNING_MESSAGE
-                );
-            }
-
-        } catch (IOException e) {
-
-            JOptionPane.showMessageDialog(
-                this,
-                "Could not open document: " + e.getMessage(),
-                "Document Error",
-                JOptionPane.ERROR_MESSAGE
-            );
-        }
     }
 }

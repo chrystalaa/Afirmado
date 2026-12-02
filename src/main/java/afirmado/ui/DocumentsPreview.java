@@ -3,10 +3,11 @@ package afirmado.ui;
 
 import afirmado.core.document.DocumentManagement;
 import afirmado.persistence.repository.SqlDocumentRepository;
-import afirmado.ui.panels.DocumentPanel;
+import afirmado.ui.panels.DocumentStoragePanel;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import javax.swing.JOptionPane;
 
 // Runs the Documents screen independently for testing.
 // Uses a separate database file.
@@ -16,36 +17,49 @@ public class DocumentsPreview {
 
         SwingUtilities.invokeLater(() -> {
 
-            // Apply shared application styling.
-            UITheme.apply();
+            try {
+                // Apply shared application styling.
+                UITheme.apply();
 
-            // Initialize a separate document repository.
-            DocumentManagement documents =
-                new DocumentManagement(
-                    new SqlDocumentRepository("afirmado-preview.db")
+                // Initialize a separate document repository.
+                DocumentManagement documents =
+                    new DocumentManagement(
+                        new SqlDocumentRepository("afirmado-preview.db")
+                    );
+
+                // Insert dummy data if the database is empty.
+                populateTestDocuments(documents);
+
+                // Initialize Documents panel.
+                DocumentStoragePanel documentPanel =
+                    new DocumentStoragePanel(documents);
+
+                // Configure preview window.
+                JFrame frame = new JFrame("Documents Preview");
+                frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+                frame.add(documentPanel);
+                frame.setSize(900, 550);
+                frame.setLocationRelativeTo(null);
+                frame.setVisible(true);
+
+            } catch (RuntimeException exception) {
+                exception.printStackTrace();
+
+                JOptionPane.showMessageDialog(
+                    null,
+                    "Unable to initialize Documents Preview:\n"
+                        + exception.getMessage(),
+                    "Preview Error",
+                    JOptionPane.ERROR_MESSAGE
                 );
-
-            // Insert dummy data if the database is empty.
-            populateTestDocuments(documents);
-
-            // Initialize Documents panel.
-            DocumentPanel documentPanel =
-                new DocumentPanel(documents);
-
-            // Configure preview window.
-            JFrame frame = new JFrame("Documents Preview");
-            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.add(documentPanel);
-            frame.setSize(900, 550);
-            frame.setLocationRelativeTo(null);
-            frame.setVisible(true);
+            }
         });
     }
 
     private static void populateTestDocuments(
             DocumentManagement documents) {
 
-        // Prevent duplicate test records every time the preview runs.
+        // Prevent duplicate test records.
         if (!documents.listDocuments().isEmpty()) {
             return;
         }
