@@ -8,6 +8,8 @@ import java.security.spec.X509EncodedKeySpec;
 public class PublicKeyStorageService {
 
     public static byte[] storeKey(String alias, PublicKey publicKey) {
+        String algo = publicKey.getAlgorithm();
+        // TODO: Add algorithm to header for metadata processing.
         byte[] blob = publicKey.getEncoded();
         return blob;
     }
