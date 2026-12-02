@@ -1,15 +1,16 @@
 
-package afirmado.ui.components.signatureHistory;
+package afirmado.ui.components.audit;
 
-import afirmado.core.signature.ActivityRecord;
+import afirmado.audit.ActivityRecord;
 
 import javax.swing.table.AbstractTableModel;
+
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-// Provides the data displayed in the Signature History table.
-public class SignatureHistoryTableModel extends AbstractTableModel {
+// Provides the data displayed in the Audit Log table.
+public class AuditLogTableModel extends AbstractTableModel {
 
     private static final String[] COLUMNS = {
         "Date",
@@ -40,10 +41,7 @@ public class SignatureHistoryTableModel extends AbstractTableModel {
 
     @Override
     public Class<?> getColumnClass(int column) {
-        return switch (column) {
-            case 3 -> Long.class;
-            default -> String.class;
-        };
+        return String.class;
     }
 
     @Override
@@ -59,7 +57,9 @@ public class SignatureHistoryTableModel extends AbstractTableModel {
 
             case 2 -> formatStatus(record);
 
-            case 3 -> record.documentId();
+            case 3 -> record.documentId() == null
+                ? "N/A"
+                : String.valueOf(record.documentId());
 
             default -> throw new IllegalArgumentException(
                 "Unknown column: " + columnIndex
@@ -67,29 +67,19 @@ public class SignatureHistoryTableModel extends AbstractTableModel {
         };
     }
 
-    // Makes the activity name easier to read.
     private String formatActivity(ActivityRecord record) {
-        return switch (record.activity()) {
-            case SIGNING -> "Signing";
-            case VERIFICATION -> "Verification";
-        };
+        return record.activity().toString();
     }
 
-    // Makes the activity status easier to read.
     private String formatStatus(ActivityRecord record) {
-        return switch (record.status()) {
-            case SUCCESS -> "Success";
-            case FAILURE -> "Failure";
-        };
+        return record.status().toString();
     }
-
-    // Replaces the current activity records.
+    
     public void setActivities(List<ActivityRecord> activities) {
         this.activities = new ArrayList<>(activities);
         fireTableDataChanged();
     }
 
-    // Returns an activity record using its model row index.
     public ActivityRecord getActivityAt(int rowIndex) {
         return activities.get(rowIndex);
     }

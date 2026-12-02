@@ -1,4 +1,4 @@
-package afirmado.core.signature;
+package afirmado.audit;
 
 public enum ActivityStatus {
     SUCCESS,

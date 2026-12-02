@@ -1,16 +1,20 @@
 
 package afirmado.ui;
 
+import afirmado.core.document.DocumentManagement;
+import afirmado.audit.ActivityManagement;
+import afirmado.persistence.repository.SignatureRepository;
+
+import afirmado.core.signing.HashingService;
+import afirmado.core.signing.SignatureServiceSelector;
+import afirmado.core.signing.SigningWorkflowService;
+
+import afirmado.ui.panels.KeyManagementPanel;
 import afirmado.ui.panels.NavigationPanel;
-import afirmado.ui.panels.VerificationPanel;
 import afirmado.ui.panels.ReportPanel;
 import afirmado.ui.panels.SigningPanel;
-import afirmado.ui.panels.HistoryPanel;
-import afirmado.ui.panels.KeyManagementPanel;
-import afirmado.core.document.DocumentManagement;
-import afirmado.core.signature.ActivityManagement;
-
-import afirmado.events.EventPublisher;
+import afirmado.ui.panels.VerificationPanel;
+import afirmado.ui.panels.RecordsManagementPanel;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -22,29 +26,16 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-import afirmado.core.document.DocumentManagement;
-import afirmado.core.signature.ActivityManagement;
-import afirmado.core.signing.HashingService;
-import afirmado.core.signing.SignatureServiceSelector;
-import afirmado.core.signing.SigningWorkflowService;
-import afirmado.ui.panels.HistoryPanel;
-import afirmado.ui.panels.KeyManagementPanel;
-import afirmado.ui.panels.NavigationPanel;
-import afirmado.ui.panels.ReportPanel;
-import afirmado.ui.panels.SigningPanel;
-import afirmado.ui.panels.VerificationPanel;
-
 public class MainFrame extends JFrame {
 
     private final CardLayout cardLayout;
     private final JPanel contentPanel;
     private final NavigationPanel navigationPanel;
 
-    private final EventPublisher eventPublisher;
     private final DocumentManagement documents;
+    private final SignatureRepository signatures;
     private final ActivityManagement activities;
 
-    // available application screens
     // Shared signing workflow
     private final SigningWorkflowService signingWorkflow;
 
@@ -53,21 +44,19 @@ public class MainFrame extends JFrame {
         "Verify Signature",
         "Key Management",
         "Reports",
-        "History",
-        "Audit Logs"
+        "Records Management"
     };
 
     public MainFrame(
-            EventPublisher eventPublisher,
             DocumentManagement documents,
+            SignatureRepository signatures,
             ActivityManagement activities) {
 
-        this.eventPublisher = eventPublisher;
         this.documents = documents;
+        this.signatures = signatures;
         this.activities = activities;
-        
 
-        // Create the signing workflow and its dependencies
+        // Create the signing workflow and its dependencies.
         this.signingWorkflow = new SigningWorkflowService(
             documents,
             new HashingService(),
@@ -82,28 +71,20 @@ public class MainFrame extends JFrame {
 
         setLayout(new BorderLayout());
 
-        // screen container
         cardLayout = new CardLayout();
         contentPanel = new JPanel(cardLayout);
         contentPanel.setBackground(UITheme.BACKGROUND);
 
-        // initialize navigation
         navigationPanel = new NavigationPanel(
             PAGES,
             this::showPage
         );
 
-        // register application screens
         initializePanels();
 
-        // register application event observers
-        initializeObservers();
-
-        // assemble main window
         add(navigationPanel, BorderLayout.WEST);
         add(contentPanel, BorderLayout.CENTER);
 
-        // display initial screen
         showPage(PAGES[0]);
     }
 
@@ -122,11 +103,15 @@ public class MainFrame extends JFrame {
                 case "Reports" ->
                     new ReportPanel();
 
-                case "History" ->
-                    new HistoryPanel(documents, activities);
-
                 case "Key Management" ->
                     new KeyManagementPanel();
+
+                case "Records Management" ->
+                    new RecordsManagementPanel(
+                        documents,
+                        signatures,
+                        activities
+                    );
 
                 default ->
                     createPlaceholder(page);
@@ -140,8 +125,16 @@ public class MainFrame extends JFrame {
         cardLayout.show(contentPanel, page);
     }
 
+    /**
+     * Creates a temporary panel for an unfinished feature.
+     *
+     * @param page the name of the screen
+     * @return the placeholder panel
+     */
     private JPanel createPlaceholder(String page) {
+
         JPanel panel = new JPanel(new BorderLayout());
+
         panel.setBackground(UITheme.BACKGROUND);
         panel.setBorder(BorderFactory.createEmptyBorder(
             24, 24, 24, 24
@@ -163,14 +156,5 @@ public class MainFrame extends JFrame {
         panel.add(description, BorderLayout.CENTER);
 
         return panel;
-    }
-
-    /**
-     * Registers application-level event observers.
-     */
-    private void initializeObservers() {
-        eventPublisher.addListener(event -> {
-            System.out.println("Application event received: " + event);
-        });
     }
 }
