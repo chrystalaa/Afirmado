@@ -1,9 +1,9 @@
 package afirmado.ui.panels;
 
 // import afirmado itself 
-import afirmado.core.signing.SignatureService;      // handles crypto operations
-import afirmado.core.signing.SignatureServiceSelector;      // determine which signing implementation to use
-import afirmado.ui.UITheme;         // makes the interface visually consistent
+import afirmado.core.signing.SignatureService;              // handles crypto operations
+import afirmado.core.signing.SignatureServiceSelector;      // determines which signing implementation to use
+import afirmado.ui.UITheme;                                 // makes the interface visually consistent
 
 // abstract window toolkit imports
 import java.awt.BasicStroke;        // thickness and style of lines and borders
@@ -13,7 +13,7 @@ import java.awt.Component;          // represents gui elements such as buttons a
 import java.awt.Cursor;             // changes mouse cursor appearance
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;               // test appearance
+import java.awt.Font;               // text appearance
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
@@ -29,7 +29,7 @@ import java.awt.dnd.DropTargetAdapter;
 import java.awt.dnd.DropTargetDragEvent;
 import java.awt.dnd.DropTargetDropEvent;
 import java.awt.dnd.DropTargetEvent;
-// allow the gui to respond to user ineteractions
+// allow the gui to respond to user interactions
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
@@ -48,12 +48,13 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;             // creates clickable buttons
 import javax.swing.JComboBox;           // creates dropdown selections
 import javax.swing.JFileChooser;        // opens file selection dialog
-import javax.swing.JLabel;              // display text or images
+import javax.swing.JLabel;              // displays text or images
 import javax.swing.JPanel;              // groups and organizes gui components
 import javax.swing.JPasswordField;      // creates password input field
 import javax.swing.JTextField;          // creates a text input field
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
+import javax.swing.JScrollPane;
 
 public class SigningPanel extends JPanel {
 
@@ -67,34 +68,39 @@ public class SigningPanel extends JPanel {
     private static final Color STATUS_READY = new Color(16, 185, 129);
     private static final Color STATUS_ERROR = new Color(220, 38, 38);
 
-    // core UI Components
-    private JLabel titleLabel;                 // display the main heading
-    private JLabel subtitleLabel;               // display short description
-    private JTextField documentField;           // for diaplaying filename or path
-    private JComboBox<String> algorithmComboBox;        // dropdown menu
+    // core UI components
+    private JLabel titleLabel;                          // displays the main heading
+    private JLabel subtitleLabel;                       // displays short description
+    private JTextField documentField;                   // for displaying filename or path
+    private JComboBox<String> algorithmComboBox;        // dropdown menu for algorithm state
 
     // step 1: dropzone
-    private DropzonePanel dropzonePanel;
-    private JLabel dropTitleLabel;
-    private JLabel dropMetaLabel;
-    private JLabel hashPreviewLabel;
-    private ModernButton browseButton;      // allows user to sleect a document through file chooser
-    private ModernButton clearFileButton;       // button that clears currently selected document
+    private DropzonePanel dropzonePanel;                // custom drag-and-drop upload panel
+    private JLabel dropTitleLabel;                      // main instruction or selected filename
+    private JLabel dropMetaLabel;                       // supported file types or file size/path
+    private JLabel hashPreviewLabel;                    // displays live SHA-256 digest preview
+    private ModernButton browseButton;                  // allows user to select a document through file chooser
+    private ModernButton clearFileButton;               // button that clears currently selected document
 
-    // step 2: algorithm cards
-    private AlgorithmCard rsaCard;
-    private AlgorithmCard ecdsaCard;
+    // step 2: key access mode & password field
+    private ModePillButton existingKeyModeBtn;          // switches to existing key unlock mode
+    private ModePillButton generateKeyModeBtn;          // switches to new key pair generation mode
+    private JLabel passwordPromptLabel;                 // dynamic instruction above password input
+    private RoundedInputWrapper passwordContainer;      // custom rounded border container for password
+    private JPasswordField passwordField;               // where the user enters their password
+    private JButton togglePasswordButton;               // hiding and showing the entered password
+    private boolean passwordVisible = false;            // tracks whether password text is shown
+    private boolean isGenerateNewKeyMode = false;       // tracks whether user wants a new key pair
 
-    // step 3: password field
-    private RoundedInputWrapper passwordContainer;
-    private JPasswordField passwordField;          // where the user enters their password
-    private JButton togglePasswordButton;       // hiding and showing the entered password
-    private boolean passwordVisible = false;
+    // step 3: conditional algorithm cards (shown only when generating a new key pair)
+    private JPanel algorithmSectionPanel;               // wrapper panel toggled based on key mode
+    private AlgorithmCard rsaCard;                      // selectable card for RSA key generation
+    private AlgorithmCard ecdsaCard;                    // selectable card for ECDSA key generation
 
     // footer & CTA
-    private StatusDot statusDot;
-    private JLabel statusLabel;
-    private ModernButton signButton;
+    private StatusDot statusDot;                        // colored indicator dot for current status
+    private JLabel statusLabel;                         // displays feedback, progress, or error messages
+    private ModernButton signButton;                    // main action button to sign or generate & sign
 
     // services & state
     private final SignatureServiceSelector serviceSelector;
@@ -118,15 +124,15 @@ public class SigningPanel extends JPanel {
         titleLabel.setFont(UITheme.TITLE_FONT);
         titleLabel.setForeground(UITheme.TEXT);
 
-        // subtitle 
-        subtitleLabel = new JLabel("Upload a file, choose your cryptographic algorithm, and enter your password to sign.");
+        // subtitle
+        subtitleLabel = new JLabel("Select a document, unlock your existing key or generate a new key pair, and sign.");
         subtitleLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
         subtitleLabel.setForeground(UITheme.TEXT_SECONDARY);
 
         // backing controls for existing service integration
         documentField = new JTextField();
-        documentField.setEditable(false);       // prevents from manually editing its contents
-        algorithmComboBox = new JComboBox<String>(new String[]{"RSA", "ECDSA"});        // creates dropdown containing 2 options
+        documentField.setEditable(false);                                                   // prevents manually editing its contents
+        algorithmComboBox = new JComboBox<String>(new String[]{"RSA", "ECDSA"});            // creates dropdown containing 2 options
 
         // step 1: dropzone elements with provided information about document selection
         dropTitleLabel = new JLabel("Drag & drop your document here, or click to browse");
@@ -145,37 +151,29 @@ public class SigningPanel extends JPanel {
         browseButton = new ModernButton("Choose File", Color.WHITE, new Color(241, 245, 249), UITheme.TEXT, BORDER_SUBTLE);
         browseButton.setPreferredSize(new Dimension(118, 36));
 
-        // button that allows the user to remove the currently selected elements
+        // button that allows the user to remove the currently selected document
         clearFileButton = new ModernButton("Clear", Color.WHITE, new Color(254, 242, 242), STATUS_ERROR, BORDER_SUBTLE);
         clearFileButton.setPreferredSize(new Dimension(74, 36));
         clearFileButton.setVisible(false);
 
-        // step 2: side-by-side algorithm cards
-        // creates the RSA selection card
-        rsaCard = new AlgorithmCard(
-                "RSA",
-                "RSA-PSS / SHA-256",
-                "2048-bit",
-                "Standard enterprise & legacy PKI compatibility"
-        );
-        // creates the ECDSA selection card
-        ecdsaCard = new AlgorithmCard(
-                "ECDSA",
-                "ECDSA / SHA-256",
-                "P-256 Curve",
-                "Compact signature size with fast verification"
-        );
-        rsaCard.setSelected(true);      // default selected algorithm
+        // step 2: key access mode toggle & password field
+        // creates toggle buttons for choosing between existing key and generating a new key pair
+        existingKeyModeBtn = new ModePillButton("Use Existing Key", true);
+        generateKeyModeBtn = new ModePillButton("Generate New Key Pair", false);
 
-        // step 3: password field with show/hide toggle
+        passwordPromptLabel = new JLabel("Enter password to unlock your existing private key:");
+        passwordPromptLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        passwordPromptLabel.setForeground(UITheme.TEXT_SECONDARY);
+
+        // password input field
         passwordField = new JPasswordField();
         passwordField.setFont(new Font("SansSerif", Font.PLAIN, 14));
         passwordField.setForeground(UITheme.TEXT);
         passwordField.setBorder(new EmptyBorder(8, 12, 8, 8));
-        passwordField.setOpaque(false);     // background transparent
-        passwordField.setEchoChar('\u2022');        // sets to hide the password, reprsents bullet character
+        passwordField.setOpaque(false);             // background transparent
+        passwordField.setEchoChar('\u2022');        // sets to hide the password, represents bullet character
 
-        // creates the button that will eventually toggle password visibility
+        // creates the button that toggles password visibility
         togglePasswordButton = new JButton("Show");
         togglePasswordButton.setFont(new Font("SansSerif", Font.BOLD, 12));
         togglePasswordButton.setForeground(TEAL_PRIMARY);
@@ -185,32 +183,55 @@ public class SigningPanel extends JPanel {
         togglePasswordButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         togglePasswordButton.setBorder(new EmptyBorder(0, 8, 0, 12));
 
+        // wraps password field and show/hide button inside a rounded border
         passwordContainer = new RoundedInputWrapper(10);
         passwordContainer.setLayout(new BorderLayout());
         passwordContainer.setPreferredSize(new Dimension(200, 44));
         passwordContainer.add(passwordField, BorderLayout.CENTER);
         passwordContainer.add(togglePasswordButton, BorderLayout.EAST);
 
+        // step 3: side-by-side algorithm cards (shown only when generating a new key pair)
+        // creates the RSA selection card
+        rsaCard = new AlgorithmCard(
+                "RSA",
+                "RSA-PSS / SHA-256",
+                "2048-bit",
+                "Generate a new RSA key pair for broad PKI compatibility"
+        );
+        // creates the ECDSA selection card
+        ecdsaCard = new AlgorithmCard(
+                "ECDSA",
+                "ECDSA / SHA-256",
+                "P-256 Curve",
+                "Generate a new ECDSA key pair with compact signatures"
+        );
+        rsaCard.setSelected(true);      // default selected algorithm
+
         // footer & primary CTA button
-        // display the current state of the signing panel
+        // displays the current state of the signing panel
         statusDot = new StatusDot(STATUS_READY);
-        statusLabel = new JLabel("Ready — Select a document and enter your password.");
+        statusLabel = new JLabel("Ready — Select a document and enter your key password.");
         statusLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
         statusLabel.setForeground(UITheme.TEXT_SECONDARY);
 
         // creates main signing button
         signButton = new ModernButton("Sign Your Document", TEAL_PRIMARY, TEAL_HOVER, Color.WHITE, TEAL_PRIMARY);
         signButton.setFont(new Font("SansSerif", Font.BOLD, 14));
-        signButton.setPreferredSize(new Dimension(196, 44));
+        signButton.setPreferredSize(new Dimension(225, 44));
     }
 
+    // connects user actions to handler methods
     private void attachEventListeners() {
         algorithmComboBox.addActionListener(e -> updateSignatureService());
+
+        // switches between using an existing key and generating a new key pair
+        existingKeyModeBtn.addActionListener(e -> setKeyMode(false));
+        generateKeyModeBtn.addActionListener(e -> setKeyMode(true));
 
         // makes the RSA card respond to mouse interaction
         rsaCard.addMouseListener(new MouseAdapter() {
             @Override
-            // if mouse button is  pressed, calls own method to select RSA
+            // if mouse button is pressed, calls own method to select RSA
             public void mousePressed(MouseEvent e) {
                 selectAlgorithm("RSA");
             }
@@ -219,25 +240,25 @@ public class SigningPanel extends JPanel {
         // makes the ECDSA card respond to mouse interaction
         ecdsaCard.addMouseListener(new MouseAdapter() {
             @Override
-            // if mouse button is  pressed, calls own method to select ECDSA
+            // if mouse button is pressed, calls own method to select ECDSA
             public void mousePressed(MouseEvent e) {
                 selectAlgorithm("ECDSA");
             }
         });
 
         // connect buttons to their respective methods
-        browseButton.addActionListener(e -> handleBrowseDocument());        // opens the file selection window
+        browseButton.addActionListener(e -> handleBrowseDocument());            // opens the file selection window
         clearFileButton.addActionListener(e -> clearSelectedDocument());        // removes the selected document
 
         passwordField.addFocusListener(new FocusAdapter() {
             @Override
-            // when the user clicks or navigates into the passwork field
+            // when the user clicks or navigates into the password field
             public void focusGained(FocusEvent e) {
                 passwordContainer.setFocused(true);
             }
 
             @Override
-            // when the user moves away from the password fiel
+            // when the user moves away from the password field
             public void focusLost(FocusEvent e) {
                 passwordContainer.setFocused(false);
             }
@@ -250,30 +271,54 @@ public class SigningPanel extends JPanel {
             togglePasswordButton.setText(passwordVisible ? "Hide" : "Show");
         });
 
-        // connects main button to signing process 
+        // connects main button to signing process
         signButton.addActionListener(e -> handleSignDocument());
     }
 
-    // synchronize the algoithm selection across the gui
+    // toggles between unlocking an existing key and generating a new key pair
+    private void setKeyMode(boolean generateNew) {
+        this.isGenerateNewKeyMode = generateNew;
+        existingKeyModeBtn.setActive(!generateNew);
+        generateKeyModeBtn.setActive(generateNew);
+
+        if (generateNew) {
+            // show algorithm cards so user can choose RSA or ECDSA for the new key pair
+            passwordPromptLabel.setText("Create a password to encrypt and protect your new key pair:");
+            algorithmSectionPanel.setVisible(true);
+            signButton.setText("Generate Key Pair & Sign");
+            setStatus("Select an algorithm below to generate a new key pair and sign.", STATUS_READY, false);
+        } else {
+            // hide algorithm cards and proceed directly with unlocking the existing key
+            passwordPromptLabel.setText("Enter password to unlock your existing private key:");
+            algorithmSectionPanel.setVisible(false);
+            signButton.setText("Sign Your Document");
+            setStatus("Enter your password to unlock your existing key and sign.", STATUS_READY, false);
+        }
+
+        revalidate();
+        repaint();
+    }
+
+    // synchronizes the algorithm selection across the gui
     private void selectAlgorithm(String algo) {
-        algorithmComboBox.setSelectedItem(algo);        // updates the dropdown to match the selected card
+        algorithmComboBox.setSelectedItem(algo);                        // updates the dropdown to match the selected card
         rsaCard.setSelected("RSA".equals(algo));
         ecdsaCard.setSelected("ECDSA".equals(algo));
-        setStatus("Algorithm selected: " + algo, STATUS_READY, false);  // updates the status display to inform the user that an algo has been selected
+        setStatus("New key pair algorithm set to " + algo + ".", STATUS_READY, false);
     }
 
     // gui communicates with the backend
     private void updateSignatureService() {
         String selectedAlgorithm = (String) algorithmComboBox.getSelectedItem();       // retrieves the currently selected algorithm
-        signatureService = serviceSelector.createService(selectedAlgorithm);        // obtain appropriate signing service
+        signatureService = serviceSelector.createService(selectedAlgorithm);        // obtains appropriate signing service
     }
 
-    // opens the computers file selection window
+    // opens the computer's file selection window
     private void handleBrowseDocument() {
-        JFileChooser fileChooser = new JFileChooser();          // creates a file chooser
-        fileChooser.setDialogTitle("Select Document to Sign");      // title display
-        if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {      // checks whether the user actually selected a file
-            loadDocumentFile(fileChooser.getSelectedFile());        // get the selected file and pass to loadDocumentFile()
+        JFileChooser fileChooser = new JFileChooser();                          // creates a file chooser
+        fileChooser.setDialogTitle("Select Document to Sign");                  // title display
+        if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {  // checks whether the user actually selected a file
+            loadDocumentFile(fileChooser.getSelectedFile());                    // gets the selected file and passes to loadDocumentFile()
         }
     }
 
@@ -289,7 +334,7 @@ public class SigningPanel extends JPanel {
         documentField.setText(file.getAbsolutePath());
 
         // update the dropzone
-        dropzonePanel.setHasFile(true);     // custom dropzone that a file has been selected
+        dropzonePanel.setHasFile(true);             // tells custom dropzone that a file has been selected
         dropTitleLabel.setText(file.getName());     // retrieves only the file name
         String parentPath = file.getParent() != null ? file.getParent() : "";
         dropMetaLabel.setText(formatFileSize(file.length()) + "  •  " + parentPath);
@@ -313,13 +358,13 @@ public class SigningPanel extends JPanel {
 
     // calculates the document's SHA-256 hash in background
     private void computeFileDigestAsync(final File file) {
-        // operation is in progress
+        // indicates operation is in progress
         hashPreviewLabel.setText("SHA-256: Calculating digest...");
         Thread hashThread = new Thread(() -> {
             try {
                 byte[] data = Files.readAllBytes(file.toPath());
                 MessageDigest md = MessageDigest.getInstance("SHA-256");
-                byte[] digest = md.digest(data);            // calculate the SHA 256 digest
+                byte[] digest = md.digest(data);            // calculates the SHA-256 digest
                 StringBuilder hex = new StringBuilder();
                 for (byte b : digest) {
                     hex.append(String.format("%02x", b));
@@ -337,7 +382,7 @@ public class SigningPanel extends JPanel {
     // connected to sign button
     private void handleSignDocument() {
         if (selectedFile == null || !selectedFile.exists()) {
-            setStatus("Please select or drop a document before signing.", STATUS_ERROR, true);
+            setStatus("Please select or drop a document before proceeding.", STATUS_ERROR, true);
             return;
         }
 
@@ -345,20 +390,44 @@ public class SigningPanel extends JPanel {
         char[] password = passwordField.getPassword();
         if (password == null || password.length == 0) {
             passwordField.requestFocusInWindow();
-            setStatus("Please enter your password to authorize signing.", STATUS_ERROR, true);
+            setStatus(
+                isGenerateNewKeyMode
+                    ? "Please set a password for your new key pair."
+                    : "Please enter the password for your existing key.",
+                STATUS_ERROR,
+                true
+            );
             return;
         }
 
-        // trigger your signatureService logic here using selectedFile & password
-        setStatus("Signing " + selectedFile.getName() + " with " + algorithmComboBox.getSelectedItem() + "...", TEAL_PRIMARY, false);
+        if (isGenerateNewKeyMode) {
+            String chosenAlgo = (String) algorithmComboBox.getSelectedItem();
+            // 1. generate new key pair using chosenAlgo and protect it with password
+            // 2. sign selectedFile using signatureService
+            setStatus("Generating new " + chosenAlgo + " key pair and signing " + selectedFile.getName() + "...", TEAL_PRIMARY, false);
+        } else {
+            // 1. unlock existing key using password
+            // 2. sign selectedFile using signatureService
+            setStatus("Unlocking existing key and signing " + selectedFile.getName() + "...", TEAL_PRIMARY, false);
+        }
     }
 
-    // retrieve a value stored inside an object
+    // retrieves whether the user chose to generate a new key pair
+    public boolean isGenerateNewKeyMode() {
+        return isGenerateNewKeyMode;
+    }
+
+    // retrieves the entered password
     public char[] getEnteredPassword() {
         return passwordField.getPassword();
     }
 
-    // updating status display
+    // retrieves the selected algorithm
+    public String getSelectedAlgorithm() {
+        return (String) algorithmComboBox.getSelectedItem();
+    }
+
+    // updates status display
     private void setStatus(String message, Color indicatorColor, boolean isError) {
         statusDot.setColor(indicatorColor);
         statusLabel.setText(message);
@@ -368,9 +437,9 @@ public class SigningPanel extends JPanel {
     // determines where the components appear on the screen
     private void setupLayout() {
         // configure main panel
-        setLayout(new BorderLayout(0, 22));
+        setLayout(new BorderLayout(0, 14));
         setBackground(UITheme.BACKGROUND);
-        setBorder(new EmptyBorder(30, 36, 30, 36));
+        setBorder(new EmptyBorder(20, 32, 20, 32));
 
         // header section
         JPanel headerPanel = new JPanel();
@@ -379,7 +448,7 @@ public class SigningPanel extends JPanel {
         titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         subtitleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         headerPanel.add(titleLabel);
-        headerPanel.add(Box.createVerticalStrut(5));
+        headerPanel.add(Box.createVerticalStrut(4));
         headerPanel.add(subtitleLabel);
 
         // places the entire section at the top of the signing panel
@@ -391,7 +460,7 @@ public class SigningPanel extends JPanel {
 
         RoundedPanel mainCard = new RoundedPanel(14, CARD_SURFACE, BORDER_SUBTLE, true);
         mainCard.setLayout(new GridBagLayout());
-        mainCard.setBorder(new EmptyBorder(26, 28, 24, 28));
+        mainCard.setBorder(new EmptyBorder(18, 24, 18, 24));
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = 0;
@@ -401,48 +470,69 @@ public class SigningPanel extends JPanel {
 
         // step 1: select a document
         gbc.gridy = 0;
-        gbc.insets = new Insets(0, 0, 8, 0);
+        gbc.insets = new Insets(0, 0, 6, 0);
         mainCard.add(createStepHeader("1", "Select a Document"), gbc);
 
         dropzonePanel = new DropzonePanel();
+        dropzonePanel.setBorder(new EmptyBorder(12, 18, 12, 18)); // slightly more compact dropzone
         gbc.gridy = 1;
-        gbc.insets = new Insets(0, 0, 22, 0);
+        gbc.insets = new Insets(0, 0, 14, 0);
         mainCard.add(dropzonePanel, gbc);
 
-        // step 2: choose a signature algorithm
+        // step 2: key access & password
         gbc.gridy = 2;
-        gbc.insets = new Insets(0, 0, 8, 0);
-        mainCard.add(createStepHeader("2", "Choose a Signature Algorithm"), gbc);
+        gbc.insets = new Insets(0, 0, 6, 0);
+        mainCard.add(createStepHeader("2", "Key Access & Password"), gbc);
 
-        // creates separate panel to hold two algorithm cards
-        JPanel algoGrid = new JPanel(new GridLayout(1, 2, 16, 0));
+        // creates segmented toggle bar for switching between existing key and generating a new key pair
+        JPanel modeSwitchContainer = new RoundedPanel(10, new Color(241, 245, 249), BORDER_SUBTLE, false);
+        modeSwitchContainer.setLayout(new GridLayout(1, 2, 6, 0));
+        modeSwitchContainer.setBorder(new EmptyBorder(3, 3, 3, 3));
+        modeSwitchContainer.add(existingKeyModeBtn);
+        modeSwitchContainer.add(generateKeyModeBtn);
+
+        gbc.gridy = 3;
+        gbc.insets = new Insets(0, 0, 8, 0);
+        mainCard.add(modeSwitchContainer, gbc);
+
+        gbc.gridy = 4;
+        gbc.insets = new Insets(0, 2, 4, 0);
+        mainCard.add(passwordPromptLabel, gbc);
+
+        passwordContainer.setPreferredSize(new Dimension(200, 40));
+        gbc.gridy = 5;
+        gbc.insets = new Insets(0, 0, 14, 0);
+        mainCard.add(passwordContainer, gbc);
+
+        // step 3: choose a signature algorithm (shown only when generating a new key pair)
+        algorithmSectionPanel = new JPanel(new BorderLayout(0, 6));
+        algorithmSectionPanel.setOpaque(false);
+        algorithmSectionPanel.add(createStepHeader("3", "Choose a Signature Algorithm for New Key Pair"), BorderLayout.NORTH);
+
+        // make algorithm cards slightly sleeker so the CTA button stays visible
+        rsaCard.setBorder(new EmptyBorder(12, 16, 12, 16));
+        ecdsaCard.setBorder(new EmptyBorder(12, 16, 12, 16));
+
+        JPanel algoGrid = new JPanel(new GridLayout(1, 2, 14, 0));
         algoGrid.setOpaque(false);
         algoGrid.add(rsaCard);
         algoGrid.add(ecdsaCard);
+        algorithmSectionPanel.add(algoGrid, BorderLayout.CENTER);
+        algorithmSectionPanel.setVisible(false);
 
-        gbc.gridy = 3;
-        gbc.insets = new Insets(0, 0, 22, 0);
-        mainCard.add(algoGrid, gbc);
+        gbc.gridy = 6;
+        gbc.insets = new Insets(0, 0, 16, 0);
+        mainCard.add(algorithmSectionPanel, gbc);
 
-        // step 3: password
-        gbc.gridy = 4;
-        gbc.insets = new Insets(0, 0, 8, 0);
-        mainCard.add(createStepHeader("3", "Password"), gbc);
-
-        gbc.gridy = 5;
-        gbc.insets = new Insets(0, 0, 26, 0);
-        mainCard.add(passwordContainer, gbc);
-
-        // bottom row: status on left, "Sign Your Document" button on bottom right
+        // bottom row: status on left, primary CTA button on bottom right
         JPanel footerBar = new JPanel(new BorderLayout(16, 0));
         footerBar.setOpaque(false);
         footerBar.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, BORDER_SUBTLE),
-                new EmptyBorder(18, 0, 0, 0)
+                new EmptyBorder(14, 0, 0, 0)
         ));
 
-        // creates panel that holds the status dot and status text
-        JPanel statusGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 11));
+        JPanel statusGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
         statusGroup.setOpaque(false);
         statusGroup.add(statusDot);
         statusGroup.add(statusLabel);
@@ -450,12 +540,20 @@ public class SigningPanel extends JPanel {
         footerBar.add(statusGroup, BorderLayout.CENTER);
         footerBar.add(signButton, BorderLayout.EAST);
 
-        gbc.gridy = 6;
+        gbc.gridy = 7;
         gbc.insets = new Insets(0, 0, 0, 0);
         mainCard.add(footerBar, gbc);
 
         centerAnchor.add(mainCard, BorderLayout.NORTH);
-        add(centerAnchor, BorderLayout.CENTER);
+
+        // wrap in a borderless scroll pane so the bottom button is never cut off on smaller screens
+        JScrollPane scrollPane = new JScrollPane(centerAnchor);
+        scrollPane.setBorder(null);
+        scrollPane.setOpaque(false);
+        scrollPane.getViewport().setOpaque(false);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+
+        add(scrollPane, BorderLayout.CENTER);
     }
 
     // creates the numbered section heading
@@ -493,6 +591,71 @@ public class SigningPanel extends JPanel {
     // =========================================================================
     // Custom Styled Subcomponents
     // =========================================================================
+
+    // creates a toggle button used inside the key mode switcher
+    private static class ModePillButton extends JButton {
+        private boolean active;             // whether this mode is currently selected
+        private boolean hovered = false;    // mouse positioned over
+
+        ModePillButton(String text, boolean initialActive) {
+            super(text);
+            this.active = initialActive;
+            setFont(new Font("SansSerif", Font.BOLD, 12));
+            setContentAreaFilled(false);
+            setFocusPainted(false);
+            setBorderPainted(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setPreferredSize(new Dimension(160, 34));
+            updateTextColor();
+
+            // mouse hover detection
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hovered = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hovered = false;
+                    repaint();
+                }
+            });
+        }
+
+        // updates active state and repaints pill
+        void setActive(boolean active) {
+            this.active = active;
+            updateTextColor();
+            repaint();
+        }
+
+        private void updateTextColor() {
+            setForeground(active ? TEAL_PRIMARY : UITheme.TEXT_SECONDARY);
+        }
+
+        @Override
+        // draws active white pill background or hover highlight
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+            if (active) {
+                g2.setColor(Color.WHITE);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                g2.setColor(new Color(203, 213, 225));
+                g2.setStroke(new BasicStroke(1f));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+            } else if (hovered) {
+                g2.setColor(new Color(226, 232, 240, 120));
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+            }
+
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
 
     // creates a document upload area, including icon, file information, buttons, and drag and drop functionality
     private class DropzonePanel extends JPanel {
@@ -595,14 +758,14 @@ public class SigningPanel extends JPanel {
             });
         }
 
-        // finishing drop zone panel
+        // updates whether a file is loaded
         void setHasFile(boolean hasFile) {
             this.hasFile = hasFile;
             repaint();
         }
 
         @Override
-        // controls how the dropzone itself looks like
+        // controls how the dropzone itself looks
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -612,7 +775,7 @@ public class SigningPanel extends JPanel {
             g2.setColor(fill);
             g2.fillRoundRect(1, 1, getWidth() - 2, getHeight() - 2, 12, 12);
 
-            // choosing the border color 
+            // choosing the border color
             Color strokeColor = (isDragging || hasFile) ? TEAL_PRIMARY : new Color(203, 213, 225);
             float[] dash = hasFile ? null : new float[]{6f, 5f};
             g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10f, dash, 0f));
@@ -625,8 +788,8 @@ public class SigningPanel extends JPanel {
     }
 
     private static class AlgorithmCard extends JPanel {
-        private boolean selected = false;   // being chosen
-        private boolean hovered = false;    // mouse positioned over
+        private boolean selected = false;       // being chosen
+        private boolean hovered = false;        // mouse positioned over
         private final JLabel codeLbl;
 
         // reusable template for rsa or ecdsa
@@ -696,7 +859,7 @@ public class SigningPanel extends JPanel {
         }
 
         @Override
-        // conrols the card's background and border
+        // controls the card's background and border
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -748,9 +911,8 @@ public class SigningPanel extends JPanel {
         }
     }
 
-    // creates a reusable panels with rounded corders and optional shadows
+    // creates a rounded card container with optional subtle drop shadow
     private static class RoundedPanel extends JPanel {
-        // determine how the panel looks like
         private final int radius;
         private final Color bgColor;
         private final Color borderColor;
@@ -765,7 +927,7 @@ public class SigningPanel extends JPanel {
         }
 
         @Override
-        // preparing to draw
+        // draws the rounded card surface, border, and shadow
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -788,7 +950,7 @@ public class SigningPanel extends JPanel {
         }
     }
 
-    // creates a custom styled buttons with hover and pressed effects
+    // creates a custom rounded button with hover and press feedback
     private static class ModernButton extends JButton {
         private final Color normalBg;
         private final Color hoverBg;
@@ -808,7 +970,7 @@ public class SigningPanel extends JPanel {
             setBorderPainted(false);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-            // detecting mouse hover
+            // mouse hover detection
             addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseEntered(MouseEvent e) {
@@ -825,6 +987,7 @@ public class SigningPanel extends JPanel {
         }
 
         @Override
+        // paints rounded button background and border
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -846,7 +1009,7 @@ public class SigningPanel extends JPanel {
         }
     }
 
-    // creates a small colored circle indicating the current status
+    // draws a small glowing status indicator dot next to the status message
     private static class StatusDot extends JPanel {
         private Color color;
 
@@ -856,12 +1019,14 @@ public class SigningPanel extends JPanel {
             setPreferredSize(new Dimension(10, 10));
         }
 
+        // updates dot color and repaints
         void setColor(Color color) {
             this.color = color;
             repaint();
         }
 
         @Override
+        // draws outer halo and inner solid circle
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
