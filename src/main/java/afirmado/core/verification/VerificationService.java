@@ -70,9 +70,33 @@ public class VerificationService {
     }
 
     /**
+     * Verifies a document without requiring a stored document ID.
+     * Delegates to the overloaded verification method to avoid
+     * duplicating cryptographic verification logic.
+     */
+    public VerificationReport verify(
+            String documentName,
+            byte[] documentData,
+            byte[] signature,
+            PublicKey publicKey,
+            String algorithm,
+            String keyId) {
+
+        return verify(
+                null,
+                documentName,
+                documentData,
+                signature,
+                publicKey,
+                algorithm,
+                keyId);
+    }
+    
+    /**
      * Verifies a document against its digital signature
      * using the corresponding public key.
      *
+     * @param documentId the stored document identifier, if available
      * @param documentName the document's filename
      * @param documentData the document's binary content
      * @param signature the digital signature bytes
@@ -82,6 +106,7 @@ public class VerificationService {
      * @return the generated verification report
      */
     public VerificationReport verify(
+            Long documentId,
             String documentName,
             byte[] documentData,
             byte[] signature,
@@ -141,7 +166,7 @@ public class VerificationService {
                 .build();
 
         // publish verification event using Observer design pattern
-        publishVerificationEvent(report);
+        publishVerificationEvent(documentId, report);
 
         return report;
     }
@@ -187,15 +212,16 @@ public class VerificationService {
     /**
      * Publishes an application event based on verification outcome.
      *
+     * @param documentId the stored document identifier, if available
      * @param report the generated verification report
      */
-    private void publishVerificationEvent(VerificationReport report) {
+    private void publishVerificationEvent(Long documentId, VerificationReport report) {
         AppEventType eventType;
 
-        if (report.getResult() == VerificationResult.ERROR) {
-            eventType = AppEventType.VERIFICATION_FAILED;
-        } else {
+        if (report.getResult() == VerificationResult.VALID) {
             eventType = AppEventType.VERIFICATION_COMPLETED;
+        } else {
+            eventType = AppEventType.VERIFICATION_FAILED;
         }
 
         String description = "Verification of "
@@ -203,6 +229,12 @@ public class VerificationService {
                 + ": "
                 + report.getResult();
 
-        eventPublisher.publish(new AppEvent(eventType, description));
+        eventPublisher.publish(new AppEvent(
+                eventType, 
+                description,
+                documentId,
+                report.getKeyId(),
+                report.getResult().name()
+            ));
     }
 }

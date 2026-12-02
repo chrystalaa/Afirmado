@@ -6,10 +6,6 @@ import afirmado.core.document.StoredDocument;
 
 import afirmado.core.keymanagement.KeyManagementService;
 
-import afirmado.core.signature.ActivityManagement;
-import afirmado.core.signature.ActivityType;
-import afirmado.core.signature.ActivityStatus;
-
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.PublicKey;
@@ -19,19 +15,18 @@ import java.util.Objects;
 
 /**
  * VerificationWorkflowService: Coordinates document retrieval,
- * public key retrieval, cryptographic verification,
- * and verification activity recording.
+ * public key retrieval, and cryptographic verification.
  */
 public class VerificationWorkflowService {
 
+    private final PublicKeyLoader publicKeyLoader;
     private final DocumentManagement documentManagement;
     private final VerificationService verificationService;
-    private final ActivityManagement activityManagement;
 
     public VerificationWorkflowService(
             DocumentManagement documentManagement,
             VerificationService verificationService,
-            ActivityManagement activityManagement) {
+            PublicKeyLoader publicKeyLoader) {
 
         this.documentManagement = Objects.requireNonNull(
                 documentManagement,
@@ -41,9 +36,27 @@ public class VerificationWorkflowService {
                 verificationService,
                 "Verification service is required.");
 
-        this.activityManagement = Objects.requireNonNull(
-                activityManagement,
-                "Activity management is required.");
+        this.publicKeyLoader = Objects.requireNonNull(
+                publicKeyLoader,
+                "Public key loader is required.");
+    }
+
+    public VerificationWorkflowService(
+            DocumentManagement documentManagement,
+            VerificationService verificationService) {
+
+        this(
+            documentManagement,
+            verificationService,
+            KeyManagementService::getPublicKey
+        );
+    }
+
+    @FunctionalInterface
+    public interface PublicKeyLoader {
+
+        PublicKey load(String alias, String algorithm)
+                throws GeneralSecurityException, IOException;
     }
 
     /**
@@ -73,6 +86,7 @@ public class VerificationWorkflowService {
                 .getDocument(documentId)
                 .orElseThrow(() ->
                     new IllegalArgumentException("Document not found."));
+        
         Document document = stored.document();
 
         // retrieve the existing digital signature
@@ -90,10 +104,12 @@ public class VerificationWorkflowService {
         };
 
         // retrieve the corresponding public key
-        PublicKey publicKey = KeyManagementService.getPublicKey(keyAlias, keyAlgorithm);
+        PublicKey publicKey = publicKeyLoader.load(keyAlias, keyAlgorithm);
 
         // perform cryptographic verification
-        VerificationReport report = verificationService.verify(
+        // VerificationService publishes the resulting event
+        return verificationService.verify(
+                documentId,
                 "Document #" + documentId,
                 documentData,
                 signature,
@@ -101,20 +117,5 @@ public class VerificationWorkflowService {
                 algorithm.toUpperCase(Locale.ROOT),
                 keyAlias
         );
-
-        // determine the activity status
-        ActivityStatus status =
-                report.getResult() == VerificationResult.VALID
-                        ? ActivityStatus.SUCCESS
-                        : ActivityStatus.FAILURE;
-
-        // record verification history
-        activityManagement.recordActivity(
-                documentId,
-                ActivityType.VERIFICATION,
-                status
-        );
-
-        return report;
     }
 }

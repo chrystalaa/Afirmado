@@ -5,6 +5,8 @@ import afirmado.ui.MainFrame;
 import afirmado.ui.UITheme;
 
 import afirmado.core.document.DocumentManagement;
+import afirmado.core.verification.VerificationService;
+import afirmado.core.verification.VerificationWorkflowService;
 
 import afirmado.audit.ActivityManagement;
 import afirmado.audit.AuditLogger;
@@ -75,9 +77,14 @@ public class Main {
             // Inject the shared eventPublisher into the
             // Signing services.
 
-            // TODO (Verification):
-            // Inject the shared eventPublisher into the
-            // Verification services.
+            // Initialize verification service with the shared publisher
+            VerificationService verificationService = new VerificationService(eventPublisher);
+            
+            // Initialize verification workflow service
+            VerificationWorkflowService verificationWorkflowService = new VerificationWorkflowService(
+                    documentManagement,
+                    verificationService
+            );
 
             // Launch the main application window.
             MainFrame mainFrame = new MainFrame(
