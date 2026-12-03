@@ -21,10 +21,8 @@ public class PrivateKeyStorageService {
     private static final SecureRandom RNG = new SecureRandom();
 
     public static byte[] storeKey(String alias, PrivateKey privateKey, char[] password) throws GeneralSecurityException {
-        byte[] salt = new byte[SALT_LEN];
-        byte[] IV = new byte[IV_LEN];
-        RNG.nextBytes(salt);
-        RNG.nextBytes(IV);
+        byte[] salt = randomBytes(SALT_LEN);
+        byte[] IV = randomBytes(IV_LEN);
         
         // Create header for PKCS-8 file
         byte[] header = ByteBuffer.allocate(HEADER_LEN)
@@ -33,7 +31,7 @@ public class PrivateKeyStorageService {
                                   .array();
         
         // Generate AES key and byte-equiv of priv key 
-        byte[] aesKey = SecretKeyDerivation.getPassDerivedAES(password, salt, ITERATION_COUNT);
+        byte[] aesKey = SecretKeyService.derivePasswordAES(password, salt, ITERATION_COUNT);
         byte[] priv = privateKey.getEncoded();
         
         try {
@@ -49,8 +47,6 @@ public class PrivateKeyStorageService {
         }
     }
 
-    // TODO: Add alias to header of encrypted private key
-
     public static PrivateKey loadKey(byte[] blob, char[] password, String algo) throws GeneralSecurityException {
         
         // Check if parsed file is empty or of same length
@@ -62,20 +58,18 @@ public class PrivateKeyStorageService {
 
         // Parse header
         int iterations = buf.getInt();
-        byte[] salt = new byte[SALT_LEN];
-        buf.get(salt);
+        byte[] salt = new byte[SALT_LEN]; buf.get(salt);
 
         // Copy header
         byte[] header = Arrays.copyOfRange(blob, 0, HEADER_LEN);
 
         // Parse IV and encrypted
-        byte[] iv = new byte[IV_LEN];
-        buf.get(iv);
-        byte[] cipherText = new byte[buf.remaining()];
-        buf.get(cipherText);
+        byte[] iv = new byte[IV_LEN]; buf.get(iv);
+        byte[] cipherText = new byte[buf.remaining()]; buf.get(cipherText);
 
-        byte[] aesKey = SecretKeyDerivation.getPassDerivedAES(password, salt, iterations);
+        byte[] aesKey = SecretKeyService.derivePasswordAES(password, salt, iterations);
         byte[] pkcs8 = null;
+        
         try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE,
@@ -90,5 +84,14 @@ public class PrivateKeyStorageService {
             Arrays.fill(aesKey, (byte) 0);
             if (pkcs8 != null) Arrays.fill(pkcs8, (byte) 0);
         }
+    }
+
+    private static byte[] randomBytes(int n) {
+        // Allocate space
+        byte[] b = new byte[n];
+        
+        // Create random bytes fit for space
+        RNG.nextBytes(b);
+        return b;
     }
 }

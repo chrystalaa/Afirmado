@@ -7,10 +7,10 @@ import java.util.Arrays;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-public class SecretKeyDerivation {
+public class SecretKeyService {
     private final static int KEY_BITS = 256; // AES key size
 
-    protected static byte[] getPassDerivedAES(char[] password, byte[] salt, int iterations) throws NoSuchAlgorithmException, InvalidKeySpecException {
+    protected static byte[] derivePasswordAES(char[] password, byte[] salt, int iterations) throws NoSuchAlgorithmException, InvalidKeySpecException {
         // Specifications for secret key to create
         PBEKeySpec spec = new PBEKeySpec(password, salt, iterations, KEY_BITS);
 
@@ -24,6 +24,4 @@ public class SecretKeyDerivation {
             Arrays.fill(password, '\0');
         }
     }
-    
-    // TODO: Create MAC for public keys
 }
