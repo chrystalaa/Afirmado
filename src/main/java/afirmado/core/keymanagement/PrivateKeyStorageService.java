@@ -21,12 +21,8 @@ public class PrivateKeyStorageService {
     private static final SecureRandom RNG = new SecureRandom();
 
     public static byte[] storeKey(String alias, PrivateKey privateKey, char[] password) throws GeneralSecurityException {
-        byte[] salt = new byte[SALT_LEN];
-        byte[] IV = new byte[IV_LEN];
-
-        // Random salt and init vector
-        RNG.nextBytes(salt);
-        RNG.nextBytes(IV);
+        byte[] salt = randomBytes(SALT_LEN);
+        byte[] IV = randomBytes(IV_LEN);
         
         // Create header for PKCS-8 file
         byte[] header = ByteBuffer.allocate(HEADER_LEN)
@@ -88,5 +84,14 @@ public class PrivateKeyStorageService {
             Arrays.fill(aesKey, (byte) 0);
             if (pkcs8 != null) Arrays.fill(pkcs8, (byte) 0);
         }
+    }
+
+    private static byte[] randomBytes(int n) {
+        // Allocate space
+        byte[] b = new byte[n];
+        
+        // Create random bytes fit for space
+        RNG.nextBytes(b);
+        return b;
     }
 }
