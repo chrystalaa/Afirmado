@@ -1,18 +1,16 @@
 package afirmado.core.verification;
 
+import java.security.GeneralSecurityException;
+import java.security.PublicKey;
+import java.util.HexFormat;
+import java.util.Objects;
+
 import afirmado.core.signing.HashingService;
 import afirmado.core.signing.SignatureService;
 import afirmado.core.signing.SignatureServiceSelector;
-
 import afirmado.events.AppEvent;
 import afirmado.events.AppEventType;
 import afirmado.events.EventPublisher;
-
-import java.security.PublicKey;
-import java.security.GeneralSecurityException;
-
-import java.util.HexFormat;
-import java.util.Objects;
 
 /**
  * VerificationService: Coordinates digital signature
