@@ -74,11 +74,6 @@ public class KeyManagementService {
         return PrivateKeyStorageService.loadKey(blob, password, algo);
     }
 
-    public static void rotateKey(String alias, char[] password, String algo) throws IOException, GeneralSecurityException {
-        // TODO: Oerwrites curr private key, gen new key, add to list of public keys for alias
-        getPrivateKey(alias, password, algo);
-    }
-
     private static byte[] queryFile(String alias, String keyType) throws IOException{
         String dir, ext;
         dir = keyType.equals("public") ? "public" : "private";
