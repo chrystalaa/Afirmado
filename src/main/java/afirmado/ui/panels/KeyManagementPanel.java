@@ -1,13 +1,21 @@
 package afirmado.ui.panels;
 
 import afirmado.ui.UITheme;
+import afirmado.ui.components.keymanagement.KeyStoreScanner;
 
 import java.awt.*;
+import java.io.IOException;
+import java.nio.file.Paths;
+
 import javax.swing.*;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumnModel;
 
 public class KeyManagementPanel extends JPanel {
 
+    private final String keystoreDir = "src/main/java/afirmado/persistence/keystore/";
     private final JTextField searchField = new JTextField();
     private final JTable keyTable = new JTable();
 
@@ -89,12 +97,52 @@ public class KeyManagementPanel extends JPanel {
         JPanel tablePanel = new JPanel(new BorderLayout());
         tablePanel.setOpaque(false);
 
-        String[] columns = {"Key ID", "Algorithm", "Fingerprint", "Last Modified", ""};
-        DefaultTableModel model = new DefaultTableModel(columns, 0);
+        String[] columns = {"Key ID", "Algorithm", "Fingerprint", "Created", "Last Change"};
+        DefaultTableModel model = new DefaultTableModel(columns, 0) {   // 0 rows, not 100
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
 
+        KeyStoreScanner scanner = new KeyStoreScanner(
+                Paths.get(keystoreDir + "public"),
+                Paths.get(keystoreDir + "private"));
+        try {
+            // Add every output from metadata indexing as a new row
+            for (KeyStoreScanner.KeyMetadata meta : scanner.scan()) {
+                model.addRow(meta.toRow());
+            }
+        } catch (IOException e) {
+            System.err.println("[KeyStoreScanner] Could not read keystore: " + e.getMessage());
+        }
+
+        // Attach model to table
         keyTable.setModel(model);
+
+        int[] widths = {140, 90, 360, 130, 150};
+        TableColumnModel columnModel = keyTable.getColumnModel();
+        for (int i = 0; i < widths.length; i++) {
+            columnModel.getColumn(i).setPreferredWidth(widths[i]);
+        }
+        keyTable.getTableHeader().setReorderingAllowed(false);
+        keyTable.getTableHeader().setResizingAllowed(false);
         keyTable.setFillsViewportHeight(true);
         keyTable.setRowHeight(28);
+
+        keyTable.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
+            @Override
+            public void valueChanged(ListSelectionEvent e) {
+                if (e.getValueIsAdjusting()) return;
+
+                int viewRow = keyTable.getSelectedRow();
+                if (viewRow >= 0) {
+                    int modelRow = keyTable.convertRowIndexToModel(viewRow);
+                    Object value = keyTable.getModel().getValueAt(modelRow, 0);
+                    System.out.println("Highlighted row " + modelRow + " | Value: " + value);
+                }
+            }
+        });
 
         JScrollPane scrollPane = new JScrollPane(keyTable);
         tablePanel.add(scrollPane, BorderLayout.CENTER);
