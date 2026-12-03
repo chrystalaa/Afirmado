@@ -16,7 +16,7 @@ public class KeyStoreScanner {
     private static final DateTimeFormatter DATE_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
 
-    private static final String[] ALGORITHMS = {"RSA", "EC", "Ed25519"};
+    private static final String[] ALGORITHMS = {"RSA", "EC"};
 
     public record KeyMetadata(String keyId, String algorithm, String fingerprint,
                               String created, String privateModified) {
