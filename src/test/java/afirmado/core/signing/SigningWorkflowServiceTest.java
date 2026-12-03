@@ -19,15 +19,17 @@ import org.junit.jupiter.api.Test;
 
 import afirmado.core.document.Document;
 import afirmado.core.document.DocumentManagement;
-import afirmado.core.document.DocumentStatus;
 import afirmado.core.document.StoredDocument;
+import afirmado.core.signature.SignatureRecord;
 import afirmado.persistence.repository.DocumentRepository;
+import afirmado.persistence.repository.SignatureRepository;
 
 public class SigningWorkflowServiceTest {
 
     // variables represent the objects that will reuse in tests
     private SigningWorkflowService workflowService;
-    private InMemoryDocumentRepository repository;
+    private InMemoryDocumentRepository documentRepository;
+    private InMemorySignatureRepository signatureRepository;
     private DocumentManagement documentManagement;
 
     private KeyPair rsaKeyPair;
@@ -36,12 +38,17 @@ public class SigningWorkflowServiceTest {
     private long documentId;
 
     // sets up the services and temporary keys before each test
-    @BeforeEach   
+    @BeforeEach
     public void setUp() throws Exception {
-        // creating temporary repository
-        repository = new InMemoryDocumentRepository();
 
-        documentManagement = new DocumentManagement(repository);
+        // creating temporary repositories
+        documentRepository = new InMemoryDocumentRepository();
+        signatureRepository = new InMemorySignatureRepository();
+
+        documentManagement = new DocumentManagement(
+            documentRepository,
+            signatureRepository
+        );
 
         workflowService = new SigningWorkflowService(
             documentManagement,
@@ -51,10 +58,10 @@ public class SigningWorkflowServiceTest {
 
         // generating temporary cryptographic keys (RSA)
         KeyPairGenerator rsaGenerator =
-            KeyPairGenerator.getInstance("RSA");        // creates a key pair generator configured for RSA
+            KeyPairGenerator.getInstance("RSA");
 
-        rsaGenerator.initialize(2048);      // sets size to 2048
-        rsaKeyPair = rsaGenerator.generateKeyPair();        // generates a pair
+        rsaGenerator.initialize(2048);
+        rsaKeyPair = rsaGenerator.generateKeyPair();
 
         // generating temporary cryptographic keys (ECDSA)
         KeyPairGenerator ecGenerator =
@@ -66,45 +73,48 @@ public class SigningWorkflowServiceTest {
         // adding a sample document to the repository
         byte[] content =
             "Afirmado signing workflow test"
-                .getBytes(StandardCharsets.UTF_8);      // create a document content, convert the test into a byte array
+                .getBytes(StandardCharsets.UTF_8);
 
-        StoredDocument stored = documentManagement.addDocument(content);        // stores the document and returns a StoredDocument
+        StoredDocument stored =
+            documentManagement.addDocument(content);
 
-        documentId = stored.id();       // saves its generated ID so our tests can retrieve it later
+        documentId = stored.id();
     }
 
     // tests whether a document can be signed using RSA
     @Test
     public void testRSASigning() throws Exception {
-        // checks whether the workflow successfully signs a document using RSA
+
         SigningResult result = workflowService.signDocument(
             documentId,
+            "test-rsa-key",
             "RSA",
             rsaKeyPair.getPrivate()
         );
 
-        assertNotNull(result);      // a result was returned
-        assertEquals(documentId, result.documentId());      // correct document ID
-        assertEquals("RSA", result.algorithm());        // RSA was selected
-        assertNotNull(result.signature());                  // a signature exists
-        assertTrue(result.signature().length > 0);      // signature isnt empty
+        assertNotNull(result);
+        assertEquals(documentId, result.documentId());
+        assertEquals("RSA", result.algorithm());
+        assertNotNull(result.signature());
+        assertTrue(result.signature().length > 0);
     }
 
     // tests whether a document can be signed using ECDSA
     @Test
     public void testECDSASigning() throws Exception {
-        // checks whether the workflow successfully signs a document using ECDSA
+
         SigningResult result = workflowService.signDocument(
             documentId,
+            "test-ecdsa-key",
             "ECDSA",
             ecdsaKeyPair.getPrivate()
         );
 
-        assertNotNull(result);      // a result was returned
-        assertEquals(documentId, result.documentId());      // correct document ID
-        assertEquals("ECDSA", result.algorithm());      // ECDSA was selected
-        assertNotNull(result.signature());                      // a signature exists
-        assertTrue(result.signature().length > 0);      // signature isnt empty
+        assertNotNull(result);
+        assertEquals(documentId, result.documentId());
+        assertEquals("ECDSA", result.algorithm());
+        assertNotNull(result.signature());
+        assertTrue(result.signature().length > 0);
     }
 
     // tests whether the generated document hash has 32 bytes
@@ -113,20 +123,22 @@ public class SigningWorkflowServiceTest {
 
         SigningResult result = workflowService.signDocument(
             documentId,
+            "test-rsa-key",
             "RSA",
             rsaKeyPair.getPrivate()
         );
 
-        // confirms that the workflow returns a SHA-256 hash of expected length
-        assertEquals(32, result.documentHash().length);    
+        // confirms that the workflow returns a SHA-256 hash
+        assertEquals(32, result.documentHash().length);
     }
 
-    // tests whether the signature is saved in the repository
+    // tests whether the signature is saved separately
     @Test
     public void testSignedDocumentIsSaved() throws Exception {
 
         workflowService.signDocument(
             documentId,
+            "test-rsa-key",
             "RSA",
             rsaKeyPair.getPrivate()
         );
@@ -134,45 +146,112 @@ public class SigningWorkflowServiceTest {
         Optional<StoredDocument> stored =
             documentManagement.getDocument(documentId);
 
-        assertTrue(stored.isPresent());     // the document still exists
-        assertTrue(stored.get().document().isSigned());     // its signed status is true
-        assertTrue(stored.get().document().getSignature().isPresent());     // its actually contains a signature
+        assertTrue(stored.isPresent());
+
+        List<SignatureRecord> signatures =
+            documentManagement.getSignatures(documentId);
+
+        assertEquals(1, signatures.size());
+        assertEquals("test-rsa-key", signatures.get(0).keyAlias());
+        assertEquals("RSA", signatures.get(0).algorithm());
     }
 
-    // tests whether signing a nonexistent document is rejected
-    //if a user tries to sign a document that doesn't exist, the workflow should reject the request
+    // tests whether the original document remains unchanged
     @Test
-    public void testNonexistentDocument() {
-        // checks whether the expected exception is thrown
-        assertThrows(
-            IllegalArgumentException.class,
-            () -> workflowService.signDocument(
-                9999L,
-                "RSA",
-                rsaKeyPair.getPrivate()
-            )
-        );
-    }
+    public void testOriginalDocumentRemainsUnchanged() throws Exception {
 
-    // tests whether an already-signed document is rejected
-    @Test
-    public void testAlreadySignedDocument() throws Exception {
-        // sign the document
+        byte[] originalContent =
+            documentManagement.getDocument(documentId)
+                .orElseThrow()
+                .document()
+                .getContent();
+
         workflowService.signDocument(
             documentId,
+            "test-rsa-key",
             "RSA",
             rsaKeyPair.getPrivate()
         );
 
-        // then if we attempt to sign again
+        byte[] currentContent =
+            documentManagement.getDocument(documentId)
+                .orElseThrow()
+                .document()
+                .getContent();
+
+        assertTrue(java.util.Arrays.equals(
+            originalContent,
+            currentContent
+        ));
+    }
+
+    // tests whether signing a nonexistent document is rejected
+    @Test
+    public void testNonexistentDocument() {
+
         assertThrows(
-            IllegalStateException.class,
+            IllegalArgumentException.class,
             () -> workflowService.signDocument(
-                documentId,
+                9999L,
+                "test-rsa-key",
                 "RSA",
                 rsaKeyPair.getPrivate()
             )
         );
+    }
+
+    // tests whether the same alias is prevented from signing twice
+    @Test
+    public void testAlreadySignedDocument() throws Exception {
+
+        workflowService.signDocument(
+            documentId,
+            "test-rsa-key",
+            "RSA",
+            rsaKeyPair.getPrivate()
+        );
+
+        assertThrows(
+            IllegalStateException.class,
+            () -> workflowService.signDocument(
+                documentId,
+                "test-rsa-key",
+                "RSA",
+                rsaKeyPair.getPrivate()
+            )
+        );
+    }
+
+    // tests whether different aliases can sign the same document
+    @Test
+    public void testDifferentAliasesCanSignSameDocument() throws Exception {
+
+        workflowService.signDocument(
+            documentId,
+            "first-key",
+            "RSA",
+            rsaKeyPair.getPrivate()
+        );
+
+        workflowService.signDocument(
+            documentId,
+            "second-key",
+            "ECDSA",
+            ecdsaKeyPair.getPrivate()
+        );
+
+        List<SignatureRecord> signatures =
+            documentManagement.getSignatures(documentId);
+
+        assertEquals(2, signatures.size());
+        assertTrue(documentManagement.hasAliasSigned(
+            documentId,
+            "first-key"
+        ));
+        assertTrue(documentManagement.hasAliasSigned(
+            documentId,
+            "second-key"
+        ));
     }
 
     // tests whether an unsupported algorithm is rejected
@@ -183,6 +262,7 @@ public class SigningWorkflowServiceTest {
             IllegalArgumentException.class,
             () -> workflowService.signDocument(
                 documentId,
+                "test-rsa-key",
                 "DSA",
                 rsaKeyPair.getPrivate()
             )
@@ -190,16 +270,15 @@ public class SigningWorkflowServiceTest {
     }
 
     // temporary repository used only for unit testing
-    private static class InMemoryDocumentRepository implements DocumentRepository {
+    private static class InMemoryDocumentRepository
+            implements DocumentRepository {
 
-        // use the HashMap to store documents
         private final Map<Long, StoredDocument> documents =
             new HashMap<>();
 
         private long nextId = 1;
 
         @Override
-        // creates a new ID, stores the documents, and returns the ID
         public long save(Document document) {
 
             long id = nextId++;
@@ -213,44 +292,72 @@ public class SigningWorkflowServiceTest {
         }
 
         @Override
-        public List<StoredDocument> findByStatus(DocumentStatus status) {
-            return documents.values().stream()
-                .filter(stored -> stored.document().getStatus() == status)
-                .toList();
-        }
-
-        @Override
-        // replaces existing stored document with its updated version
-        public boolean update(long id, Document document) {
-
-            if (!documents.containsKey(id)) {
-                return false;
-            }
-
-            documents.put(
-                id,
-                new StoredDocument(id, document)
-            );
-
-            return true;
-        }
-
-        @Override
-        // retrieves a document by ID
         public Optional<StoredDocument> findById(long id) {
             return Optional.ofNullable(documents.get(id));
         }
 
         @Override
-        // returns all stored documents as a list
         public List<StoredDocument> findAll() {
             return new ArrayList<>(documents.values());
         }
 
         @Override
-        // removes a document and returns whether it existed
+        public boolean hasLegacySignature(long documentId) {
+            return false;
+        }
+
+        @Override
         public boolean delete(long id) {
             return documents.remove(id) != null;
+        }
+    }
+
+    // temporary signature repository used only for unit testing
+    private static class InMemorySignatureRepository
+            implements SignatureRepository {
+
+        private final List<SignatureRecord> signatures =
+            new ArrayList<>();
+
+        @Override
+        public void save(SignatureRecord record) {
+            signatures.add(record);
+        }
+
+        @Override
+        public List<SignatureRecord> findByDocumentId(long documentId) {
+            return signatures.stream()
+                .filter(record -> record.documentId() == documentId)
+                .toList();
+        }
+
+        @Override
+        public List<SignatureRecord> findAll() {
+            return signatures.stream()
+                .sorted((first, second) ->
+                    second.signedAt().compareTo(first.signedAt())
+                )
+                .toList();
+        }
+
+        @Override
+        public boolean existsByDocumentIdAndAlias(
+                long documentId,
+                String keyAlias) {
+
+            return signatures.stream()
+                .anyMatch(record ->
+                    record.documentId() == documentId
+                    && record.keyAlias().equals(keyAlias)
+                );
+        }
+
+        @Override
+        public boolean deleteByDocumentId(long documentId) {
+
+            return signatures.removeIf(
+                record -> record.documentId() == documentId
+            );
         }
     }
 }

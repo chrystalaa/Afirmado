@@ -2,7 +2,10 @@
 package afirmado.ui.components.documents;
 
 import afirmado.core.document.Document;
+import afirmado.core.document.DocumentManagement;
+import afirmado.core.document.DocumentStatus;
 import afirmado.core.document.StoredDocument;
+import afirmado.core.signature.SignatureRecord;
 import afirmado.ui.UITheme;
 
 import javax.swing.BorderFactory;
@@ -25,6 +28,8 @@ public class DocumentDetailsPanel extends JPanel {
 
     private static final String EMPTY = "-";
 
+    private final DocumentManagement documents;
+
     private final List<JLabel> valueLabels = new ArrayList<>();
 
     private final JLabel idValue = new JLabel();
@@ -37,7 +42,10 @@ public class DocumentDetailsPanel extends JPanel {
 
     private StoredDocument selectedDocument;
 
-    public DocumentDetailsPanel() {
+    // connects the details panel to document management
+    public DocumentDetailsPanel(DocumentManagement documents) {
+
+        this.documents = documents;
 
         setLayout(new BorderLayout(
             UITheme.SPACING_SMALL,
@@ -56,7 +64,7 @@ public class DocumentDetailsPanel extends JPanel {
             )
         ));
 
-        // Document information
+        // document information
         JPanel grid = new JPanel(
             new GridLayout(0, 2, 8, 14)
         );
@@ -67,9 +75,9 @@ public class DocumentDetailsPanel extends JPanel {
         addRow(grid, "Status", statusValue);
         addRow(grid, "Created", createdValue);
         addRow(grid, "Content size", contentValue);
-        addRow(grid, "Signature size", signatureValue);
+        addRow(grid, "Signature info", signatureValue);
 
-        // Open document button
+        // open document button
         openButton.setEnabled(false);
         UITheme.stylePrimaryButton(openButton);
 
@@ -100,7 +108,7 @@ public class DocumentDetailsPanel extends JPanel {
         grid.add(value);
     }
 
-    // Displays the selected document's information.
+    // displays the selected document's information
     public void showDocument(StoredDocument stored) {
 
         selectedDocument = stored;
@@ -109,13 +117,19 @@ public class DocumentDetailsPanel extends JPanel {
 
         idValue.setText(String.valueOf(stored.id()));
 
-        statusValue.setText(
-            StatusStyle.label(document.getStatus())
-        );
+        List<SignatureRecord> signatures =
+            documents.getSignatures(stored.id());
 
-        statusValue.setForeground(
-            StatusStyle.color(document.getStatus())
-        );
+        boolean hasLegacySignature =
+            documents.hasLegacySignature(stored.id());
+
+        DocumentStatus status =
+            signatures.isEmpty() && !hasLegacySignature
+                ? DocumentStatus.READY_FOR_SIGNING
+                : DocumentStatus.READY_FOR_VERIFICATION;
+
+        statusValue.setText(StatusStyle.label(status));
+        statusValue.setForeground(StatusStyle.color(status));
 
         createdValue.setText(
             document.getCreatedAt().format(StatusStyle.DATE_TIME)
@@ -126,15 +140,33 @@ public class DocumentDetailsPanel extends JPanel {
         );
 
         signatureValue.setText(
-            document.getSignature()
-                .map(s -> s.length + " bytes")
-                .orElse(EMPTY)
+            getSignatureInfo(signatures, hasLegacySignature)
         );
 
         openButton.setEnabled(true);
     }
 
-    // Clears the displayed information.
+    // describes the signatures stored for this document
+    private String getSignatureInfo(
+            List<SignatureRecord> signatures,
+            boolean hasLegacySignature) {
+
+        List<String> sizes = new ArrayList<>();
+
+        for (SignatureRecord signature : signatures) {
+            sizes.add(signature.signature().length + " bytes");
+        }
+
+        if (hasLegacySignature) {
+            sizes.add("Legacy signature (metadata unavailable)");
+        }
+
+        return sizes.isEmpty()
+            ? EMPTY
+            : String.join(", ", sizes);
+    }
+
+    // clears the displayed information
     public void clear() {
 
         selectedDocument = null;
@@ -146,7 +178,7 @@ public class DocumentDetailsPanel extends JPanel {
         openButton.setEnabled(false);
     }
 
-    // Opens the selected document using the system's default application.
+    // opens the selected document using the system's default application
     private void openDocument() {
 
         if (selectedDocument == null) {
@@ -157,7 +189,7 @@ public class DocumentDetailsPanel extends JPanel {
 
         try {
 
-            // Creates a temporary file containing the stored document.
+            // creates a temporary file containing the stored document
             temporaryFile = Files.createTempFile(
                 "afirmado-document-",
                 ".tmp"

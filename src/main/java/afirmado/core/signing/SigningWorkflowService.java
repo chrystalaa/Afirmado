@@ -1,22 +1,23 @@
-// coordinator of the entire document signing process
 
 package afirmado.core.signing;
 
 import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 import afirmado.core.document.Document;
 import afirmado.core.document.DocumentManagement;
 import afirmado.core.document.StoredDocument;
+import afirmado.core.signature.SignatureRecord;
 
 public class SigningWorkflowService {
 
-    private final DocumentManagement documentManagement;        // retrieves and saves documents
-    private final HashingService hashingService;        // calculates the document hash
-    private final SignatureServiceSelector serviceSelector;     // chooses RSA or ECDSA
+    private final DocumentManagement documentManagement;
+    private final HashingService hashingService;
+    private final SignatureServiceSelector serviceSelector;
 
-    // constructor: initializes the required services
+    // initializes the required services
     public SigningWorkflowService(
             DocumentManagement documentManagement,
             HashingService hashingService,
@@ -35,36 +36,40 @@ public class SigningWorkflowService {
         );
     }
 
-    // signs a stored document using the selected algorithm and private key.
+    // signs a stored document using the selected algorithm and key alias
     public SigningResult signDocument(
-            long documentId,        // identifies whichstored document to sign
-            String algorithm,       // chosen algorithm
-            PrivateKey privateKey       // private key used to create the signature
+            long documentId,
+            String keyAlias,
+            String algorithm,
+            PrivateKey privateKey
     ) throws GeneralSecurityException {
 
-        // input validation
         if (algorithm == null || algorithm.isBlank()) {
             throw new IllegalArgumentException("Algorithm is required.");
         }
 
-        // validate the private key
+        if (keyAlias == null || keyAlias.isBlank()) {
+            throw new IllegalArgumentException("Key alias is required.");
+        }
+
         Objects.requireNonNull(privateKey, "Private key is required.");
 
-        // retrieve the document using its ID
+        // retrieve the original document
         StoredDocument stored = documentManagement.getDocument(documentId)
             .orElseThrow(() ->
                 new IllegalArgumentException("Document not found.")
             );
 
-        Document document = stored.document();      // retrieve the actual Document from the StoredDocument record
+        Document document = stored.document();
 
-        // prevent signing a document that already has a signature
-        // checking if the document is already signed
-        if (document.isSigned()) {
-            throw new IllegalStateException("Document is already signed.");
+        // prevent the same alias from signing the same document twice
+        if (documentManagement.hasAliasSigned(documentId, keyAlias)) {
+            throw new IllegalStateException(
+                "This key alias has already signed this document."
+            );
         }
 
-        // get the original document content
+        // retrieve the original document content
         byte[] documentData = document.getContent();
 
         // calculate the document's SHA-256 hash
@@ -75,23 +80,21 @@ public class SigningWorkflowService {
             serviceSelector.createService(algorithm);
 
         // generate the digital signature
-        // actual cryprographic signing happens
-        byte[] signature = signatureService.sign(documentData, privateKey);
-
-        // create a new signed Document object
-        // Document class is immutable so withSignature() creates a new Document containing original content and generated signature
-        Document signedDocument = document.withSignature(signature);
-
-        // save the signed document
-        boolean saved = documentManagement.storeSigned(
-            documentId, signedDocument
+        byte[] signature = signatureService.sign(
+            documentData, privateKey
         );
 
-        if (!saved) {
-            throw new IllegalStateException(
-                "Could not save the signed document."
-            );
-        }
+        // create a separate signature record
+        SignatureRecord signatureRecord = new SignatureRecord(
+            documentId,
+            signature,
+            keyAlias,
+            algorithm,
+            LocalDateTime.now()
+        );
+
+        // save the signature without modifying the original document
+        documentManagement.addSignature(signatureRecord);
 
         // return the result of the signing operation
         return new SigningResult(

@@ -1,34 +1,77 @@
+
 package afirmado.ui.components;
 
 import afirmado.core.document.Document;
+import afirmado.core.document.DocumentManagement;
 import afirmado.core.document.StoredDocument;
+import afirmado.core.signature.SignatureRecord;
+import afirmado.persistence.repository.DocumentRepository;
+import afirmado.persistence.repository.SignatureRepository;
 import afirmado.ui.components.documents.DocumentTableModel;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class DocumentTableModelTest {
-    private static final LocalDateTime CREATED = LocalDateTime.of(2026, 11, 29, 10, 30);
+
+    private static final LocalDateTime CREATED =
+        LocalDateTime.of(2026, 11, 29, 10, 30);
 
     private DocumentTableModel model;
+    private DocumentManagement documentManagement;
+    private InMemoryDocumentRepository documentRepository;
 
     @BeforeEach
     void setUp() {
-        model = new DocumentTableModel();
+        documentRepository = new InMemoryDocumentRepository();
+
+        SignatureRepository signatureRepository =
+            new InMemorySignatureRepository();
+
+        documentManagement = new DocumentManagement(
+            documentRepository,
+            signatureRepository
+        );
+
+        model = new DocumentTableModel(documentManagement);
     }
 
-    private static StoredDocument unsigned(long id) {
-        return new StoredDocument(id, new Document(new byte[]{1, 2, 3}, null, CREATED));
+    private StoredDocument unsigned(long id) {
+        Document document = new Document(
+            new byte[]{1, 2, 3},
+            CREATED
+        );
+
+        StoredDocument stored = new StoredDocument(id, document);
+        documentRepository.put(id, stored);
+
+        return stored;
     }
 
-    private static StoredDocument signed(long id) {
-        return new StoredDocument(id, new Document(new byte[]{1, 2, 3, 4, 5}, new byte[]{9}, CREATED));
+    private StoredDocument signed(long id) {
+        StoredDocument stored = unsigned(id);
+
+        documentManagement.addSignature(
+            new SignatureRecord(
+                id,
+                new byte[]{9},
+                "test-key-" + id,
+                "RSA",
+                CREATED
+            )
+        );
+
+        return stored;
     }
 
     @Test
@@ -72,5 +115,89 @@ class DocumentTableModelTest {
         model.setDocuments(List.of(unsigned(1), second));
 
         assertSame(second, model.getDocumentAt(1));
+    }
+
+    // temporary document repository used only for unit testing
+    private static class InMemoryDocumentRepository
+            implements DocumentRepository {
+
+        private final Map<Long, StoredDocument> documents =
+            new HashMap<>();
+
+        private long nextId = 1;
+
+        void put(long id, StoredDocument stored) {
+            documents.put(id, stored);
+        }
+
+        @Override
+        public long save(Document document) {
+            long id = nextId++;
+            documents.put(id, new StoredDocument(id, document));
+            return id;
+        }
+
+        @Override
+        public Optional<StoredDocument> findById(long id) {
+            return Optional.ofNullable(documents.get(id));
+        }
+
+        @Override
+        public List<StoredDocument> findAll() {
+            return new ArrayList<>(documents.values());
+        }
+
+        @Override
+        public boolean hasLegacySignature(long documentId) {
+            return false;
+        }
+
+        @Override
+        public boolean delete(long id) {
+            return documents.remove(id) != null;
+        }
+    }
+
+    // temporary signature repository used only for unit testing
+    private static class InMemorySignatureRepository
+            implements SignatureRepository {
+
+        private final List<SignatureRecord> signatures =
+            new ArrayList<>();
+
+        @Override
+        public void save(SignatureRecord record) {
+            signatures.add(record);
+        }
+
+        @Override
+        public List<SignatureRecord> findByDocumentId(long documentId) {
+            return signatures.stream()
+                .filter(record -> record.documentId() == documentId)
+                .toList();
+        }
+
+        @Override
+        public List<SignatureRecord> findAll() {
+            return new ArrayList<>(signatures);
+        }
+
+        @Override
+        public boolean existsByDocumentIdAndAlias(
+                long documentId,
+                String keyAlias) {
+            return signatures.stream()
+                .anyMatch(record ->
+                    record.documentId() == documentId
+                    && record.keyAlias().equals(keyAlias)
+                );
+        }
+
+        @Override
+        public boolean deleteByDocumentId(long documentId) {
+            return signatures.removeIf(
+                record -> record.documentId() == documentId
+            );
+        }
     }
 }

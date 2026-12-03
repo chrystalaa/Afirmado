@@ -17,6 +17,7 @@ import java.awt.Dimension;
 import java.util.Optional;
 import java.util.function.Consumer;
 
+// displays documents with their current status
 public class DocumentTable extends JTable {
 
     private final DocumentTableModel model;
@@ -30,7 +31,7 @@ public class DocumentTable extends JTable {
         setFillsViewportHeight(true);
         setRowHeight(36);
 
-        // Table appearance
+        // table appearance
         setBackground(UITheme.SURFACE);
         setForeground(UITheme.TEXT);
         setFont(UITheme.BODY_FONT);
@@ -40,10 +41,10 @@ public class DocumentTable extends JTable {
         setShowGrid(true);
         setIntercellSpacing(new Dimension(1, 1));
 
-        // Header appearance
+        // header appearance
         styleTableHeader();
 
-        // Cell appearance
+        // cell appearance
         centerTableContents();
         updateRenderers();
     }
@@ -70,7 +71,7 @@ public class DocumentTable extends JTable {
         header.setDefaultRenderer(headerRenderer);
     }
 
-    // Centers the contents of every column.
+    // centers the contents of every column
     public void centerTableContents() {
 
         DefaultTableCellRenderer centerRenderer =
@@ -87,7 +88,7 @@ public class DocumentTable extends JTable {
         }
     }
 
-    // Applies custom rendering to the Status column.
+    // applies custom rendering to the status column
     public void updateRenderers() {
 
         if (model.getColumnCount() == 5) {
@@ -97,7 +98,7 @@ public class DocumentTable extends JTable {
         }
     }
 
-    // Returns the selected document.
+    // returns the selected document
     public Optional<StoredDocument> getSelectedDocument() {
 
         int viewRow = getSelectedRow();
@@ -111,7 +112,7 @@ public class DocumentTable extends JTable {
         return Optional.of(model.getDocumentAt(modelRow));
     }
 
-    // Notifies the listener when selection changes.
+    // notifies the listener when selection changes
     public void onSelectionChanged(
             Consumer<Optional<StoredDocument>> listener) {
 
@@ -123,7 +124,7 @@ public class DocumentTable extends JTable {
         });
     }
 
-    // Custom renderer for document status.
+    // custom renderer for document status
     private class StatusRenderer extends DefaultTableCellRenderer {
 
         public StatusRenderer() {
@@ -149,8 +150,8 @@ public class DocumentTable extends JTable {
 
                 int modelRow = table.convertRowIndexToModel(row);
 
-                DocumentStatus status = model.getDocumentAt(modelRow)
-                    .document().getStatus();
+                DocumentStatus status =
+                    model.getDocumentStatus(modelRow);
 
                 cell.setForeground(StatusStyle.color(status));
             }

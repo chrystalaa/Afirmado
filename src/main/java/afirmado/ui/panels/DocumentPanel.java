@@ -21,19 +21,14 @@ import java.awt.BorderLayout;
 import java.util.List;
 import java.util.Optional;
 
-// The Documents screen: displays stored signed and unsigned documents.
+// displays stored signed and unsigned documents
 public class DocumentPanel extends JPanel {
 
     private final DocumentManagement documents;
 
-    private final DocumentTableModel tableModel =
-        new DocumentTableModel();
-
-    private final DocumentTable table =
-        new DocumentTable(tableModel);
-
-    private final DocumentDetailsPanel details =
-        new DocumentDetailsPanel();
+    private final DocumentTableModel tableModel;
+    private final DocumentTable table;
+    private final DocumentDetailsPanel details;
 
     private final DocumentToolbar toolbar;
 
@@ -44,7 +39,12 @@ public class DocumentPanel extends JPanel {
 
         this.documents = documents;
 
-        // Main panel appearance.
+        // initialize components that depend on document management
+        this.tableModel = new DocumentTableModel(documents);
+        this.table = new DocumentTable(tableModel);
+        this.details = new DocumentDetailsPanel(documents);
+
+        // main panel appearance
         setLayout(new BorderLayout(
             UITheme.SPACING_MEDIUM,
             UITheme.SPACING_MEDIUM
@@ -59,12 +59,12 @@ public class DocumentPanel extends JPanel {
             UITheme.SPACING_MEDIUM
         ));
 
-        // Initialize the default table filter.
+        // initialize the default table filter
         tableModel.setFilter(filter);
         table.centerTableContents();
         table.updateRenderers();
 
-        // Initialize toolbar and its actions.
+        // initialize toolbar and its actions
         toolbar = new DocumentToolbar(
             this::refresh,
             this::deleteSelected,
@@ -73,7 +73,7 @@ public class DocumentPanel extends JPanel {
 
                 tableModel.setFilter(selected);
 
-                // Reapply table styling after changing its structure.
+                // reapply table styling after changing its structure
                 table.centerTableContents();
                 table.updateRenderers();
 
@@ -81,10 +81,10 @@ public class DocumentPanel extends JPanel {
             }
         );
 
-        // Update details when a document is selected.
+        // update details when a document is selected
         table.onSelectionChanged(this::showSelection);
 
-        // Configure table scroll pane.
+        // configure table scroll pane
         JScrollPane tableScrollPane = new JScrollPane(table);
 
         tableScrollPane.setBorder(
@@ -93,7 +93,7 @@ public class DocumentPanel extends JPanel {
 
         tableScrollPane.getViewport().setBackground(UITheme.SURFACE);
 
-        // Documents table and details panel.
+        // documents table and details panel
         JSplitPane split = new JSplitPane(
             JSplitPane.HORIZONTAL_SPLIT,
             tableScrollPane,
@@ -111,7 +111,7 @@ public class DocumentPanel extends JPanel {
         refresh();
     }
 
-    // Reloads documents according to the selected filter.
+    // reloads documents according to the selected filter
     public void refresh() {
 
         try {
@@ -126,7 +126,7 @@ public class DocumentPanel extends JPanel {
 
             tableModel.setDocuments(list);
 
-            // Clear the previous selection and details.
+            // clear the previous selection and details
             table.clearSelection();
             showSelection(Optional.empty());
 
@@ -135,7 +135,7 @@ public class DocumentPanel extends JPanel {
         }
     }
 
-    // Updates the details panel and Delete button.
+    // updates the details panel and delete button
     private void showSelection(Optional<StoredDocument> selected) {
 
         toolbar.setDeleteEnabled(selected.isPresent());
@@ -146,7 +146,7 @@ public class DocumentPanel extends JPanel {
         );
     }
 
-    // Deletes the currently selected document.
+    // deletes the currently selected document
     private void deleteSelected() {
 
         table.getSelectedDocument().ifPresent(stored -> {
@@ -173,7 +173,7 @@ public class DocumentPanel extends JPanel {
         });
     }
 
-    // Displays an error message.
+    // displays an error message
     private void showError(String message, Exception e) {
 
         JOptionPane.showMessageDialog(

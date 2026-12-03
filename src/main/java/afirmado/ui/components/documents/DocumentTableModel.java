@@ -2,13 +2,15 @@
 package afirmado.ui.components.documents;
 
 import afirmado.core.document.Document;
+import afirmado.core.document.DocumentManagement;
+import afirmado.core.document.DocumentStatus;
 import afirmado.core.document.StoredDocument;
 
 import javax.swing.table.AbstractTableModel;
 import java.util.ArrayList;
 import java.util.List;
 
-// Provides the data displayed in the Documents table.
+// provides the data displayed in the documents table
 public class DocumentTableModel extends AbstractTableModel {
 
     private static final String[] ALL_COLUMNS = {
@@ -19,14 +21,20 @@ public class DocumentTableModel extends AbstractTableModel {
         "Date", "ID", "Size (bytes)", "Document"
     };
 
+    private final DocumentManagement documents;
+
     private List<StoredDocument> rows = new ArrayList<>();
 
     private DocumentToolbar.Filter currentFilter =
         DocumentToolbar.Filter.ALL;
 
-    // Updates the selected document filter.
-    public void setFilter(DocumentToolbar.Filter filter) {
+    // connects the table model to document management
+    public DocumentTableModel(DocumentManagement documents) {
+        this.documents = documents;
+    }
 
+    // updates the selected document filter
+    public void setFilter(DocumentToolbar.Filter filter) {
         if (filter == null || filter == currentFilter) {
             return;
         }
@@ -35,18 +43,33 @@ public class DocumentTableModel extends AbstractTableModel {
         fireTableStructureChanged();
     }
 
-    // Replaces all rows and refreshes the table.
+    // replaces all rows and refreshes the table
     public void setDocuments(List<StoredDocument> documents) {
         this.rows = new ArrayList<>(documents);
         fireTableDataChanged();
     }
 
-    // Returns a document using its model row index.
+    // returns a document using its model row index
     public StoredDocument getDocumentAt(int modelRow) {
         return rows.get(modelRow);
     }
 
-    // Returns the column names based on the selected filter.
+    // returns the status based on stored signatures
+    public DocumentStatus getDocumentStatus(int modelRow) {
+        StoredDocument stored = rows.get(modelRow);
+
+        boolean hasNewSignature =
+            !documents.getSignatures(stored.id()).isEmpty();
+
+        boolean hasLegacySignature =
+            documents.hasLegacySignature(stored.id());
+
+        return hasNewSignature || hasLegacySignature
+            ? DocumentStatus.READY_FOR_VERIFICATION
+            : DocumentStatus.READY_FOR_SIGNING;
+    }
+
+    // returns the column names based on the selected filter
     private String[] getColumns() {
         return switch (currentFilter) {
             case ALL -> ALL_COLUMNS;
@@ -70,10 +93,9 @@ public class DocumentTableModel extends AbstractTableModel {
         return getColumns()[column];
     }
 
-    // Defines the data type of each column.
+    // defines the data type of each column
     @Override
     public Class<?> getColumnClass(int column) {
-
         if (currentFilter == DocumentToolbar.Filter.ALL) {
             return switch (column) {
                 case 1, 3 -> Long.class;
@@ -87,22 +109,20 @@ public class DocumentTableModel extends AbstractTableModel {
         };
     }
 
-    // Returns the value displayed in each table cell.
+    // returns the value displayed in each table cell
     @Override
     public Object getValueAt(int row, int column) {
-
         StoredDocument stored = rows.get(row);
         Document document = stored.document();
 
         long size = document.getContent().length;
 
         return switch (currentFilter) {
-
             case ALL -> switch (column) {
                 case 0 -> document.getCreatedAt()
                     .format(StatusStyle.DATE_TIME);
                 case 1 -> stored.id();
-                case 2 -> StatusStyle.label(document.getStatus());
+                case 2 -> StatusStyle.label(getDocumentStatus(row));
                 case 3 -> size;
                 case 4 -> "Open";
                 default -> throw new IllegalArgumentException(
