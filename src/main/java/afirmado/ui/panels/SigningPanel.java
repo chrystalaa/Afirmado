@@ -69,10 +69,15 @@ import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.JOptionPane;
+import java.io.FileOutputStream;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.Files;
 import java.io.IOException;
 import java.util.HexFormat;
 import javax.swing.SwingWorker;
+import javax.swing.JOptionPane;
 
 
 public class SigningPanel extends JPanel {
@@ -81,7 +86,7 @@ public class SigningPanel extends JPanel {
     private final DocumentManagement documentManagement;
     private long selectedDocumentId = -1;
     // directory where <alias>.key and <alias>.pub files are stored
-    private static final String KEY_STORAGE_DIR = "keys";
+    private static final String KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/private";
 
     // supplementary accent & surface colors complementing UITheme
     private static final Color CARD_SURFACE = Color.WHITE;
@@ -545,7 +550,8 @@ public class SigningPanel extends JPanel {
         worker.execute();
     }
 
-    // connected to sign button — executes either Existing Key Unlock or New Key Generation
+
+    // Connected to sign button — executes either Existing Key Unlock or New Key Generation
     private void handleSignDocument() {
 
         // 1. Validate document
@@ -572,7 +578,6 @@ public class SigningPanel extends JPanel {
         }
 
         File privKeyFile = getPrivateKeyFile(safeAlias);
-        File pubKeyFile = getPublicKeyFile(safeAlias);
 
         try {
 
@@ -594,12 +599,22 @@ public class SigningPanel extends JPanel {
                     selectedDocumentId, detectedAlgorithm, privateKey
                 );
 
-                setStatus(
-                    "Successfully signed " + selectedFile.getName()
-                        + " using " + detectedAlgorithm + ".",
-                    TEAL_PRIMARY,
-                    false
-                );
+                boolean exported = exportSignature(result);
+
+                if (exported) {
+                    setStatus(
+                        "Successfully signed and exported "
+                            + selectedFile.getName() + ".",
+                        TEAL_PRIMARY,
+                        false
+                    );
+                } else {
+                    setStatus(
+                        "Document signed successfully. Signature was not exported.",
+                        STATUS_READY,
+                        false
+                    );
+                }
 
             } else {
 
@@ -608,7 +623,11 @@ public class SigningPanel extends JPanel {
                 String chosenAlgo = getSelectedAlgorithm();
 
                 if (chosenAlgo == null || chosenAlgo.isBlank()) {
-                    setStatus("Please select a signature algorithm.", STATUS_ERROR, true);
+                    setStatus(
+                        "Please select a signature algorithm.",
+                        STATUS_ERROR,
+                        true
+                    );
                     return;
                 }
 
@@ -618,10 +637,14 @@ public class SigningPanel extends JPanel {
 
                 System.out.println("STEP 1: Generating keys...");
 
+                // Pass a copy because key generation clears the supplied password.
                 char[] passwordForGeneration = password.clone();
-                
+
                 KeyManagementService.createPersistentKey(
-                    safeAlias, passwordForGeneration, keyAlgorithm, false
+                    safeAlias,
+                    passwordForGeneration,
+                    keyAlgorithm,
+                    false
                 );
 
                 System.out.println("STEP 1 SUCCESS");
@@ -642,14 +665,26 @@ public class SigningPanel extends JPanel {
 
                 System.out.println("STEP 3 SUCCESS");
 
+                boolean exported = exportSignature(result);
+
                 evaluateAliasState();
 
-                setStatus(
-                    "Generated " + chosenAlgo + " keys and signed "
-                        + selectedFile.getName() + ".",
-                    TEAL_PRIMARY,
-                    false
-                );
+                if (exported) {
+                    setStatus(
+                        "Generated " + chosenAlgo
+                            + " keys, signed, and exported "
+                            + selectedFile.getName() + ".",
+                        TEAL_PRIMARY,
+                        false
+                    );
+                } else {
+                    setStatus(
+                        "Keys generated and document signed. "
+                            + "Signature was not exported.",
+                        STATUS_READY,
+                        false
+                    );
+                }
             }
 
         } catch (Exception ex) {
@@ -665,6 +700,65 @@ public class SigningPanel extends JPanel {
         } finally {
 
             Arrays.fill(password, '\0');
+        }
+    }
+
+
+
+    private boolean exportSignature(SigningResult result) {
+
+        JFileChooser fileChooser = new JFileChooser();
+
+        // Suggest a filename based on the original document.
+        File defaultFile = new File(
+            selectedFile.getParentFile(),
+            selectedFile.getName() + ".sig"
+        );
+
+        fileChooser.setSelectedFile(defaultFile);
+        fileChooser.setDialogTitle("Export Digital Signature");
+
+        int choice = fileChooser.showSaveDialog(this);
+
+        // User cancelled the export.
+        if (choice != JFileChooser.APPROVE_OPTION) {
+            return false;
+        }
+
+        File outputFile = fileChooser.getSelectedFile();
+
+        // Ask before overwriting an existing file.
+        if (outputFile.exists()) {
+            int overwrite = JOptionPane.showConfirmDialog(
+                this,
+                "This file already exists. Do you want to replace it?",
+                "Confirm Overwrite",
+                JOptionPane.YES_NO_OPTION
+            );
+
+            if (overwrite != JOptionPane.YES_OPTION) {
+                return false;
+            }
+        }
+
+        try {
+            Files.write(
+                outputFile.toPath(),
+                result.signature(),
+                java.nio.file.StandardOpenOption.CREATE,
+                java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
+            );
+
+            return true;
+
+        } catch (IOException ex) {
+            setStatus(
+                "Signature was created, but export failed: " + ex.getMessage(),
+                STATUS_ERROR,
+                true
+            );
+
+            return false;
         }
     }
 
