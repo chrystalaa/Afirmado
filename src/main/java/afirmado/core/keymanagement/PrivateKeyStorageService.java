@@ -12,7 +12,6 @@ import java.security.spec.PKCS8EncodedKeySpec;
 public class PrivateKeyStorageService {
 
     // Constants for salting and encryption
-    private static final int VERSION = 1; // 
     private static final int SALT_LEN = 16; // bytes 
     private static final int IV_LEN = 12; // bytes (96-bit)
     private static final int ITERATION_COUNT = 600000; // hash n times, std for PBKDF2-HMAC-SHA256
@@ -24,6 +23,8 @@ public class PrivateKeyStorageService {
     public static byte[] storeKey(String alias, PrivateKey privateKey, char[] password) throws GeneralSecurityException {
         byte[] salt = new byte[SALT_LEN];
         byte[] IV = new byte[IV_LEN];
+
+        // Random salt and init vector
         RNG.nextBytes(salt);
         RNG.nextBytes(IV);
         
@@ -50,8 +51,6 @@ public class PrivateKeyStorageService {
         }
     }
 
-    // TODO: Add alias to header of encrypted private key
-
     public static PrivateKey loadKey(byte[] blob, char[] password, String algo) throws GeneralSecurityException {
         
         // Check if parsed file is empty or of same length
@@ -74,6 +73,7 @@ public class PrivateKeyStorageService {
 
         byte[] aesKey = SecretKeyService.derivePasswordAES(password, salt, iterations);
         byte[] pkcs8 = null;
+        
         try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE,
