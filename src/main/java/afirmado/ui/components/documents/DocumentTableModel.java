@@ -7,6 +7,7 @@ import afirmado.core.document.DocumentStatus;
 import afirmado.core.document.StoredDocument;
 
 import javax.swing.table.AbstractTableModel;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,11 +15,18 @@ import java.util.List;
 public class DocumentTableModel extends AbstractTableModel {
 
     private static final String[] ALL_COLUMNS = {
-        "Date", "ID", "Status", "Size (bytes)", "Document"
+        "Date",
+        "ID",
+        "Status",
+        "Size (bytes)",
+        "Document"
     };
 
     private static final String[] FILTERED_COLUMNS = {
-        "Date", "ID", "Size (bytes)", "Document"
+        "Date",
+        "ID",
+        "Size (bytes)",
+        "Document"
     };
 
     private final DocumentManagement documents;
@@ -45,6 +53,7 @@ public class DocumentTableModel extends AbstractTableModel {
 
     // replaces all rows and refreshes the table
     public void setDocuments(List<StoredDocument> documents) {
+
         this.rows = new ArrayList<>(documents);
         fireTableDataChanged();
     }
@@ -71,6 +80,7 @@ public class DocumentTableModel extends AbstractTableModel {
 
     // returns the column names based on the selected filter
     private String[] getColumns() {
+
         return switch (currentFilter) {
             case ALL -> ALL_COLUMNS;
             case READY_FOR_VERIFICATION, READY_FOR_SIGNING ->

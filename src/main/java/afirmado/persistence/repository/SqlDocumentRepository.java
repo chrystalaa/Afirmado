@@ -2,6 +2,7 @@
 package afirmado.persistence.repository;
 
 import afirmado.core.document.Document;
+import afirmado.core.document.DocumentStatus;
 import afirmado.core.document.StoredDocument;
 import afirmado.exceptions.document.DocumentStorageException;
 
@@ -165,6 +166,10 @@ public class SqlDocumentRepository implements DocumentRepository {
 
     @Override
     public long save(Document document) {
+        if (document == null) {
+            throw new IllegalArgumentException("Document is required");
+        }
+
         try {
             return inTransaction(conn -> {
                 long id = nextId(conn);
@@ -181,6 +186,21 @@ public class SqlDocumentRepository implements DocumentRepository {
                     ps.executeUpdate();
                 }
 
+                if (document.isSigned()) {
+                    String signatureSql = """
+                        INSERT INTO legacy_signatures
+                            (document_id, signature, signed_at)
+                        VALUES (?, ?, ?)
+                    """;
+
+                    try (PreparedStatement ps = conn.prepareStatement(signatureSql)) {
+                        ps.setLong(1, id);
+                        ps.setBytes(2, document.getSignature().orElseThrow());
+                        ps.setString(3, document.getCreatedAt().toString());
+                        ps.executeUpdate();
+                    }
+                }
+
                 return id;
             });
 
@@ -188,7 +208,64 @@ public class SqlDocumentRepository implements DocumentRepository {
             throw storageError("Could not save document", e);
         }
     }
+    @Override
+    public boolean update(long id, Document document) {
+        if (document == null) {
+            throw new IllegalArgumentException("Document is required");
+        }
 
+        try {
+            return inTransaction(conn -> {
+                String sql = """
+                    UPDATE documents
+                    SET content = ?, created_at = ?
+                    WHERE id = ?
+                """;
+
+                int updated;
+
+                try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                    ps.setBytes(1, document.getContent());
+                    ps.setString(2, document.getCreatedAt().toString());
+                    ps.setLong(3, id);
+                    updated = ps.executeUpdate();
+                }
+
+                if (updated == 0) {
+                    return false;
+                }
+
+                if (document.isSigned()) {
+                    String signatureSql = """
+                        INSERT INTO legacy_signatures
+                            (document_id, signature, signed_at)
+                        VALUES (?, ?, ?)
+                        ON CONFLICT(document_id) DO UPDATE SET
+                            signature = excluded.signature,
+                            signed_at = excluded.signed_at
+                    """;
+
+                    try (PreparedStatement ps = conn.prepareStatement(signatureSql)) {
+                        ps.setLong(1, id);
+                        ps.setBytes(2, document.getSignature().orElseThrow());
+                        ps.setString(3, document.getCreatedAt().toString());
+                        ps.executeUpdate();
+                    }
+                } else {
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "DELETE FROM legacy_signatures WHERE document_id = ?")) {
+                        ps.setLong(1, id);
+                        ps.executeUpdate();
+                    }
+                }
+
+                return true;
+            });
+
+        } catch (SQLException e) {
+            throw storageError("Could not update document", e);
+        }
+    }
     // obtains the next id from the shared id counter
     private long nextId(Connection conn) throws SQLException {
 
@@ -215,9 +292,10 @@ public class SqlDocumentRepository implements DocumentRepository {
     public Optional<StoredDocument> findById(long id) {
 
         String sql = """
-            SELECT id, content, created_at
-            FROM documents
-            WHERE id = ?
+            SELECT d.id, d.content, d.created_at, ls.signature
+            FROM documents d
+            LEFT JOIN legacy_signatures ls ON d.id = ls.document_id
+            WHERE d.id = ?
         """;
 
         List<StoredDocument> found = query(
@@ -233,12 +311,24 @@ public class SqlDocumentRepository implements DocumentRepository {
     public List<StoredDocument> findAll() {
 
         String sql = """
-            SELECT id, content, created_at
-            FROM documents
-            ORDER BY id DESC
+            SELECT d.id, d.content, d.created_at, ls.signature
+            FROM documents d
+            LEFT JOIN legacy_signatures ls ON d.id = ls.document_id
+            ORDER BY d.id DESC
         """;
 
         return query(sql, "Could not list documents");
+    }
+
+    @Override
+    public List<StoredDocument> findByStatus(DocumentStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Document status is required");
+        }
+
+        return findAll().stream()
+            .filter(stored -> stored.document().getStatus() == status)
+            .toList();
     }
 
     private List<StoredDocument> query(
@@ -271,6 +361,7 @@ public class SqlDocumentRepository implements DocumentRepository {
 
         Document document = new Document(
             rs.getBytes("content"),
+            rs.getBytes("signature"),
             LocalDateTime.parse(rs.getString("created_at"))
         );
 
@@ -281,7 +372,6 @@ public class SqlDocumentRepository implements DocumentRepository {
     }
 
     // checks whether a document has a legacy signature
-    @Override
     public boolean hasLegacySignature(long documentId) {
 
         String sql = """
@@ -347,3 +437,8 @@ public class SqlDocumentRepository implements DocumentRepository {
         return new DocumentStorageException(message, e);
     }
 }
+
+
+
+
+

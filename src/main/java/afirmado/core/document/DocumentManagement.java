@@ -1,51 +1,155 @@
-
 package afirmado.core.document;
 
 import afirmado.core.signature.SignatureRecord;
 import afirmado.persistence.repository.DocumentRepository;
 import afirmado.persistence.repository.SignatureRepository;
+import afirmado.events.AppEvent;
+import afirmado.events.AppEventType;
+import afirmado.events.EventPublisher;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
 public class DocumentManagement {
 
-    private final DocumentRepository documentRepository;
+    private final DocumentRepository repository;
     private final SignatureRepository signatureRepository;
+    private final EventPublisher eventPublisher;
 
-    // connects document and signature storage
-    public DocumentManagement(
-            DocumentRepository documentRepository,
-            SignatureRepository signatureRepository) {
-
-        this.documentRepository = documentRepository;
-        this.signatureRepository = signatureRepository;
+    public DocumentManagement(DocumentRepository repository) {
+        this(repository, null, null);
     }
 
-    // stores an original document
+    public DocumentManagement(
+            DocumentRepository repository,
+            SignatureRepository signatureRepository) {
+        this(repository, signatureRepository, null);
+    }
+
+    public DocumentManagement(
+            DocumentRepository repository,
+            EventPublisher eventPublisher) {
+        this(repository, null, eventPublisher);
+    }
+
+    public DocumentManagement(
+            DocumentRepository repository,
+            SignatureRepository signatureRepository,
+            EventPublisher eventPublisher) {
+
+        this.repository = repository;
+        this.signatureRepository = signatureRepository;
+        this.eventPublisher = eventPublisher;
+    }
+
     public StoredDocument addDocument(byte[] content) {
-        Document document = new Document(content);
-        long id = documentRepository.save(document);
+        return addDocument(content, null);
+    }
+
+    public StoredDocument addDocument(byte[] content, byte[] signature) {
+
+        Document document = new Document(
+            content,
+            signature,
+            LocalDateTime.now()
+        );
+
+        long id = repository.save(document);
+
+        publishEvent(
+            AppEventType.DOCUMENT_ADDED,
+            signature == null
+                ? "Unsigned document added"
+                : "Signed document added",
+            id,
+            null,
+            signature == null
+                ? "Document stored and ready for signing"
+                : "Document stored and ready for verification"
+        );
 
         return new StoredDocument(id, document);
     }
 
-    // imports a file as an original document
     public StoredDocument importFile(Path path) throws IOException {
-        return addDocument(Files.readAllBytes(path));
+
+        byte[] content = Files.readAllBytes(path);
+
+        Document document = new Document(
+            content,
+            null,
+            LocalDateTime.now()
+        );
+
+        long id = repository.save(document);
+
+        publishEvent(
+            AppEventType.DOCUMENT_IMPORTED,
+            "Document imported",
+            id,
+            path.getFileName().toString(),
+            "Document successfully imported"
+        );
+
+        return new StoredDocument(id, document);
     }
 
-    // stores one signature for an existing document
+    public boolean storeSigned(long id, Document signed) {
+
+        if (!signed.isSigned()) {
+            throw new IllegalArgumentException("Document is not signed");
+        }
+
+        Optional<StoredDocument> existing = repository.findById(id);
+
+        if (existing.isEmpty()) {
+            return false;
+        }
+
+        if (!Arrays.equals(
+                existing.get().document().getContent(),
+                signed.getContent())) {
+
+            throw new IllegalArgumentException(
+                "Signed document does not match the stored content"
+            );
+        }
+
+        boolean updated = repository.update(id, signed);
+
+        if (updated) {
+            publishEvent(
+                AppEventType.SIGNED_DOCUMENT_STORED,
+                "Signed document stored",
+                id,
+                null,
+                "Signed version successfully stored"
+            );
+        }
+
+        return updated;
+    }
+
     public void addSignature(SignatureRecord record) {
-        if (documentRepository.findById(record.documentId()).isEmpty()) {
+
+        if (signatureRepository == null) {
+            throw new IllegalStateException(
+                "Signature repository is not configured"
+            );
+        }
+
+        if (repository.findById(record.documentId()).isEmpty()) {
             throw new IllegalArgumentException("Document does not exist");
         }
 
         if (signatureRepository.existsByDocumentIdAndAlias(
                 record.documentId(), record.keyAlias())) {
+
             throw new IllegalArgumentException(
                 "This key alias has already signed this document"
             );
@@ -54,53 +158,115 @@ public class DocumentManagement {
         signatureRepository.save(record);
     }
 
-    // retrieves all signatures belonging to a document
     public List<SignatureRecord> getSignatures(long documentId) {
+
+        if (signatureRepository == null) {
+            throw new IllegalStateException(
+                "Signature repository is not configured"
+            );
+        }
+
         return signatureRepository.findByDocumentId(documentId);
     }
 
-    // checks whether a document has a legacy signature
     public boolean hasLegacySignature(long documentId) {
-        return documentRepository.hasLegacySignature(documentId);
+        Optional<StoredDocument> stored = repository.findById(documentId);
+
+        if (stored.isEmpty()) {
+            return false;
+        }
+
+        return stored.get().document().isSigned();
     }
 
-    // checks whether an alias already signed a document
     public boolean hasAliasSigned(long documentId, String keyAlias) {
+
+        if (signatureRepository == null) {
+            throw new IllegalStateException(
+                "Signature repository is not configured"
+            );
+        }
+
         return signatureRepository.existsByDocumentIdAndAlias(
             documentId, keyAlias
         );
     }
 
-    // retrieves one document
     public Optional<StoredDocument> getDocument(long id) {
-        return documentRepository.findById(id);
+        return repository.findById(id);
     }
 
-    // retrieves all documents
     public List<StoredDocument> listDocuments() {
-        return documentRepository.findAll();
+        return repository.findAll();
     }
 
-    // removes a document and its signatures
     public boolean removeDocument(long id) {
-        boolean deleted = documentRepository.delete(id);
-        signatureRepository.deleteByDocumentId(id);
-        return deleted;
+
+        boolean removed = repository.delete(id);
+
+        if (removed && signatureRepository != null) {
+            signatureRepository.deleteByDocumentId(id);
+        }
+
+        if (removed) {
+            publishEvent(
+                AppEventType.DOCUMENT_REMOVED,
+                "Document removed",
+                id,
+                null,
+                "Document successfully removed"
+            );
+        }
+
+        return removed;
     }
 
-    // lists documents that have no signatures yet
     public List<StoredDocument> listReadyForSigning() {
-        return documentRepository.findAll().stream()
+
+        if (signatureRepository == null) {
+            return repository.findByStatus(
+                DocumentStatus.READY_FOR_SIGNING
+            );
+        }
+
+        return repository.findAll().stream()
             .filter(doc -> signatureRepository
                 .findByDocumentId(doc.id()).isEmpty())
             .toList();
     }
 
-    // lists documents that have at least one signature
     public List<StoredDocument> listReadyForVerification() {
-        return documentRepository.findAll().stream()
+
+        if (signatureRepository == null) {
+            return repository.findByStatus(
+                DocumentStatus.READY_FOR_VERIFICATION
+            );
+        }
+
+        return repository.findAll().stream()
             .filter(doc -> !signatureRepository
                 .findByDocumentId(doc.id()).isEmpty())
             .toList();
     }
+
+    private void publishEvent(
+            AppEventType type,
+            String description,
+            Long documentId,
+            String subject,
+            String detail) {
+
+        if (eventPublisher != null) {
+            eventPublisher.publish(
+                new AppEvent(
+                    type,
+                    description,
+                    documentId,
+                    subject,
+                    detail
+                )
+            );
+        }
+    }
 }
+

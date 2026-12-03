@@ -641,11 +641,10 @@ public class SigningPanel extends JPanel {
                 char[] passwordForGeneration = password.clone();
 
                 KeyManagementService.createPersistentKey(
-                    safeAlias,
-                    passwordForGeneration,
-                    keyAlgorithm,
-                    false
-                );
+    safeAlias,
+    passwordForGeneration,
+    keyAlgorithm
+);
 
                 System.out.println("STEP 1 SUCCESS");
 

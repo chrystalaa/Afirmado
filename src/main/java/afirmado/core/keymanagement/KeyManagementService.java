@@ -6,37 +6,18 @@ import java.util.Arrays;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
-import java.security.KeyPairGenerator;
 import java.security.PublicKey;
 import java.security.PrivateKey;
-import java.security.SecureRandom;
-import java.security.spec.ECGenParameterSpec;
+
 
 
 public class KeyManagementService {
-    private final static int RSA_SIZE = 2048;
     static String directory = "src/main/java/afirmado/persistence/keystore/";
 
-    public static void createPersistentKey(String alias, char[] password, String algo, boolean rotate) 
+    public static void createPersistentKey(String alias, char[] password, String algo) 
         throws GeneralSecurityException, IOException {
-        
-        KeyPairGenerator generator = KeyPairGenerator.getInstance(algo);
-        
-        switch (algo) {
-            case "EC":
-                // elliptic curve for 256bit EC
-                ECGenParameterSpec ECSpec = new ECGenParameterSpec("secp256r1");
-                generator.initialize(ECSpec, new SecureRandom());
-                break;
-            case "RSA":
-                // init 2048 bit RSA
-                generator.initialize(RSA_SIZE);
-                break;
-            default:
-                throw new IllegalArgumentException("No such algorithm " + algo + " is implemented.");
-        }
 
-        KeyPair pair = generator.generateKeyPair();
+        KeyPair pair = KeyPairFactory.generateKeyPair(algo);
 
         // Load keys
         PrivateKey privateKey = pair.getPrivate();
@@ -72,11 +53,6 @@ public class KeyManagementService {
     public static PrivateKey getPrivateKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
         byte[] blob = queryFile(alias, "private");
         return PrivateKeyStorageService.loadKey(blob, password, algo);
-    }
-
-    public static void rotateKey(String alias, char[] password, String algo) throws IOException, GeneralSecurityException {
-        // TODO: Oerwrites curr private key, gen new key, add to list of public keys for alias
-        getPrivateKey(alias, password, algo);
     }
 
     private static byte[] queryFile(String alias, String keyType) throws IOException{

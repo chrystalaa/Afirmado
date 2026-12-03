@@ -1,11 +1,16 @@
-
 package afirmado;
 
 import afirmado.ui.MainFrame;
 import afirmado.ui.UITheme;
 
 import afirmado.core.document.DocumentManagement;
-import afirmado.core.signature.ActivityManagement;
+import afirmado.core.verification.VerificationService;
+import afirmado.core.verification.VerificationWorkflowService;
+
+import afirmado.audit.ActivityManagement;
+import afirmado.audit.AuditLogger;
+
+import afirmado.events.EventPublisher;
 
 import afirmado.persistence.repository.DocumentRepository;
 import afirmado.persistence.repository.SignatureRepository;
@@ -25,27 +30,45 @@ public class Main {
 
             String databasePath = "afirmado.db";
 
+            EventPublisher eventPublisher = new EventPublisher();
+
             DocumentRepository documentRepository =
-                new SqlDocumentRepository(databasePath);
+                    new SqlDocumentRepository(databasePath);
 
             SignatureRepository signatureRepository =
-                new SqlSignatureRepository(databasePath);
-
-            DocumentManagement documentManagement =
-                new DocumentManagement(
-                    documentRepository,
-                    signatureRepository
-                );
+                    new SqlSignatureRepository(databasePath);
 
             ActivityRepository activityRepository =
-                new SqlActivityRepository(databasePath);
+                    new SqlActivityRepository(databasePath);
+
+            DocumentManagement documentManagement =
+                    new DocumentManagement(
+                            documentRepository,
+                            signatureRepository,
+                            eventPublisher
+                    );
 
             ActivityManagement activityManagement =
-                new ActivityManagement(activityRepository);
+                    new ActivityManagement(activityRepository);
+
+            AuditLogger auditLogger =
+                    new AuditLogger(activityManagement);
+
+            eventPublisher.addListener(auditLogger);
+
+            VerificationService verificationService =
+                    new VerificationService(eventPublisher);
+
+            VerificationWorkflowService verificationWorkflowService =
+                    new VerificationWorkflowService(
+                            documentManagement,
+                            verificationService
+                    );
 
             MainFrame mainFrame = new MainFrame(
-                documentManagement,
-                activityManagement
+                    documentManagement,
+                    signatureRepository,
+                    activityManagement
             );
 
             mainFrame.setVisible(true);

@@ -9,7 +9,9 @@ import javax.swing.JLabel;
 import javax.swing.JToolBar;
 import javax.swing.BorderFactory;
 
+import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Insets;
 import java.util.function.Consumer;
 
 public class DocumentToolbar extends JToolBar {
@@ -40,13 +42,37 @@ public class DocumentToolbar extends JToolBar {
             Consumer<Filter> onFilterChanged) {
 
         setFloatable(false);
-        setBackground(UITheme.BACKGROUND);
-        setBorder(BorderFactory.createEmptyBorder(
-            UITheme.SPACING_SMALL,
-            UITheme.SPACING_SMALL,
-            UITheme.SPACING_SMALL,
+        setRollover(false);
+
+        setLayout(new java.awt.FlowLayout(
+            java.awt.FlowLayout.LEFT,
+            UITheme.SPACING_MEDIUM,
             UITheme.SPACING_SMALL
         ));
+
+        setBackground(UITheme.SURFACE);
+
+        setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(
+                0, 0, 1, 0, UITheme.BORDER
+            ),
+            BorderFactory.createEmptyBorder(
+                UITheme.SPACING_SMALL,
+                UITheme.SPACING_MEDIUM,
+                UITheme.SPACING_SMALL,
+                UITheme.SPACING_MEDIUM
+            )
+        ));
+
+        // Section label
+        JLabel titleLabel = new JLabel("Documents");
+        titleLabel.setFont(UITheme.BUTTON_FONT);
+        titleLabel.setForeground(UITheme.TEXT);
+
+        // Filter label
+        JLabel filterLabel = new JLabel("Filter:");
+        filterLabel.setFont(UITheme.BODY_FONT);
+        filterLabel.setForeground(UITheme.TEXT_SECONDARY);
 
         // Document filter dropdown
         JComboBox<Filter> filterBox =
@@ -55,47 +81,77 @@ public class DocumentToolbar extends JToolBar {
         filterBox.setFont(UITheme.BODY_FONT);
         filterBox.setBackground(UITheme.SURFACE);
         filterBox.setForeground(UITheme.TEXT);
-        filterBox.setPreferredSize(new Dimension(180, 36));
+        filterBox.setPreferredSize(new Dimension(190, 38));
+        filterBox.setFocusable(false);
 
-        filterBox.addActionListener(e ->
-            onFilterChanged.accept(
-                (Filter) filterBox.getSelectedItem()
-            )
-        );
+        filterBox.addActionListener(e -> {
+            Filter selected = (Filter) filterBox.getSelectedItem();
+
+            if (selected != null) {
+                onFilterChanged.accept(selected);
+            }
+        });
 
         // Refresh button
         JButton refreshButton = new JButton("Refresh");
-        styleSecondaryButton(refreshButton);
+        stylePrimaryButton(refreshButton);
         refreshButton.addActionListener(e -> onRefresh.run());
 
         // Delete button
-        styleSecondaryButton(deleteButton);
+        styleDeleteButton(deleteButton);
         deleteButton.setEnabled(false);
         deleteButton.addActionListener(e -> onDelete.run());
 
-        JLabel chooseLabel = new JLabel("Choose:");
-        chooseLabel.setFont(UITheme.BODY_FONT);
-        chooseLabel.setForeground(UITheme.TEXT);
-
-        add(chooseLabel);
+        add(titleLabel);
+        addSeparator(new Dimension(UITheme.SPACING_MEDIUM, 1));
+        add(filterLabel);
         add(filterBox);
-        addSeparator();
+        addSeparator(new Dimension(UITheme.SPACING_MEDIUM, 1));
         add(refreshButton);
         add(deleteButton);
     }
 
-    private void styleSecondaryButton(JButton button) {
+    // Styles the primary action button.
+    private void stylePrimaryButton(JButton button) {
+
         button.setFont(UITheme.BUTTON_FONT);
-        button.setForeground(UITheme.TEXT);
+        button.setForeground(Color.WHITE);
+        button.setBackground(UITheme.ACCENT);
+        button.setOpaque(true);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+
+        button.setCursor(
+            new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR)
+        );
+
+        button.setMargin(new Insets(8, 16, 8, 16));
+        button.setPreferredSize(new Dimension(105, 38));
+    }
+
+    // Styles the destructive action button.
+    private void styleDeleteButton(JButton button) {
+
+        button.setFont(UITheme.BUTTON_FONT);
+        button.setForeground(UITheme.ERROR);
         button.setBackground(UITheme.SURFACE);
         button.setOpaque(true);
         button.setFocusPainted(false);
-        button.setBorder(BorderFactory.createLineBorder(
-            UITheme.BORDER
-        ));
-        button.setPreferredSize(new Dimension(100, 36));
+
+        button.setBorder(
+            BorderFactory.createLineBorder(UITheme.BORDER)
+        );
+
+        button.setCursor(
+            new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR)
+        );
+
+        button.setMargin(new Insets(8, 16, 8, 16));
+        button.setPreferredSize(new Dimension(100, 38));
+
     }
 
+    // Enables or disables the Delete button.
     public void setDeleteEnabled(boolean enabled) {
         deleteButton.setEnabled(enabled);
     }

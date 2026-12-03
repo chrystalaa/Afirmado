@@ -1,6 +1,8 @@
 
 package afirmado.core.signing;
 
+import afirmado.core.document.DocumentStatus;
+
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -300,10 +302,27 @@ public class SigningWorkflowServiceTest {
         public List<StoredDocument> findAll() {
             return new ArrayList<>(documents.values());
         }
+        @Override
+        public boolean update(long id, Document document) {
+            if (!documents.containsKey(id)) {
+                return false;
+            }
+
+            documents.put(id, new StoredDocument(id, document));
+            return true;
+        }
 
         @Override
-        public boolean hasLegacySignature(long documentId) {
-            return false;
+        public List<StoredDocument> findByStatus(DocumentStatus status) {
+            List<StoredDocument> result = new ArrayList<>();
+
+            for (StoredDocument stored : documents.values()) {
+                if (stored.document().getStatus() == status) {
+                    result.add(stored);
+                }
+            }
+
+            return result;
         }
 
         @Override
@@ -361,3 +380,4 @@ public class SigningWorkflowServiceTest {
         }
     }
 }
+

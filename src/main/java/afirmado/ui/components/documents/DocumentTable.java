@@ -1,4 +1,3 @@
-
 package afirmado.ui.components.documents;
 
 import afirmado.core.document.DocumentStatus;
@@ -8,6 +7,7 @@ import afirmado.ui.UITheme;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
+import javax.swing.BorderFactory;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
 
@@ -17,7 +17,6 @@ import java.awt.Dimension;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-// displays documents with their current status
 public class DocumentTable extends JTable {
 
     private final DocumentTableModel model;
@@ -29,78 +28,84 @@ public class DocumentTable extends JTable {
         setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         setAutoCreateRowSorter(true);
         setFillsViewportHeight(true);
-        setRowHeight(36);
 
-        // table appearance
+        setRowHeight(44);
+        setFont(UITheme.BODY_FONT);
+
         setBackground(UITheme.SURFACE);
         setForeground(UITheme.TEXT);
-        setFont(UITheme.BODY_FONT);
+
         setSelectionBackground(UITheme.ACCENT);
         setSelectionForeground(Color.WHITE);
+
         setGridColor(UITheme.BORDER);
         setShowGrid(true);
-        setIntercellSpacing(new Dimension(1, 1));
+        setShowHorizontalLines(true);
+        setShowVerticalLines(false);
+        setIntercellSpacing(new Dimension(0, 1));
 
-        // header appearance
+        setBorder(BorderFactory.createEmptyBorder());
+
         styleTableHeader();
-
-        // cell appearance
         centerTableContents();
         updateRenderers();
     }
 
     private void styleTableHeader() {
-
         JTableHeader header = getTableHeader();
 
-        header.setBackground(UITheme.PRIMARY);
-        header.setForeground(Color.WHITE);
+        header.setBackground(UITheme.SURFACE);
+        header.setForeground(UITheme.TEXT);
         header.setFont(UITheme.BUTTON_FONT);
-        header.setPreferredSize(new Dimension(0, 40));
+        header.setPreferredSize(new Dimension(0, 46));
         header.setReorderingAllowed(false);
+        header.setBorder(
+                BorderFactory.createMatteBorder(
+                        0, 0, 1, 0, UITheme.BORDER
+                )
+        );
 
         DefaultTableCellRenderer headerRenderer =
-            new DefaultTableCellRenderer();
+                new DefaultTableCellRenderer();
 
         headerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
-        headerRenderer.setBackground(UITheme.PRIMARY);
-        headerRenderer.setForeground(Color.WHITE);
+        headerRenderer.setBackground(UITheme.SURFACE);
+        headerRenderer.setForeground(UITheme.TEXT);
         headerRenderer.setFont(UITheme.BUTTON_FONT);
         headerRenderer.setOpaque(true);
+        headerRenderer.setBorder(
+                BorderFactory.createEmptyBorder(0, 10, 0, 10)
+        );
 
         header.setDefaultRenderer(headerRenderer);
     }
 
-    // centers the contents of every column
+    // Centers and adds padding to every table cell.
     public void centerTableContents() {
-
         DefaultTableCellRenderer centerRenderer =
-            new DefaultTableCellRenderer();
+                new DefaultTableCellRenderer();
 
-        centerRenderer.setHorizontalAlignment(
-            SwingConstants.CENTER
+        centerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+        centerRenderer.setBorder(
+                BorderFactory.createEmptyBorder(0, 10, 0, 10)
         );
 
         for (int i = 0; i < getColumnCount(); i++) {
             getColumnModel()
-                .getColumn(i)
-                .setCellRenderer(centerRenderer);
+                    .getColumn(i)
+                    .setCellRenderer(centerRenderer);
         }
     }
 
-    // applies custom rendering to the status column
     public void updateRenderers() {
-
         if (model.getColumnCount() == 5) {
             getColumnModel()
-                .getColumn(2)
-                .setCellRenderer(new StatusRenderer());
+                    .getColumn(2)
+                    .setCellRenderer(new StatusRenderer());
         }
     }
 
-    // returns the selected document
     public Optional<StoredDocument> getSelectedDocument() {
-
         int viewRow = getSelectedRow();
 
         if (viewRow < 0) {
@@ -108,27 +113,26 @@ public class DocumentTable extends JTable {
         }
 
         int modelRow = convertRowIndexToModel(viewRow);
-
         return Optional.of(model.getDocumentAt(modelRow));
     }
 
-    // notifies the listener when selection changes
     public void onSelectionChanged(
             Consumer<Optional<StoredDocument>> listener) {
 
         getSelectionModel().addListSelectionListener(e -> {
-
             if (!e.getValueIsAdjusting()) {
                 listener.accept(getSelectedDocument());
             }
         });
     }
 
-    // custom renderer for document status
     private class StatusRenderer extends DefaultTableCellRenderer {
 
         public StatusRenderer() {
             setHorizontalAlignment(SwingConstants.CENTER);
+            setBorder(
+                    BorderFactory.createEmptyBorder(0, 10, 0, 10)
+            );
         }
 
         @Override
@@ -141,17 +145,21 @@ public class DocumentTable extends JTable {
                 int column) {
 
             Component cell = super.getTableCellRendererComponent(
-                table, value, isSelected, hasFocus, row, column
+                    table,
+                    value,
+                    isSelected,
+                    hasFocus,
+                    row,
+                    column
             );
 
             if (isSelected) {
                 cell.setForeground(Color.WHITE);
             } else {
-
                 int modelRow = table.convertRowIndexToModel(row);
 
                 DocumentStatus status =
-                    model.getDocumentStatus(modelRow);
+                        model.getDocumentStatus(modelRow);
 
                 cell.setForeground(StatusStyle.color(status));
             }

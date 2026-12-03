@@ -1,6 +1,8 @@
 
 package afirmado.ui.components;
 
+import afirmado.core.document.DocumentStatus;
+
 import afirmado.core.document.Document;
 import afirmado.core.document.DocumentManagement;
 import afirmado.core.document.StoredDocument;
@@ -47,10 +49,7 @@ class DocumentTableModelTest {
     }
 
     private StoredDocument unsigned(long id) {
-        Document document = new Document(
-            new byte[]{1, 2, 3},
-            CREATED
-        );
+        Document document = new Document(new byte[]{1, 2, 3}, null, CREATED);
 
         StoredDocument stored = new StoredDocument(id, document);
         documentRepository.put(id, stored);
@@ -59,7 +58,14 @@ class DocumentTableModelTest {
     }
 
     private StoredDocument signed(long id) {
-        StoredDocument stored = unsigned(id);
+        Document document = new Document(
+            new byte[]{1, 2, 3, 4, 5},
+            null,
+            CREATED
+        );
+
+        StoredDocument stored = new StoredDocument(id, document);
+        documentRepository.put(id, stored);
 
         documentManagement.addSignature(
             new SignatureRecord(
@@ -73,7 +79,6 @@ class DocumentTableModelTest {
 
         return stored;
     }
-
     @Test
     void startsEmpty() {
         assertEquals(0, model.getRowCount());
@@ -146,10 +151,27 @@ class DocumentTableModelTest {
         public List<StoredDocument> findAll() {
             return new ArrayList<>(documents.values());
         }
+        @Override
+        public boolean update(long id, Document document) {
+            if (!documents.containsKey(id)) {
+                return false;
+            }
+
+            documents.put(id, new StoredDocument(id, document));
+            return true;
+        }
 
         @Override
-        public boolean hasLegacySignature(long documentId) {
-            return false;
+        public List<StoredDocument> findByStatus(DocumentStatus status) {
+            List<StoredDocument> result = new ArrayList<>();
+
+            for (StoredDocument stored : documents.values()) {
+                if (stored.document().getStatus() == status) {
+                    result.add(stored);
+                }
+            }
+
+            return result;
         }
 
         @Override
@@ -201,3 +223,6 @@ class DocumentTableModelTest {
         }
     }
 }
+
+
+
