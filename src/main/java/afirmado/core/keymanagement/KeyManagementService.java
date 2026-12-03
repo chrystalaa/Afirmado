@@ -10,10 +10,11 @@ import java.security.PublicKey;
 import java.security.PrivateKey;
 
 
+
 public class KeyManagementService {
     static String directory = "src/main/java/afirmado/persistence/keystore/";
 
-    public static void createPersistentKey(String alias, char[] password, String algo, boolean rotate) 
+    public static void createPersistentKey(String alias, char[] password, String algo) 
         throws GeneralSecurityException, IOException {
 
         KeyPair pair = KeyPairFactory.generateKeyPair(algo);
