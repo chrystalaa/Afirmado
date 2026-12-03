@@ -89,7 +89,7 @@ public class KeyManagementPanel extends JPanel {
         JPanel tablePanel = new JPanel(new BorderLayout());
         tablePanel.setOpaque(false);
 
-        String[] columns = {"Key ID", "Algorithm", "Fingerprint", "Last Modified", "Actions"};
+        String[] columns = {"Key ID", "Algorithm", "Fingerprint", "Last Modified", ""};
         DefaultTableModel model = new DefaultTableModel(columns, 0);
 
         keyTable.setModel(model);

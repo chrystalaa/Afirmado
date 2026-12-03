@@ -12,6 +12,7 @@ import java.security.spec.PKCS8EncodedKeySpec;
 public class PrivateKeyStorageService {
 
     // Constants for salting and encryption
+    private static final int VERSION = 1; // 
     private static final int SALT_LEN = 16; // bytes 
     private static final int IV_LEN = 12; // bytes (96-bit)
     private static final int ITERATION_COUNT = 600000; // hash n times, std for PBKDF2-HMAC-SHA256
@@ -33,7 +34,7 @@ public class PrivateKeyStorageService {
                                   .array();
         
         // Generate AES key and byte-equiv of priv key 
-        byte[] aesKey = SecretKeyDerivation.getPassDerivedAES(password, salt, ITERATION_COUNT);
+        byte[] aesKey = SecretKeyService.derivePasswordAES(password, salt, ITERATION_COUNT);
         byte[] priv = privateKey.getEncoded();
         
         try {
@@ -62,19 +63,16 @@ public class PrivateKeyStorageService {
 
         // Parse header
         int iterations = buf.getInt();
-        byte[] salt = new byte[SALT_LEN];
-        buf.get(salt);
+        byte[] salt = new byte[SALT_LEN]; buf.get(salt);
 
         // Copy header
         byte[] header = Arrays.copyOfRange(blob, 0, HEADER_LEN);
 
         // Parse IV and encrypted
-        byte[] iv = new byte[IV_LEN];
-        buf.get(iv);
-        byte[] cipherText = new byte[buf.remaining()];
-        buf.get(cipherText);
+        byte[] iv = new byte[IV_LEN]; buf.get(iv);
+        byte[] cipherText = new byte[buf.remaining()]; buf.get(cipherText);
 
-        byte[] aesKey = SecretKeyDerivation.getPassDerivedAES(password, salt, iterations);
+        byte[] aesKey = SecretKeyService.derivePasswordAES(password, salt, iterations);
         byte[] pkcs8 = null;
         try {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
