@@ -11,7 +11,7 @@ import java.time.format.DateTimeFormatter;
 final class StatusStyle {
 
     static final DateTimeFormatter DATE_TIME =
-        DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a");
+        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private StatusStyle() {
         // Prevent instantiation.
@@ -21,8 +21,8 @@ final class StatusStyle {
     static String label(DocumentStatus status) {
 
         return switch (status) {
-            case READY_FOR_SIGNING -> "Ready for Signing";
-            case READY_FOR_VERIFICATION -> "Ready for Verification";
+            case READY_FOR_SIGNING -> "Ready for signing";
+            case READY_FOR_VERIFICATION -> "Ready for verification";
         };
     }
 
@@ -35,3 +35,5 @@ final class StatusStyle {
         };
     }
 }
+
+

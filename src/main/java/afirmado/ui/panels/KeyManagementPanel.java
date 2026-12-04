@@ -1,15 +1,29 @@
 package afirmado.ui.panels;
 
 import afirmado.ui.UITheme;
+import afirmado.ui.components.keymanagement.KeyStoreScanner;
 
 import java.awt.*;
+import java.awt.event.*;
+import java.io.IOException;
+import java.nio.file.Paths;
+import java.util.regex.Pattern;
+
 import javax.swing.*;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumnModel;
+import javax.swing.table.TableRowSorter;
 
 public class KeyManagementPanel extends JPanel {
 
+    private final String keystoreDir = "src/main/java/afirmado/persistence/keystore/";
     private final JTextField searchField = new JTextField();
     private final JTable keyTable = new JTable();
+    private final int[] COLUMN_WIDTHS = {140, 70, 360, 130, 150};
+    private TableRowSorter<DefaultTableModel> sorter;
+
 
     // Page constructor
     public KeyManagementPanel() {
@@ -27,6 +41,7 @@ public class KeyManagementPanel extends JPanel {
         add(contentPanel, BorderLayout.CENTER);
     }
 
+    // Header
     private JPanel buildHeader() {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
@@ -79,22 +94,81 @@ public class KeyManagementPanel extends JPanel {
         JPanel bar = new JPanel(new BorderLayout(8, 0));
         bar.setOpaque(false);
 
-        bar.add(new JLabel(UIManager.getIcon("FileChooser.detailsViewIcon")), BorderLayout.WEST);
-        bar.add(searchField, BorderLayout.CENTER);
+        searchField.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyReleased(KeyEvent e) {
+                filterByKeyId(searchField.getText().trim());
+            }
+        });
 
+        bar.add(searchField, BorderLayout.CENTER);
         return bar;
     }
 
+    private void filterByKeyId(String text) {
+        if (sorter == null) return;   // table not built yet
+
+        if (text.isEmpty()) {
+            sorter.setRowFilter(null);   // show everything
+        } else {
+            sorter.setRowFilter(RowFilter.regexFilter("(?i)" + Pattern.quote(text), 0));
+        }
+    }
     private JPanel buildKeyTable() {
         JPanel tablePanel = new JPanel(new BorderLayout());
         tablePanel.setOpaque(false);
 
-        String[] columns = {"Key ID", "Algorithm", "Fingerprint", "Last Modified", "Actions"};
-        DefaultTableModel model = new DefaultTableModel(columns, 0);
+        String[] columns = {"Key ID", "Algorithm", "Fingerprint", "Created", "Last Change"};
+        DefaultTableModel model = new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
 
+        KeyStoreScanner scanner = new KeyStoreScanner(
+                Paths.get(keystoreDir + "public"),
+                Paths.get(keystoreDir + "private"));
+        try {
+            // Add every output from metadata indexing as a new row
+            for (KeyStoreScanner.KeyMetadata meta : scanner.scan()) {
+                model.addRow(meta.toRow());
+            }
+        } catch (IOException e) {
+            System.err.println("[KeyStoreScanner] Could not read keystore: " + e.getMessage());
+        }
+
+        // Attach model to table
         keyTable.setModel(model);
+
+        // Prepare live filter
+        keyTable.setModel(model);
+        sorter = new TableRowSorter<>(model);
+        keyTable.setRowSorter(sorter);
+
+        // Set to fixed column width sizes
+        TableColumnModel columnModel = keyTable.getColumnModel();
+        for (int i = 0; i < COLUMN_WIDTHS.length; i++) {
+            columnModel.getColumn(i).setPreferredWidth(COLUMN_WIDTHS[i]);
+        }
+        keyTable.getTableHeader().setReorderingAllowed(false);
+        keyTable.getTableHeader().setResizingAllowed(false);
         keyTable.setFillsViewportHeight(true);
         keyTable.setRowHeight(28);
+
+        keyTable.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
+            @Override
+            public void valueChanged(ListSelectionEvent e) {
+                if (e.getValueIsAdjusting()) return;
+
+                int viewRow = keyTable.getSelectedRow();
+                if (viewRow >= 0) {
+                    int modelRow = keyTable.convertRowIndexToModel(viewRow);
+                    Object value = keyTable.getModel().getValueAt(modelRow, 0);
+                    System.out.println("Highlighted row " + modelRow + " | Value: " + value);
+                }
+            }
+        });
 
         JScrollPane scrollPane = new JScrollPane(keyTable);
         tablePanel.add(scrollPane, BorderLayout.CENTER);

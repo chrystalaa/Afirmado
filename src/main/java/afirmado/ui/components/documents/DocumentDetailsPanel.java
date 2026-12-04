@@ -1,7 +1,7 @@
-
 package afirmado.ui.components.documents;
 
 import afirmado.core.document.Document;
+import afirmado.core.document.DocumentStatus;
 import afirmado.core.document.StoredDocument;
 import afirmado.ui.UITheme;
 
@@ -25,22 +25,16 @@ public class DocumentDetailsPanel extends JPanel {
     private final JLabel signatureValue = new JLabel();
 
     public DocumentDetailsPanel() {
-
-        setLayout(new BorderLayout(
-            0,
-            UITheme.SPACING_MEDIUM
-        ));
-
+        setLayout(new BorderLayout(0, UITheme.SPACING_MEDIUM));
         setBackground(UITheme.SURFACE);
 
         setBorder(BorderFactory.createEmptyBorder(
-            UITheme.SPACING_MEDIUM,
-            UITheme.SPACING_MEDIUM,
-            UITheme.SPACING_MEDIUM,
-            UITheme.SPACING_MEDIUM
+                UITheme.SPACING_MEDIUM,
+                UITheme.SPACING_MEDIUM,
+                UITheme.SPACING_MEDIUM,
+                UITheme.SPACING_MEDIUM
         ));
 
-        // Dialog heading
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(UITheme.SURFACE);
 
@@ -49,7 +43,7 @@ public class DocumentDetailsPanel extends JPanel {
         title.setForeground(UITheme.PRIMARY);
 
         JLabel subtitle = new JLabel(
-            "Information about the selected document"
+                "Information about the selected document"
         );
         subtitle.setFont(UITheme.BODY_FONT);
         subtitle.setForeground(UITheme.TEXT_SECONDARY);
@@ -57,23 +51,19 @@ public class DocumentDetailsPanel extends JPanel {
         header.add(title, BorderLayout.NORTH);
         header.add(subtitle, BorderLayout.SOUTH);
 
-        // Document information
-        JPanel grid = new JPanel(
-            new GridLayout(5, 2, 16, 18)
-        );
-
+        JPanel grid = new JPanel(new GridLayout(5, 2, 16, 18));
         grid.setBackground(UITheme.SURFACE);
 
         grid.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createMatteBorder(
-                1, 0, 0, 0, UITheme.BORDER
-            ),
-            BorderFactory.createEmptyBorder(
-                UITheme.SPACING_MEDIUM,
-                0,
-                UITheme.SPACING_MEDIUM,
-                0
-            )
+                BorderFactory.createMatteBorder(
+                        1, 0, 0, 0, UITheme.BORDER
+                ),
+                BorderFactory.createEmptyBorder(
+                        UITheme.SPACING_MEDIUM,
+                        0,
+                        UITheme.SPACING_MEDIUM,
+                        0
+                )
         ));
 
         addRow(grid, "Document ID", idValue);
@@ -88,17 +78,9 @@ public class DocumentDetailsPanel extends JPanel {
         clear();
     }
 
-    // Adds a label and its corresponding value.
-    private void addRow(
-            JPanel grid,
-            String name,
-            JLabel value) {
-
+    private void addRow(JPanel grid, String name, JLabel value) {
         JLabel label = new JLabel(name);
-
-        label.setFont(
-            UITheme.BODY_FONT.deriveFont(Font.BOLD)
-        );
+        label.setFont(UITheme.BODY_FONT.deriveFont(Font.BOLD));
         label.setForeground(UITheme.TEXT_SECONDARY);
 
         value.setFont(UITheme.BODY_FONT);
@@ -109,9 +91,7 @@ public class DocumentDetailsPanel extends JPanel {
         grid.add(value);
     }
 
-    // Displays the selected document's information.
     public void showDocument(StoredDocument stored) {
-
         if (stored == null) {
             clear();
             return;
@@ -121,32 +101,24 @@ public class DocumentDetailsPanel extends JPanel {
 
         idValue.setText(String.valueOf(stored.id()));
 
-        statusValue.setText(
-            StatusStyle.label(document.getStatus())
-        );
-
-        statusValue.setForeground(
-            StatusStyle.color(document.getStatus())
-        );
+        DocumentStatus status = document.getStatus();
+        statusValue.setText(StatusStyle.label(status));
+        statusValue.setForeground(StatusStyle.color(status));
 
         createdValue.setText(
-            document.getCreatedAt().format(StatusStyle.DATE_TIME)
+                document.getCreatedAt().format(StatusStyle.DATE_TIME)
         );
 
-        contentValue.setText(
-            document.getContent().length + " bytes"
-        );
+        contentValue.setText(document.getContent().length + " bytes");
 
         signatureValue.setText(
-            document.getSignature()
-                .map(signature -> signature.length + " bytes")
-                .orElse(EMPTY)
+                document.getSignature()
+                        .map(signature -> signature.length + " bytes")
+                        .orElse(EMPTY)
         );
     }
 
-    // Clears the displayed information.
     public void clear() {
-
         idValue.setText(EMPTY);
         statusValue.setText(EMPTY);
         createdValue.setText(EMPTY);

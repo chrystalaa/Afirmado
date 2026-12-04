@@ -1,3 +1,4 @@
+
 package afirmado.persistence.repository;
 
 import afirmado.core.document.Document;
@@ -12,15 +13,10 @@ import java.util.List;
 import java.util.Optional;
 
 public class SqlDocumentRepository implements DocumentRepository {
-    // Both SELECTs return the same columns, so fromRow() works for either table.
-    private static final String SELECT_UNSIGNED =
-        "SELECT id, content, NULL AS signature, created_at FROM unsigned_documents";
-    private static final String SELECT_SIGNED =
-        "SELECT id, content, signature, created_at FROM signed_documents";
 
     private final String url;
 
-    // to use the SQLite driver on the given database file
+    // connects to the given sqlite database
     public SqlDocumentRepository(String dbPath) {
         this.url = "jdbc:sqlite:" + dbPath;
         createTables();
@@ -30,30 +26,6 @@ public class SqlDocumentRepository implements DocumentRepository {
         return DriverManager.getConnection(url);
     }
 
-    private void createTables() {
-        try (Connection conn = connect(); Statement st = conn.createStatement()) {
-            st.execute("""
-                CREATE TABLE IF NOT EXISTS document_ids (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT
-                )""");
-            st.execute("""
-                CREATE TABLE IF NOT EXISTS unsigned_documents (
-                    id         INTEGER PRIMARY KEY,
-                    content    BLOB NOT NULL,
-                    created_at TEXT NOT NULL
-                )""");
-            st.execute("""
-                CREATE TABLE IF NOT EXISTS signed_documents (
-                    id         INTEGER PRIMARY KEY,
-                    content    BLOB NOT NULL,
-                    signature  BLOB NOT NULL,
-                    created_at TEXT NOT NULL
-                )""");
-        } catch (SQLException e) {
-            throw new DocumentStorageException("Could not create document tables", e);
-        }
-    }
-
     // ---------- transactions ----------
 
     @FunctionalInterface
@@ -61,10 +33,11 @@ public class SqlDocumentRepository implements DocumentRepository {
         T run(Connection conn) throws SQLException;
     }
 
-    // Runs the work as one unit: everything is saved, or nothing is.
+    // runs database operations as one transaction
     private <T> T inTransaction(DbWork<T> work) throws SQLException {
         try (Connection conn = connect()) {
             conn.setAutoCommit(false);
+
             try {
                 T result = work.run(conn);
                 conn.commit();
@@ -76,129 +49,350 @@ public class SqlDocumentRepository implements DocumentRepository {
         }
     }
 
-    // ---------- save ----------
+    // ---------- table creation and migration ----------
 
-    @Override
-    public long save(Document document) {
+    private void createTables() {
         try {
-            return inTransaction(conn -> {
-                long id = nextId(conn);
-                if (document.isSigned()) insertSigned(conn, id, document);
-                else insertUnsigned(conn, id, document);
-                return id;
+            inTransaction(conn -> {
+                try (Statement st = conn.createStatement()) {
+
+                    st.execute("""
+                        CREATE TABLE IF NOT EXISTS document_ids (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT
+                        )
+                    """);
+
+                    st.execute("""
+                        CREATE TABLE IF NOT EXISTS documents (
+                            id INTEGER PRIMARY KEY,
+                            content BLOB NOT NULL,
+                            created_at TEXT NOT NULL
+                        )
+                    """);
+
+                    st.execute("""
+                        CREATE TABLE IF NOT EXISTS legacy_signatures (
+                            document_id INTEGER PRIMARY KEY,
+                            signature BLOB NOT NULL,
+                            signed_at TEXT NOT NULL
+                        )
+                    """);
+
+                    st.execute("""
+                        CREATE TABLE IF NOT EXISTS schema_migrations (
+                            version INTEGER PRIMARY KEY
+                        )
+                    """);
+                }
+
+                migrateOldDocuments(conn);
+                return null;
             });
+
         } catch (SQLException e) {
-            throw storageError("Could not save document", e);
+            throw new DocumentStorageException(
+                "Could not create or migrate document tables", e
+            );
         }
     }
 
-    // One shared id counter, so an id never exists in both tables.
-    private long nextId(Connection conn) throws SQLException {
-        try (Statement st = conn.createStatement()) {
-            st.executeUpdate("INSERT INTO document_ids DEFAULT VALUES", Statement.RETURN_GENERATED_KEYS);
-            try (ResultSet keys = st.getGeneratedKeys()) {
-                if (keys.next()) return keys.getLong(1);
-                throw new DocumentStorageException("Document saved but no ID was returned");
+    // checks whether the old database table exists
+    private boolean tableExists(Connection conn, String table)
+            throws SQLException {
+
+        String sql = """
+            SELECT COUNT(*)
+            FROM sqlite_master
+            WHERE type = 'table' AND name = ?
+        """;
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, table);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
             }
         }
     }
 
-    private void insertUnsigned(Connection conn, long id, Document document) throws SQLException {
-        String sql = "INSERT INTO unsigned_documents (id, content, created_at) VALUES (?, ?, ?)";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setLong(1, id);
-            ps.setBytes(2, document.getContent());
-            ps.setString(3, document.getCreatedAt().toString());
-            ps.executeUpdate();
+    // copies old documents and signatures without deleting the original tables
+    private void migrateOldDocuments(Connection conn) throws SQLException {
+
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(
+                 "SELECT COUNT(*) FROM schema_migrations WHERE version = 1"
+             )) {
+
+            if (rs.next() && rs.getInt(1) > 0) {
+                return;
+            }
+        }
+
+        if (tableExists(conn, "unsigned_documents")) {
+            try (Statement st = conn.createStatement()) {
+                st.executeUpdate("""
+                    INSERT OR IGNORE INTO documents (id, content, created_at)
+                    SELECT id, content, created_at
+                    FROM unsigned_documents
+                """);
+            }
+        }
+
+        if (tableExists(conn, "signed_documents")) {
+            try (Statement st = conn.createStatement()) {
+                st.executeUpdate("""
+                    INSERT OR IGNORE INTO documents (id, content, created_at)
+                    SELECT id, content, created_at
+                    FROM signed_documents
+                """);
+
+                st.executeUpdate("""
+                    INSERT OR IGNORE INTO legacy_signatures
+                        (document_id, signature, signed_at)
+                    SELECT id, signature, created_at
+                    FROM signed_documents
+                """);
+            }
+        }
+
+        try (Statement st = conn.createStatement()) {
+            st.executeUpdate(
+                "INSERT INTO schema_migrations (version) VALUES (1)"
+            );
         }
     }
 
-    private void insertSigned(Connection conn, long id, Document document) throws SQLException {
-        String sql = "INSERT INTO signed_documents (id, content, signature, created_at) VALUES (?, ?, ?, ?)";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setLong(1, id);
-            ps.setBytes(2, document.getContent());
-            ps.setBytes(3, signatureOf(document));
-            ps.setString(4, document.getCreatedAt().toString());
-            ps.executeUpdate();
-        }
-    }
-
-    // ---------- update (unsigned -> signed) ----------
+    // ---------- save ----------
 
     @Override
-    public boolean update(long id, Document document) {
+    public long save(Document document) {
+        if (document == null) {
+            throw new IllegalArgumentException("Document is required");
+        }
+
         try {
-            return inTransaction(conn ->
-                moveToSigned(conn, id, document) || replaceSignature(conn, id, document));
+            return inTransaction(conn -> {
+                long id = nextId(conn);
+
+                String sql = """
+                    INSERT INTO documents (id, content, created_at)
+                    VALUES (?, ?, ?)
+                """;
+
+                try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                    ps.setLong(1, id);
+                    ps.setBytes(2, document.getContent());
+                    ps.setString(3, document.getCreatedAt().toString());
+                    ps.executeUpdate();
+                }
+
+                if (document.isSigned()) {
+                    String signatureSql = """
+                        INSERT INTO legacy_signatures
+                            (document_id, signature, signed_at)
+                        VALUES (?, ?, ?)
+                    """;
+
+                    try (PreparedStatement ps = conn.prepareStatement(signatureSql)) {
+                        ps.setLong(1, id);
+                        ps.setBytes(2, document.getSignature().orElseThrow());
+                        ps.setString(3, document.getCreatedAt().toString());
+                        ps.executeUpdate();
+                    }
+                }
+
+                return id;
+            });
+
+        } catch (SQLException e) {
+            throw storageError("Could not save document", e);
+        }
+    }
+    @Override
+    public boolean update(long id, Document document) {
+        if (document == null) {
+            throw new IllegalArgumentException("Document is required");
+        }
+
+        try {
+            return inTransaction(conn -> {
+                String sql = """
+                    UPDATE documents
+                    SET content = ?, created_at = ?
+                    WHERE id = ?
+                """;
+
+                int updated;
+
+                try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                    ps.setBytes(1, document.getContent());
+                    ps.setString(2, document.getCreatedAt().toString());
+                    ps.setLong(3, id);
+                    updated = ps.executeUpdate();
+                }
+
+                if (updated == 0) {
+                    return false;
+                }
+
+                if (document.isSigned()) {
+                    String signatureSql = """
+                        INSERT INTO legacy_signatures
+                            (document_id, signature, signed_at)
+                        VALUES (?, ?, ?)
+                        ON CONFLICT(document_id) DO UPDATE SET
+                            signature = excluded.signature,
+                            signed_at = excluded.signed_at
+                    """;
+
+                    try (PreparedStatement ps = conn.prepareStatement(signatureSql)) {
+                        ps.setLong(1, id);
+                        ps.setBytes(2, document.getSignature().orElseThrow());
+                        ps.setString(3, document.getCreatedAt().toString());
+                        ps.executeUpdate();
+                    }
+                } else {
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "DELETE FROM legacy_signatures WHERE document_id = ?")) {
+                        ps.setLong(1, id);
+                        ps.executeUpdate();
+                    }
+                }
+
+                return true;
+            });
+
         } catch (SQLException e) {
             throw storageError("Could not update document", e);
         }
     }
+    // obtains the next id from the shared id counter
+    private long nextId(Connection conn) throws SQLException {
 
-    // Copies the stored row into signed_documents with the new signature, then removes the unsigned row.
-    // Content and created_at come from the stored row, so only the signature is new.
-    private boolean moveToSigned(Connection conn, long id, Document document) throws SQLException {
-        String insert = """
-            INSERT INTO signed_documents (id, content, signature, created_at)
-            SELECT id, content, ?, created_at FROM unsigned_documents WHERE id = ?""";
-        try (PreparedStatement ps = conn.prepareStatement(insert)) {
-            ps.setBytes(1, signatureOf(document));
-            ps.setLong(2, id);
-            if (ps.executeUpdate() == 0) return false;      // not in the unsigned table
-        }
-        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM unsigned_documents WHERE id = ?")) {
-            ps.setLong(1, id);
-            ps.executeUpdate();
-        }
-        return true;
-    }
+        try (Statement st = conn.createStatement()) {
+            st.executeUpdate("INSERT INTO document_ids DEFAULT VALUES");
 
-    // The document was already signed: just replace its signature.
-    private boolean replaceSignature(Connection conn, long id, Document document) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(
-                "UPDATE signed_documents SET signature = ? WHERE id = ?")) {
-            ps.setBytes(1, signatureOf(document));
-            ps.setLong(2, id);
-            return ps.executeUpdate() > 0;
+            try (ResultSet rs = st.executeQuery(
+                    "SELECT last_insert_rowid()")) {
+
+                if (rs.next()) {
+                    return rs.getLong(1);
+                }
+            }
         }
+
+        throw new DocumentStorageException(
+            "Could not generate a document ID"
+        );
     }
 
     // ---------- reads ----------
 
     @Override
     public Optional<StoredDocument> findById(long id) {
-        String sql = SELECT_UNSIGNED + " WHERE id = ? UNION ALL " + SELECT_SIGNED + " WHERE id = ?";
-        List<StoredDocument> found = query(sql, "Could not find document", id, id);
-        return found.isEmpty() ? Optional.empty() : Optional.of(found.get(0));
+
+        String sql = """
+            SELECT d.id, d.content, d.created_at, ls.signature
+            FROM documents d
+            LEFT JOIN legacy_signatures ls ON d.id = ls.document_id
+            WHERE d.id = ?
+        """;
+
+        List<StoredDocument> found = query(
+            sql, "Could not find document", id
+        );
+
+        return found.isEmpty()
+            ? Optional.empty()
+            : Optional.of(found.get(0));
     }
 
     @Override
     public List<StoredDocument> findAll() {
-        String sql = SELECT_UNSIGNED + " UNION ALL " + SELECT_SIGNED + " ORDER BY id DESC";   // newest first
+
+        String sql = """
+            SELECT d.id, d.content, d.created_at, ls.signature
+            FROM documents d
+            LEFT JOIN legacy_signatures ls ON d.id = ls.document_id
+            ORDER BY d.id DESC
+        """;
+
         return query(sql, "Could not list documents");
     }
 
     @Override
     public List<StoredDocument> findByStatus(DocumentStatus status) {
-        String select = (status == DocumentStatus.READY_FOR_SIGNING) ? SELECT_UNSIGNED : SELECT_SIGNED;
-        return query(select + " ORDER BY id DESC", "Could not list documents");
+        if (status == null) {
+            throw new IllegalArgumentException("Document status is required");
+        }
+
+        return findAll().stream()
+            .filter(stored -> stored.document().getStatus() == status)
+            .toList();
     }
 
-    private List<StoredDocument> query(String sql, String errorMessage, long... params) {
-        List<StoredDocument> docs = new ArrayList<>();
-        try (Connection conn = connect(); PreparedStatement ps = conn.prepareStatement(sql)) {
+    private List<StoredDocument> query(
+            String sql, String errorMessage, long... params) {
+
+        List<StoredDocument> documents = new ArrayList<>();
+
+        try (Connection conn = connect();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
             for (int i = 0; i < params.length; i++) {
                 ps.setLong(i + 1, params[i]);
             }
+
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    docs.add(fromRow(rs));
+                    documents.add(fromRow(rs));
                 }
             }
-            return docs;
+
+            return documents;
+
         } catch (SQLException e) {
             throw new DocumentStorageException(errorMessage, e);
+        }
+    }
+
+    // converts a database row into a stored document
+    private StoredDocument fromRow(ResultSet rs) throws SQLException {
+
+        Document document = new Document(
+            rs.getBytes("content"),
+            rs.getBytes("signature"),
+            LocalDateTime.parse(rs.getString("created_at"))
+        );
+
+        return new StoredDocument(
+            rs.getLong("id"),
+            document
+        );
+    }
+
+    // checks whether a document has a legacy signature
+    public boolean hasLegacySignature(long documentId) {
+
+        String sql = """
+            SELECT 1
+            FROM legacy_signatures
+            WHERE document_id = ?
+        """;
+
+        try (Connection conn = connect();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setLong(1, documentId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+
+        } catch (SQLException e) {
+            throw storageError(
+                "Could not check legacy signature", e
+            );
         }
     }
 
@@ -206,43 +400,45 @@ public class SqlDocumentRepository implements DocumentRepository {
 
     @Override
     public boolean delete(long id) {
-        try (Connection conn = connect()) {
-            // single | on purpose: always try both tables
-            return deleteFrom(conn, "unsigned_documents", id) | deleteFrom(conn, "signed_documents", id);
+
+        try {
+            return inTransaction(conn -> {
+
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM legacy_signatures WHERE document_id = ?")) {
+                    ps.setLong(1, id);
+                    ps.executeUpdate();
+                }
+
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "DELETE FROM documents WHERE id = ?")) {
+                    ps.setLong(1, id);
+                    return ps.executeUpdate() > 0;
+                }
+            });
+
         } catch (SQLException e) {
-            throw new DocumentStorageException("Could not delete document", e);
+            throw storageError("Could not delete document", e);
         }
     }
 
-    // table is always one of our own two constants, never user input
-    private boolean deleteFrom(Connection conn, String table, long id) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM " + table + " WHERE id = ?")) {
-            ps.setLong(1, id);
-            return ps.executeUpdate() > 0;
+    // ---------- error handling ----------
+
+    // gives a clearer message when the database is full
+    private DocumentStorageException storageError(
+            String message, SQLException e) {
+
+        if ((e.getErrorCode() & 0xFF) == 13) {
+            return new DocumentStorageException(
+                "No storage left in the database", e
+            );
         }
-    }
 
-    // ---------- helpers ----------
-
-    private byte[] signatureOf(Document document) {
-        return document.getSignature()
-            .orElseThrow(() -> new IllegalArgumentException("Document is not signed"));
-    }
-
-    // Turns a full database into a clear message; everything else keeps the given message.
-    private DocumentStorageException storageError(String message, SQLException e) {
-        // SQLite result code 13 = SQLITE_FULL (database or disk is full)
-        if ((e.getErrorCode() & 0xFF) == 13)
-            return new DocumentStorageException("No storage left in the database", e);
         return new DocumentStorageException(message, e);
     }
-
-    private StoredDocument fromRow(ResultSet rs) throws SQLException {
-        Document document = new Document(
-            rs.getBytes("content"),
-            rs.getBytes("signature"),            // null for rows from unsigned_documents
-            LocalDateTime.parse(rs.getString("created_at"))
-        );
-        return new StoredDocument(rs.getLong("id"), document);
-    }
 }
+
+
+
+
+

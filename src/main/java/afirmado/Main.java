@@ -1,4 +1,3 @@
-
 package afirmado;
 
 import afirmado.ui.MainFrame;
@@ -14,79 +13,58 @@ import afirmado.audit.AuditLogger;
 import afirmado.events.EventPublisher;
 
 import afirmado.persistence.repository.DocumentRepository;
-import afirmado.persistence.repository.ActivityRepository;
 import afirmado.persistence.repository.SignatureRepository;
+import afirmado.persistence.repository.ActivityRepository;
 
 import afirmado.persistence.repository.SqlDocumentRepository;
-import afirmado.persistence.repository.SqlActivityRepository;
 import afirmado.persistence.repository.SqlSignatureRepository;
+import afirmado.persistence.repository.SqlActivityRepository;
 
 import javax.swing.SwingUtilities;
 
-/**
- * Main: Entry point of the Afirmado application.
- */
 public class Main {
 
     public static void main(String[] args) {
-
         SwingUtilities.invokeLater(() -> {
-
-            // Apply shared application styling.
             UITheme.apply();
 
-            // Initialize the central event publisher.
-            EventPublisher eventPublisher =
-                    new EventPublisher();
+            String databasePath = "afirmado.db";
 
-            // Initialize document repository.
+            EventPublisher eventPublisher = new EventPublisher();
+
             DocumentRepository documentRepository =
-                    new SqlDocumentRepository("afirmado.db");
+                    new SqlDocumentRepository(databasePath);
 
-            // Initialize document management.
+            SignatureRepository signatureRepository =
+                    new SqlSignatureRepository(databasePath);
+
+            ActivityRepository activityRepository =
+                    new SqlActivityRepository(databasePath);
+
             DocumentManagement documentManagement =
                     new DocumentManagement(
                             documentRepository,
+                            signatureRepository,
                             eventPublisher
                     );
 
-            // Initialize activity repository.
-            ActivityRepository activityRepository =
-                    new SqlActivityRepository("afirmado.db");
-
-            // Initialize activity management.
             ActivityManagement activityManagement =
                     new ActivityManagement(activityRepository);
 
-            // Initialize signature repository.
-            SignatureRepository signatureRepository =
-                    new SqlSignatureRepository("afirmado.db");
-
-            // Initialize the audit logger.
             AuditLogger auditLogger =
                     new AuditLogger(activityManagement);
 
-            // Register AuditLogger as an event listener.
             eventPublisher.addListener(auditLogger);
 
-            // TODO (Key Management):
-            // Inject the shared eventPublisher into the
-            // Key Management services.
+            VerificationService verificationService =
+                    new VerificationService(eventPublisher);
 
-            // TODO (Signing):
-            // Inject the shared eventPublisher into the
-            // Signing services.
+            VerificationWorkflowService verificationWorkflowService =
+                    new VerificationWorkflowService(
+                            documentManagement,
+                            verificationService
+                    );
 
-            // Initialize verification service with the shared publisher
-            VerificationService verificationService = new VerificationService(eventPublisher);
-            
-            // Initialize verification workflow service
-            VerificationWorkflowService verificationWorkflowService = new VerificationWorkflowService(
-                    documentManagement,
-                    verificationService
-            );
-
-            // Launch the main application window.
             MainFrame mainFrame = new MainFrame(
                     documentManagement,
                     signatureRepository,

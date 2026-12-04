@@ -332,7 +332,7 @@ public class SignatureStoragePanel extends JPanel {
 
         try {
 
-            boolean deleted = signatures.delete(documentId);
+            boolean deleted = signatures.deleteByDocumentId(documentId);
 
             if (deleted) {
                 refresh();
@@ -357,3 +357,4 @@ public class SignatureStoragePanel extends JPanel {
         }
     }
 }
+
