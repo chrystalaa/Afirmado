@@ -9,6 +9,8 @@ import afirmado.core.signing.HashingService;
 import afirmado.core.signing.SignatureServiceSelector;
 import afirmado.core.signing.SigningWorkflowService;
 
+import afirmado.core.verification.VerificationWorkflowService;
+
 import afirmado.ui.panels.KeyManagementPanel;
 import afirmado.ui.panels.NavigationPanel;
 import afirmado.ui.panels.ReportPanel;
@@ -36,6 +38,9 @@ public class MainFrame extends JFrame {
     private final SignatureRepository signatures;
     private final ActivityManagement activities;
 
+    private final VerificationWorkflowService verificationWorkflow;
+    private final ReportPanel reportPanel;
+
     // Shared signing workflow
     private final SigningWorkflowService signingWorkflow;
 
@@ -50,11 +55,14 @@ public class MainFrame extends JFrame {
     public MainFrame(
             DocumentManagement documents,
             SignatureRepository signatures,
-            ActivityManagement activities) {
+            ActivityManagement activities,
+            VerificationWorkflowService verificationWorkflow) {
 
         this.documents = documents;
         this.signatures = signatures;
         this.activities = activities;
+        this.verificationWorkflow = verificationWorkflow;
+        this.reportPanel = new ReportPanel();
 
         // Create the signing workflow and its dependencies.
         this.signingWorkflow = new SigningWorkflowService(
@@ -98,7 +106,10 @@ public class MainFrame extends JFrame {
                     new SigningPanel(signingWorkflow, documents);
 
                 case "Verify Signature" ->
-                    new VerificationPanel();
+                    new VerificationPanel(
+                        verificationWorkflow,
+                        reportPanel::showReport
+                    );
 
                 case "Reports" ->
                     new ReportPanel();
