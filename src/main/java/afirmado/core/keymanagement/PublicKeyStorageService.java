@@ -9,11 +9,11 @@ import java.security.spec.X509EncodedKeySpec;
 public class PublicKeyStorageService {
     private static final String[] SUPPORTED_ALGORITHMS = {"RSA", "EC"};
 
-    public static byte[] storeKey(PublicKey publicKey) {
+    public byte[] storeKey(PublicKey publicKey) {
         return publicKey.getEncoded();
     }
 
-    public static PublicKey loadKey(byte[] blob) throws GeneralSecurityException {
+    public PublicKey loadKey(byte[] blob) throws GeneralSecurityException {
         X509EncodedKeySpec spec = new X509EncodedKeySpec(blob);
         for (String algorithm : SUPPORTED_ALGORITHMS) {
             try {
