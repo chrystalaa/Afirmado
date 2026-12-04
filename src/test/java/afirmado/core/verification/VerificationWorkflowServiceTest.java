@@ -42,7 +42,7 @@ import org.junit.jupiter.api.io.TempDir;
  * TC01 - Reject a nonexistent document.
  * TC02 - Reject an unsigned document.
  * TC03 - Reject a missing key alias.
- * TC04 - Reject an unsupported algorithm.
+ * TC04 - Reject an unsupported public key algorithm.
  * TC05 - Verify a valid stored signed document.
  * TC06 - Reject an incorrect public key.
  * TC07 - Record successful verification activity.
@@ -52,7 +52,6 @@ import org.junit.jupiter.api.io.TempDir;
 public class VerificationWorkflowServiceTest {
 
     private static final String KEY_ALIAS = "test-key";
-    private static final String ALGORITHM = "ECDSA";
 
     private static final byte[] DOCUMENT =
             "Original document content"
@@ -103,12 +102,12 @@ public class VerificationWorkflowServiceTest {
         workflowService = new VerificationWorkflowService(
                 documentManagement,
                 verificationService,
-                (alias, algorithm) ->
+                (alias) ->
                     PublicKeyStorageService.loadKey(
                         Files.readAllBytes(
                             tempDirectory.resolve(alias + ".pub")
                         ),
-                        algorithm
+                        "EC"
                     )
         );
 
@@ -159,8 +158,7 @@ public class VerificationWorkflowServiceTest {
                 IllegalArgumentException.class,
                 () -> workflowService.verifyDocument(
                         Long.MAX_VALUE,
-                        KEY_ALIAS,
-                        ALGORITHM)
+                        KEY_ALIAS)
         );
     }
 
@@ -174,8 +172,7 @@ public class VerificationWorkflowServiceTest {
                 IllegalStateException.class,
                 () -> workflowService.verifyDocument(
                         stored.id(),
-                        KEY_ALIAS,
-                        ALGORITHM)
+                        KEY_ALIAS)
         );
     }
 
@@ -190,13 +187,32 @@ public class VerificationWorkflowServiceTest {
                 IllegalArgumentException.class,
                 () -> workflowService.verifyDocument(
                         stored.id(),
-                        "",
-                        ALGORITHM)
+                        "")
         );
     }
 
     @Test // 04
-    void testRejectUnsupportedAlgorithm() {
+    void testRejectUnsupportedAlgorithm() throws Exception {
+
+        // generate a key pair unsupported by Afirmado
+        KeyPairGenerator generator =
+                KeyPairGenerator.getInstance("Ed25519");
+
+        KeyPair unsupportedKeyPair =
+                generator.generateKeyPair();
+
+        EventPublisher eventPublisher = new EventPublisher();
+
+        VerificationService verificationService =
+                new VerificationService(eventPublisher);
+
+        // inject an unsupported public key
+        VerificationWorkflowService unsupportedWorkflow =
+                new VerificationWorkflowService(
+                        documentManagement,
+                        verificationService,
+                        alias -> unsupportedKeyPair.getPublic()
+                );
 
         StoredDocument stored =
                 documentManagement.addDocument(
@@ -204,10 +220,9 @@ public class VerificationWorkflowServiceTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> workflowService.verifyDocument(
+                () -> unsupportedWorkflow.verifyDocument(
                         stored.id(),
-                        KEY_ALIAS,
-                        "UNSUPPORTED")
+                        KEY_ALIAS)
         );
     }
 
@@ -221,30 +236,35 @@ public class VerificationWorkflowServiceTest {
         VerificationReport report =
                 workflowService.verifyDocument(
                         stored.id(),
-                        KEY_ALIAS,
-                        ALGORITHM);
+                        KEY_ALIAS);
 
         assertEquals(
                 VerificationResult.VALID,
                 report.getResult());
+        assertEquals(
+                "ECDSA",
+                report.getAlgorithm());
     }
 
     @Test // 06
     void testRejectIncorrectPublicKey() throws Exception {
 
-        // generate a different EC key pair
+        // generate another EC key pair
         KeyPairGenerator generator =
                 KeyPairGenerator.getInstance("EC");
 
         generator.initialize(
                 new ECGenParameterSpec("secp256r1"));
 
-        KeyPair incorrectKeys = generator.generateKeyPair();
+        KeyPair incorrectKeyPair =
+                generator.generateKeyPair();
+
+        String incorrectAlias = "incorrect-key";
 
         // store the incorrect public key
         Files.write(
-                tempDirectory.resolve("incorrect-key.pub"),
-                incorrectKeys.getPublic().getEncoded()
+                tempDirectory.resolve(incorrectAlias + ".pub"),
+                incorrectKeyPair.getPublic().getEncoded()
         );
 
         StoredDocument stored =
@@ -254,8 +274,7 @@ public class VerificationWorkflowServiceTest {
         VerificationReport report =
                 workflowService.verifyDocument(
                         stored.id(),
-                        "incorrect-key",
-                        ALGORITHM);
+                        incorrectAlias);
 
         assertEquals(
                 VerificationResult.INVALID,
@@ -271,8 +290,7 @@ public class VerificationWorkflowServiceTest {
 
         workflowService.verifyDocument(
                 stored.id(),
-                KEY_ALIAS,
-                ALGORITHM);
+                KEY_ALIAS);
 
         List<ActivityRecord> records =
                 getVerificationActivities(stored.id());
@@ -306,8 +324,7 @@ public class VerificationWorkflowServiceTest {
         VerificationReport report =
                 workflowService.verifyDocument(
                         stored.id(),
-                        KEY_ALIAS,
-                        ALGORITHM);
+                        KEY_ALIAS);
 
         assertEquals(
                 VerificationResult.INVALID,
@@ -336,8 +353,7 @@ public class VerificationWorkflowServiceTest {
 
         workflowService.verifyDocument(
                 stored.id(),
-                KEY_ALIAS,
-                ALGORITHM);
+                KEY_ALIAS);
 
         assertEquals(
                 1,
@@ -345,8 +361,7 @@ public class VerificationWorkflowServiceTest {
 
         workflowService.verifyDocument(
                 stored.id(),
-                KEY_ALIAS,
-                ALGORITHM);
+                KEY_ALIAS);
 
         assertEquals(
                 2,
