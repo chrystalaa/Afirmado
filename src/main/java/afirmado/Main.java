@@ -68,7 +68,8 @@ public class Main {
             MainFrame mainFrame = new MainFrame(
                     documentManagement,
                     signatureRepository,
-                    activityManagement
+                    activityManagement,
+                    verificationWorkflowService
             );
 
             mainFrame.setVisible(true);
