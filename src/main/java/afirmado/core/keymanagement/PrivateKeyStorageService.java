@@ -6,16 +6,22 @@ import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.SecureRandom;
+import java.security.spec.InvalidKeySpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Arrays;
 
+import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
 import javax.crypto.EncryptedPrivateKeyInfo;
+import javax.crypto.IllegalBlockSizeException;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.PBEParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
+
+import afirmado.exceptions.keymanagement.KeyDecryptionException;
+import afirmado.exceptions.keymanagement.KeyTypeMismatchException;
 
 public class PrivateKeyStorageService {
 
@@ -29,8 +35,7 @@ public class PrivateKeyStorageService {
 
     private static final SecureRandom RNG = new SecureRandom();
 
-    public static byte[] storeKey(PrivateKey privateKey, char[] password)
-            throws GeneralSecurityException {
+    public static byte[] storeKey(PrivateKey privateKey, char[] password) throws GeneralSecurityException {
         byte[] salt = new byte[SALT_LEN];
         byte[] iv = new byte[IV_LEN];
         RNG.nextBytes(salt);
@@ -55,8 +60,7 @@ public class PrivateKeyStorageService {
         }
     }
 
-    public static PrivateKey loadKey(byte[] blob, char[] password, String algo)
-            throws GeneralSecurityException {
+    public static PrivateKey loadKey(byte[] blob, char[] password, String algo) throws GeneralSecurityException {
         if (blob == null || blob.length == 0) {
             throw new IllegalArgumentException("Blob is empty.");
         }
@@ -73,15 +77,24 @@ public class PrivateKeyStorageService {
         try {
             pbeParams.init(epki.getAlgParameters().getEncoded());
         } catch (IOException e) {
-            throw new GeneralSecurityException("Invalid PBES2 parameters.", e);
+            throw new KeyDecryptionException();
         }
 
         PBEParameterSpec spec = pbeParams.getParameterSpec(PBEParameterSpec.class);
         byte[] iv = ((IvParameterSpec) spec.getParameterSpec()).getIV();
 
-        byte[] pkcs8 = aesCbc(Cipher.DECRYPT_MODE, password, spec.getSalt(), spec.getIterationCount(), iv, epki.getEncryptedData());
+        byte[] pkcs8;
+        try {
+            pkcs8 = aesCbc(Cipher.DECRYPT_MODE, password, spec.getSalt(),
+                        spec.getIterationCount(), iv, epki.getEncryptedData());
+        } catch (BadPaddingException | IllegalBlockSizeException e) {
+            throw new KeyDecryptionException();      // wrong password or corrupt data
+        }
+
         try {
             return KeyFactory.getInstance(algo).generatePrivate(new PKCS8EncodedKeySpec(pkcs8));
+        } catch (InvalidKeySpecException e) {
+            throw new KeyTypeMismatchException();    // wrong algo (or the rare garbage-after-wrong-password case)
         } finally {
             Arrays.fill(pkcs8, (byte) 0);
         }
