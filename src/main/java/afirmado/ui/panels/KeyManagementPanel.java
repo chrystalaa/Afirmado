@@ -1,21 +1,12 @@
 package afirmado.ui.panels;
 
 import afirmado.ui.UITheme;
-import afirmado.ui.components.keymanagement.KeyStoreScanner;
 import afirmado.ui.components.keymanagement.KeyTable;
 
 import java.awt.*;
 import java.awt.event.*;
-import java.io.IOException;
-import java.nio.file.Paths;
-import java.util.regex.Pattern;
 
 import javax.swing.*;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableColumnModel;
-import javax.swing.table.TableRowSorter;
 
 public class KeyManagementPanel extends JPanel {
 
