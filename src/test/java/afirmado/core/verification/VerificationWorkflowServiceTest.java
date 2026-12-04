@@ -71,6 +71,8 @@ public class VerificationWorkflowServiceTest {
             "Original document content"
                 .getBytes(StandardCharsets.UTF_8);
 
+    private static final PublicKeyStorageService pubStorage = new PublicKeyStorageService();
+
     @TempDir
     Path tempDirectory;
 
@@ -117,7 +119,7 @@ public class VerificationWorkflowServiceTest {
                 documentManagement,
                 verificationService,
                 (alias) ->
-                    PublicKeyStorageService.loadKey(
+                    pubStorage.loadKey(
                         Files.readAllBytes(
                             tempDirectory.resolve(alias + ".pub")
                         )
@@ -186,7 +188,7 @@ public class VerificationWorkflowServiceTest {
 
         try {
             // generate and store an actual key pair
-            KeyManagementService.createPersistentKey(
+            new KeyManagementService().createPersistentKey(
                     alias,
                     "TestPassword123".toCharArray(),
                     keyAlgorithm
@@ -194,7 +196,7 @@ public class VerificationWorkflowServiceTest {
 
             // retrieve the stored private key for signing
             PrivateKey privateKey =
-                    KeyManagementService.getPrivateKey(
+                    new KeyManagementService().getPrivateKey(
                             alias,
                             "TestPassword123".toCharArray(),
                             keyAlgorithm

@@ -17,7 +17,7 @@ public class KeyManagementService {
     private static final PrivateKeyStorageService privStorage = new PrivateKeyStorageService();
 
 
-    public static void createPersistentKey(String alias, char[] password, String algo) 
+    public void createPersistentKey(String alias, char[] password, String algo) 
         throws GeneralSecurityException, IOException {
 
         KeyPair pair = KeyPairFactory.generateKeyPair(algo);
@@ -47,18 +47,18 @@ public class KeyManagementService {
         }
     }
 
-    public static PublicKey getPublicKey(String alias, String algo) throws GeneralSecurityException, IOException {
+    public PublicKey getPublicKey(String alias, String algo) throws GeneralSecurityException, IOException {
         byte[] blob = getByAlias(alias, "public");
         return pubStorage.loadKey(blob);
         // Query key using alias
     }
 
-    public static PrivateKey getPrivateKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
+    public PrivateKey getPrivateKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
         byte[] blob = getByAlias(alias, "private");
         return privStorage.loadKey(blob, password, algo);
     }
 
-    private static byte[] getByAlias(String alias, String keyType) throws IOException{
+    private byte[] getByAlias(String alias, String keyType) throws IOException{
         String dir, ext;
         dir = keyType.equals("public") ? "public" : "private";
         ext = keyType.equals("public") ? ".pub" : ".key";

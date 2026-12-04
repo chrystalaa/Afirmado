@@ -24,6 +24,12 @@ public class KeyManagementServiceTest {
     private static final String RSA = "RSA";
     private static final String ECDSA = "EC";
 
+    private static final KeyManagementService keyMang = new KeyManagementService();
+    private static final PublicKeyStorageService pubStorage = new PublicKeyStorageService();
+    private static final PrivateKeyStorageService privStorage = new PrivateKeyStorageService();
+
+    
+
     // Preliminaries
     @BeforeEach
     void setUp(@TempDir Path tmp) {
@@ -48,8 +54,8 @@ public class KeyManagementServiceTest {
         g.initialize(new ECGenParameterSpec(EC_SPEC));
         PublicKey original = g.generateKeyPair().getPublic();
 
-        byte[] blob = PublicKeyStorageService.storeKey(original);
-        PublicKey loaded = PublicKeyStorageService.loadKey(blob);
+        byte[] blob = pubStorage.storeKey(original);
+        PublicKey loaded = pubStorage.loadKey(blob);
 
         assertArrayEquals(original.getEncoded(), loaded.getEncoded());
     }
@@ -60,8 +66,8 @@ public class KeyManagementServiceTest {
         g.initialize(RSA_BITS);
         PublicKey original = g.generateKeyPair().getPublic();
 
-        byte[] blob = PublicKeyStorageService.storeKey(original);
-        PublicKey loaded = PublicKeyStorageService.loadKey(blob);
+        byte[] blob = pubStorage.storeKey(original);
+        PublicKey loaded = pubStorage.loadKey(blob);
 
         assertArrayEquals(original.getEncoded(), loaded.getEncoded());
     }
@@ -72,8 +78,8 @@ public class KeyManagementServiceTest {
         g.initialize(RSA_BITS);
         PrivateKey original = g.generateKeyPair().getPrivate();
 
-        byte[] blob = PrivateKeyStorageService.storeKey(original, pw());
-        PrivateKey loaded = PrivateKeyStorageService.loadKey(blob, pw(), RSA);
+        byte[] blob = privStorage.storeKey(original, pw());
+        PrivateKey loaded = privStorage.loadKey(blob, pw(), RSA);
 
         assertArrayEquals(original.getEncoded(), loaded.getEncoded());
     }
@@ -87,8 +93,8 @@ public class KeyManagementServiceTest {
         g.initialize(RSA_BITS);
         PrivateKey original = g.generateKeyPair().getPrivate();
 
-        byte[] blob = PrivateKeyStorageService.storeKey(original, pw());
+        byte[] blob = privStorage.storeKey(original, pw());
 
-        assertThrows(javax.crypto.BadPaddingException.class, () -> PrivateKeyStorageService.loadKey(blob, wrongPass, RSA));
+        assertThrows(javax.crypto.BadPaddingException.class, () -> privStorage.loadKey(blob, wrongPass, RSA));
     }
 }
