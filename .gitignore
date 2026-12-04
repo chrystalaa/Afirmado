@@ -30,6 +30,7 @@ desktop.ini
 # ========================================
 /data/
 /logs/
+/src/main/java/afirmado/persistence/keystore/ 
 *.log
 *.db
 *.db-journal
