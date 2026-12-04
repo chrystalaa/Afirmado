@@ -21,6 +21,7 @@ import afirmado.persistence.repository.SqlDocumentRepository;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.NoSuchFileException;
 
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -48,6 +49,13 @@ import org.junit.jupiter.api.io.TempDir;
  * TC07 - Record successful verification activity.
  * TC08 - Record unsuccessful verification activity.
  * TC09 - Prevent duplicate verification activity records.
+ * TC10 - Automatically select the RSA signature strategy.
+ * TC11 - Verify a valid external document and signature.
+ * TC12 - Reject a modified external document.
+ * TC13 - Reject a nonexistent document file.
+ * TC14 - Reject a nonexistent signature file.
+ * TC15 - Reject a nonexistent key alias.
+ * TC16 - Reject an empty signature file.
  */
 public class VerificationWorkflowServiceTest {
 
@@ -366,5 +374,190 @@ public class VerificationWorkflowServiceTest {
         assertEquals(
                 2,
                 getVerificationActivities(stored.id()).size());
+    }
+
+    @Test // 10
+    void testAutomaticRSASelection() throws Exception {
+
+        // generate an RSA key pair
+        KeyPairGenerator generator =
+                KeyPairGenerator.getInstance("RSA");
+
+        generator.initialize(2048);
+
+        KeyPair rsaKeyPair = generator.generateKeyPair();
+
+        // generate an RSA digital signature
+        Signature signer =
+                Signature.getInstance("SHA256withRSA");
+
+        signer.initSign(rsaKeyPair.getPrivate());
+        signer.update(DOCUMENT);
+
+        byte[] rsaSignature = signer.sign();
+
+        // initialize a workflow using the RSA public key
+        VerificationWorkflowService rsaWorkflow =
+                new VerificationWorkflowService(
+                        documentManagement,
+                        new VerificationService(new EventPublisher()),
+                        alias -> rsaKeyPair.getPublic()
+                );
+
+        StoredDocument stored =
+                documentManagement.addDocument(
+                        DOCUMENT, rsaSignature);
+
+        VerificationReport report =
+                rsaWorkflow.verifyDocument(
+                        stored.id(),
+                        "rsa-test-key");
+
+        assertEquals(
+                VerificationResult.VALID,
+                report.getResult());
+
+        assertEquals(
+                "RSA",
+                report.getAlgorithm());
+    }
+
+    @Test // 11
+    void testVerifyValidExternalDocument() throws Exception {
+
+        // create temporary document and signature files
+        Path documentPath =
+                tempDirectory.resolve("original.txt");
+
+        Path signaturePath =
+                tempDirectory.resolve("original.txt.sig");
+
+        Files.write(documentPath, DOCUMENT);
+        Files.write(signaturePath, signature);
+
+        // verify using the key alias
+        VerificationReport report =
+                workflowService.verifyFile(
+                        documentPath,
+                        signaturePath,
+                        KEY_ALIAS);
+
+        assertEquals(
+                VerificationResult.VALID,
+                report.getResult());
+
+        assertEquals(
+                "ECDSA",
+                report.getAlgorithm());
+
+        assertEquals(
+                "original.txt",
+                report.getDocumentName());
+    }
+
+    @Test // 12
+    void testRejectModifiedExternalDocument() throws Exception {
+
+        Path documentPath =
+                tempDirectory.resolve("modified.txt");
+
+        Path signaturePath =
+                tempDirectory.resolve("original.txt.sig");
+
+        // write modified document content
+        Files.writeString(
+                documentPath,
+                "Modified document content");
+
+        // retain the original digital signature
+        Files.write(signaturePath, signature);
+
+        VerificationReport report =
+                workflowService.verifyFile(
+                        documentPath,
+                        signaturePath,
+                        KEY_ALIAS);
+
+        assertEquals(
+                VerificationResult.INVALID,
+                report.getResult());
+    }
+
+    @Test // 13
+    void testRejectNonexistentDocumentFile() throws Exception {
+
+        Path documentPath =
+                tempDirectory.resolve("missing.txt");
+
+        Path signaturePath =
+                tempDirectory.resolve("original.txt.sig");
+
+        Files.write(signaturePath, signature);
+
+        assertThrows(
+                NoSuchFileException.class,
+                () -> workflowService.verifyFile(
+                        documentPath,
+                        signaturePath,
+                        KEY_ALIAS)
+        );
+    }
+
+    @Test // 14
+    void testRejectNonexistentSignatureFile() throws Exception {
+
+        Path documentPath =
+                tempDirectory.resolve("original.txt");
+
+        Path signaturePath =
+                tempDirectory.resolve("missing.sig");
+
+        Files.write(documentPath, DOCUMENT);
+
+        assertThrows(
+                NoSuchFileException.class,
+                () -> workflowService.verifyFile(
+                        documentPath,
+                        signaturePath,
+                        KEY_ALIAS)
+        );
+    }
+
+    @Test // 15
+    void testRejectNonexistentKeyAlias() throws Exception {
+
+        StoredDocument stored =
+                documentManagement.addDocument(
+                        DOCUMENT, signature);
+
+        assertThrows(
+                NoSuchFileException.class,
+                () -> workflowService.verifyDocument(
+                        stored.id(),
+                        "nonexistent-key")
+        );
+    }
+
+    @Test // 16
+    void testRejectEmptySignatureFile() throws Exception {
+
+        Path documentPath =
+                tempDirectory.resolve("original.txt");
+
+        Path signaturePath =
+                tempDirectory.resolve("empty.sig");
+
+        Files.write(documentPath, DOCUMENT);
+
+        // create an empty digital signature file
+        Files.write(signaturePath, new byte[0]);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> workflowService.verifyFile(
+                        documentPath,
+                        signaturePath,
+                        KEY_ALIAS)
+        );
     }
 }
