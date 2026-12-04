@@ -199,7 +199,7 @@ public class VerificationWorkflowService {
             case "RSA" -> "RSA";
             case "EC" -> "ECDSA";
             default -> throw new VerificationException (
-                    "Unsupported key algorithm: " + publicKey.getAlgorithm());
+                    "Unsupported public key algorithm: " + publicKey.getAlgorithm());
         };
     }
 
