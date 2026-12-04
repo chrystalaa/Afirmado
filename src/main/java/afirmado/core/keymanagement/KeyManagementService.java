@@ -45,17 +45,17 @@ public class KeyManagementService {
     }
 
     public static PublicKey getPublicKey(String alias, String algo) throws GeneralSecurityException, IOException {
-        byte[] blob = queryFile(alias, "public");
+        byte[] blob = getByAlias(alias, "public");
         return PublicKeyStorageService.loadKey(blob, algo);
         // Query key using alias
     }
 
     public static PrivateKey getPrivateKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
-        byte[] blob = queryFile(alias, "private");
+        byte[] blob = getByAlias(alias, "private");
         return PrivateKeyStorageService.loadKey(blob, password, algo);
     }
 
-    private static byte[] queryFile(String alias, String keyType) throws IOException{
+    private static byte[] getByAlias(String alias, String keyType) throws IOException{
         String dir, ext;
         dir = keyType.equals("public") ? "public" : "private";
         ext = keyType.equals("public") ? ".pub" : ".key";
