@@ -258,7 +258,7 @@ public class SigningPanel extends JPanel {
 
         // footer & primary CTA button
         statusDot = new StatusDot(STATUS_READY);
-        statusLabel = new JLabel("Ready — Select a document, enter an alias, and provide a password.");
+        statusLabel = new JLabel("Ready Ã¢â‚¬â€ Select a document, enter an alias, and provide a password.");
         statusLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
         statusLabel.setForeground(UITheme.TEXT_SECONDARY);
 
@@ -405,7 +405,7 @@ public class SigningPanel extends JPanel {
         } else {
             // WORKFLOW 2: no existing key found -> reveal RSA/ECDSA cards, generate & sign
             aliasHasExistingKey = false;
-            aliasStatusBadge.setText("New alias — will generate key pair");
+            aliasStatusBadge.setText("New alias Ã¢â‚¬â€ will generate key pair");
             aliasStatusBadge.setForeground(AMBER_TEXT);
             passwordPromptLabel.setText("Create a password to encrypt " + safeAlias + ".key:");
             algorithmSectionPanel.setVisible(true);
@@ -478,7 +478,7 @@ public class SigningPanel extends JPanel {
                 : "";
 
             dropMetaLabel.setText(
-                formatFileSize(file.length()) + "  •  " + parentPath
+                formatFileSize(file.length()) + "  Ã¢â‚¬Â¢  " + parentPath
             );
 
             clearFileButton.setVisible(true);
@@ -551,7 +551,7 @@ public class SigningPanel extends JPanel {
     }
 
 
-    // Connected to sign button — executes either Existing Key Unlock or New Key Generation
+    // Connected to sign button Ã¢â‚¬â€ executes either Existing Key Unlock or New Key Generation
     private void handleSignDocument() {
 
         // 1. Validate document
@@ -706,51 +706,172 @@ public class SigningPanel extends JPanel {
 
     private boolean exportSignature(SigningResult result) {
 
-        JFileChooser fileChooser = new JFileChooser();
+        File initialDirectory = selectedFile.getParentFile();
 
-        // Suggest a filename based on the original document.
-        File defaultFile = new File(
-            selectedFile.getParentFile(),
-            selectedFile.getName() + ".sig"
+        if (initialDirectory == null) {
+            initialDirectory = new File(System.getProperty("user.home"));
+        }
+
+        final File[] selectedDirectory = {initialDirectory};
+        final File[] outputFile = {null};
+
+        java.awt.Window owner =
+            javax.swing.SwingUtilities.getWindowAncestor(this);
+
+        javax.swing.JDialog dialog = new javax.swing.JDialog(
+            owner,
+            "Export Digital Signature",
+            java.awt.Dialog.ModalityType.APPLICATION_MODAL
         );
 
-        fileChooser.setSelectedFile(defaultFile);
-        fileChooser.setDialogTitle("Export Digital Signature");
+        dialog.setDefaultCloseOperation(
+            javax.swing.JDialog.DISPOSE_ON_CLOSE
+        );
 
-        int choice = fileChooser.showSaveDialog(this);
+        javax.swing.JPanel content = new javax.swing.JPanel(
+            new java.awt.BorderLayout(10, 10)
+        );
 
-        // User cancelled the export.
-        if (choice != JFileChooser.APPROVE_OPTION) {
-            return false;
-        }
+        content.setBorder(
+            javax.swing.BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        );
 
-        File outputFile = fileChooser.getSelectedFile();
+        javax.swing.JPanel filenamePanel = new javax.swing.JPanel(
+            new java.awt.FlowLayout(java.awt.FlowLayout.LEFT)
+        );
 
-        // Enforce the .sig file extension.
-        if (!outputFile.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".sig")) {
-            outputFile = new File(
-                outputFile.getParentFile(),
-                outputFile.getName() + ".sig"
+        filenamePanel.add(new javax.swing.JLabel("File name:"));
+
+        javax.swing.JTextField filenameField =
+            new javax.swing.JTextField(selectedFile.getName(), 25);
+
+        filenamePanel.add(filenameField);
+
+        javax.swing.JLabel extensionLabel = new javax.swing.JLabel(".sig");
+        extensionLabel.setFont(
+            extensionLabel.getFont().deriveFont(java.awt.Font.BOLD)
+        );
+
+        filenamePanel.add(extensionLabel);
+
+        javax.swing.JPanel folderPanel = new javax.swing.JPanel(
+            new java.awt.FlowLayout(java.awt.FlowLayout.LEFT)
+        );
+
+        javax.swing.JLabel folderLabel = new javax.swing.JLabel(
+            "Save location: " + selectedDirectory[0].getAbsolutePath()
+        );
+
+        javax.swing.JButton browseButton =
+            new javax.swing.JButton("Browse...");
+
+        browseButton.addActionListener(e -> {
+
+            javax.swing.JFileChooser folderChooser =
+                new javax.swing.JFileChooser(selectedDirectory[0]);
+
+            folderChooser.setDialogTitle("Choose Save Location");
+            folderChooser.setFileSelectionMode(
+                javax.swing.JFileChooser.DIRECTORIES_ONLY
             );
-        }
+            folderChooser.setAcceptAllFileFilterUsed(false);
 
-        // Ask before overwriting an existing file.
-        if (outputFile.exists()) {
-            int overwrite = JOptionPane.showConfirmDialog(
-                this,
-                "This file already exists. Do you want to replace it?",
-                "Confirm Overwrite",
-                JOptionPane.YES_NO_OPTION
-            );
+            int choice = folderChooser.showOpenDialog(dialog);
 
-            if (overwrite != JOptionPane.YES_OPTION) {
-                return false;
+            if (choice == javax.swing.JFileChooser.APPROVE_OPTION) {
+                selectedDirectory[0] = folderChooser.getSelectedFile();
+
+                folderLabel.setText(
+                    "Save location: "
+                        + selectedDirectory[0].getAbsolutePath()
+                );
             }
+        });
+
+        folderPanel.add(folderLabel);
+        folderPanel.add(browseButton);
+
+        javax.swing.JPanel centerPanel = new javax.swing.JPanel(
+            new java.awt.GridLayout(2, 1, 5, 5)
+        );
+
+        centerPanel.add(filenamePanel);
+        centerPanel.add(folderPanel);
+
+        content.add(centerPanel, java.awt.BorderLayout.CENTER);
+
+        javax.swing.JPanel buttonPanel = new javax.swing.JPanel(
+            new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT)
+        );
+
+        javax.swing.JButton saveButton = new javax.swing.JButton("Save");
+        javax.swing.JButton cancelButton = new javax.swing.JButton("Cancel");
+
+        saveButton.addActionListener(e -> {
+
+            String baseName = filenameField.getText().trim();
+
+            if (baseName.toLowerCase(java.util.Locale.ROOT).endsWith(".sig")) {
+                baseName = baseName.substring(0, baseName.length() - 4);
+            }
+
+            if (baseName.isBlank()
+                    || baseName.contains("/")
+                    || baseName.contains("\\")) {
+
+                javax.swing.JOptionPane.showMessageDialog(
+                    dialog,
+                    "Please enter a valid file name.",
+                    "Invalid File Name",
+                    javax.swing.JOptionPane.WARNING_MESSAGE
+                );
+
+                return;
+            }
+
+            File destination = new File(
+                selectedDirectory[0],
+                baseName + ".sig"
+            );
+
+            if (destination.exists()) {
+
+                int overwrite = javax.swing.JOptionPane.showConfirmDialog(
+                    dialog,
+                    "This file already exists. Do you want to replace it?",
+                    "Confirm Overwrite",
+                    javax.swing.JOptionPane.YES_NO_OPTION
+                );
+
+                if (overwrite != javax.swing.JOptionPane.YES_OPTION) {
+                    return;
+                }
+            }
+
+            outputFile[0] = destination;
+            dialog.dispose();
+        });
+
+        cancelButton.addActionListener(e -> dialog.dispose());
+
+        buttonPanel.add(cancelButton);
+        buttonPanel.add(saveButton);
+
+        content.add(buttonPanel, java.awt.BorderLayout.SOUTH);
+
+        dialog.setContentPane(content);
+        dialog.getRootPane().setDefaultButton(saveButton);
+        dialog.setSize(600, 190);
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+
+        if (outputFile[0] == null) {
+            return false;
         }
 
         try {
             Files.write(
-                outputFile.toPath(),
+                outputFile[0].toPath(),
                 result.signature(),
                 java.nio.file.StandardOpenOption.CREATE,
                 java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
@@ -768,7 +889,6 @@ public class SigningPanel extends JPanel {
             return false;
         }
     }
-
     private String detectKeyAlgorithm(String alias) throws GeneralSecurityException, IOException {
 
         // try loading the public key as RSA first
