@@ -1,4 +1,3 @@
-
 package afirmado.core.document;
 
 import afirmado.exceptions.document.EmptyDocumentException;
@@ -29,15 +28,11 @@ public class Document {
         }
 
         if (signature != null && signature.length == 0) {
-            throw new IllegalArgumentException(
-                "Signature cannot be empty"
-            );
+            throw new IllegalArgumentException("Signature cannot be empty");
         }
 
         this.content = content.clone();
-        this.signature = (signature == null)
-                ? null
-                : signature.clone();
+        this.signature = (signature == null) ? null : signature.clone();
 
         this.createdAt = Objects.requireNonNull(
             createdAt,
@@ -47,11 +42,8 @@ public class Document {
 
     // Returns a new document with the given signature.
     public Document withSignature(byte[] signature) {
-
         if (signature == null) {
-            throw new IllegalArgumentException(
-                "Signature is required"
-            );
+            throw new IllegalArgumentException("Signature is required");
         }
 
         return new Document(content, signature, createdAt);
@@ -59,7 +51,6 @@ public class Document {
 
     // Returns the document's current status.
     public DocumentStatus getStatus() {
-
         return isSigned()
                 ? DocumentStatus.READY_FOR_VERIFICATION
                 : DocumentStatus.READY_FOR_SIGNING;
@@ -72,8 +63,7 @@ public class Document {
 
     // Returns an optional copy of the signature.
     public Optional<byte[]> getSignature() {
-        return Optional.ofNullable(signature)
-                .map(byte[]::clone);
+        return Optional.ofNullable(signature).map(byte[]::clone);
     }
 
     // Returns the document creation date and time.

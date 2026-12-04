@@ -596,7 +596,7 @@ public class SigningPanel extends JPanel {
                 );
 
                 SigningResult result = signingWorkflow.signDocument(
-                    selectedDocumentId, detectedAlgorithm, privateKey
+                    selectedDocumentId, safeAlias, detectedAlgorithm, privateKey
                 );
 
                 boolean exported = exportSignature(result);
@@ -641,8 +641,10 @@ public class SigningPanel extends JPanel {
                 char[] passwordForGeneration = password.clone();
 
                 KeyManagementService.createPersistentKey(
-                    safeAlias, passwordForGeneration, keyAlgorithm
-                );
+    safeAlias,
+    passwordForGeneration,
+    keyAlgorithm
+);
 
                 System.out.println("STEP 1 SUCCESS");
 
@@ -657,7 +659,7 @@ public class SigningPanel extends JPanel {
                 System.out.println("STEP 3: Signing document...");
 
                 SigningResult result = signingWorkflow.signDocument(
-                    selectedDocumentId, chosenAlgo, privateKey
+                    selectedDocumentId, safeAlias, chosenAlgo, privateKey
                 );
 
                 System.out.println("STEP 3 SUCCESS");

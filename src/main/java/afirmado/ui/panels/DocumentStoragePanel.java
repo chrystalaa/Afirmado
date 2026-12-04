@@ -35,11 +35,9 @@ public class DocumentStoragePanel extends JPanel {
 
     private final DocumentManagement documents;
 
-    private final DocumentTableModel tableModel =
-        new DocumentTableModel();
+    private final DocumentTableModel tableModel;
 
-    private final DocumentTable table =
-        new DocumentTable(tableModel);
+    private final DocumentTable table;
 
     private final DocumentToolbar toolbar;
 
@@ -49,6 +47,8 @@ public class DocumentStoragePanel extends JPanel {
     public DocumentStoragePanel(DocumentManagement documents) {
 
         this.documents = documents;
+        this.tableModel = new DocumentTableModel(documents);
+        this.table = new DocumentTable(tableModel);
 
         setLayout(new BorderLayout(
             UITheme.SPACING_MEDIUM,
@@ -385,3 +385,7 @@ public class DocumentStoragePanel extends JPanel {
         );
     }
 }
+
+
+
+
