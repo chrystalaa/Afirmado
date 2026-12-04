@@ -12,6 +12,7 @@ import afirmado.audit.AuditLogger;
 import afirmado.core.document.DocumentManagement;
 import afirmado.core.document.StoredDocument;
 import afirmado.core.keymanagement.PublicKeyStorageService;
+import afirmado.core.keymanagement.KeyManagementService;
 
 import afirmado.events.EventPublisher;
 
@@ -27,7 +28,9 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.Signature;
 import java.security.spec.ECGenParameterSpec;
+import java.security.PrivateKey;
 
+import java.util.UUID;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -58,6 +61,9 @@ import org.junit.jupiter.api.io.TempDir;
  * TC16 - Reject an empty signature file.
  */
 public class VerificationWorkflowServiceTest {
+
+    private static final Path KEYSTORE_DIRECTORY =
+        Path.of("src/main/java/afirmado/persistence/keystore");
 
     private static final String KEY_ALIAS = "test-key";
 
@@ -157,6 +163,97 @@ public class VerificationWorkflowServiceTest {
                 .filter(record ->
                     record.activity() == ActivityType.VERIFICATION)
                 .toList();
+    }
+
+    /**
+     * Tests verification using actual internally stored keys
+     * and the default public key retrieval mechanism.
+     */
+    private void testActualKeystoreIntegration(
+            String keyAlgorithm,
+            String signatureAlgorithm,
+            String expectedAlgorithm) throws Exception {
+
+        // generate a unique alias to avoid existing key conflicts
+        String alias = "integration-test-" + UUID.randomUUID();
+
+        Path publicKeyPath = KEYSTORE_DIRECTORY
+                .resolve("public")
+                .resolve(alias + ".pub");
+
+        Path privateKeyPath = KEYSTORE_DIRECTORY
+                .resolve("private")
+                .resolve(alias + ".key");
+
+        try {
+            // generate and store an actual key pair
+            KeyManagementService.createPersistentKey(
+                    alias,
+                    "TestPassword123".toCharArray(),
+                    keyAlgorithm
+            );
+
+            // retrieve the stored private key for signing
+            PrivateKey privateKey =
+                    KeyManagementService.getPrivateKey(
+                            alias,
+                            "TestPassword123".toCharArray(),
+                            keyAlgorithm
+                    );
+
+            // generate the digital signature
+            Signature signer =
+                    Signature.getInstance(signatureAlgorithm);
+
+            signer.initSign(privateKey);
+            signer.update(DOCUMENT);
+
+            byte[] generatedSignature = signer.sign();
+
+            // create temporary document and signature files
+            Path documentPath =
+                    tempDirectory.resolve("integration.txt");
+
+            Path signaturePath =
+                    tempDirectory.resolve("integration.txt.sig");
+
+            Files.write(documentPath, DOCUMENT);
+            Files.write(signaturePath, generatedSignature);
+
+            // use the actual default public key loader
+            VerificationWorkflowService actualWorkflow =
+                    new VerificationWorkflowService(
+                            documentManagement,
+                            new VerificationService(
+                                    new EventPublisher())
+                    );
+
+            // verify using only the document, signature, and alias
+            VerificationReport report =
+                    actualWorkflow.verifyFile(
+                            documentPath,
+                            signaturePath,
+                            alias
+                    );
+
+            assertEquals(
+                    VerificationResult.VALID,
+                    report.getResult());
+
+            assertEquals(
+                    expectedAlgorithm,
+                    report.getAlgorithm());
+
+            assertEquals(
+                    alias,
+                    report.getKeyId());
+
+        } finally {
+
+            // remove only the generated integration test keys
+            Files.deleteIfExists(privateKeyPath);
+            Files.deleteIfExists(publicKeyPath);
+        }
     }
 
     @Test // 01
@@ -558,6 +655,16 @@ public class VerificationWorkflowServiceTest {
                         documentPath,
                         signaturePath,
                         KEY_ALIAS)
+        );
+    }
+
+    @Test // 17
+    void testActualRSAKeystoreIntegration() throws Exception {
+
+        testActualKeystoreIntegration(
+                "RSA",
+                "SHA256withRSA",
+                "RSA"
         );
     }
 }
