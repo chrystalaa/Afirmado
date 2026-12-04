@@ -143,13 +143,28 @@ public class DocumentManagement {
             );
         }
 
-        if (repository.findById(record.documentId()).isEmpty()) {
+        Optional<StoredDocument> target =
+            repository.findById(record.documentId());
+
+        if (target.isEmpty()) {
             throw new IllegalArgumentException("Document does not exist");
         }
 
-        if (signatureRepository.existsByDocumentIdAndAlias(
-                record.documentId(), record.keyAlias())) {
+        byte[] targetContent = target.get().document().getContent();
 
+        boolean alreadySigned = repository.findAll().stream()
+            .filter(doc -> Arrays.equals(
+                doc.document().getContent(), targetContent
+            ))
+            .anyMatch(doc -> signatureRepository
+                .findByDocumentId(doc.id())
+                .stream()
+                .anyMatch(signature ->
+                    signature.keyAlias().equals(record.keyAlias())
+                )
+            );
+
+        if (alreadySigned) {
             throw new IllegalArgumentException(
                 "This key alias has already signed this document"
             );
@@ -157,7 +172,6 @@ public class DocumentManagement {
 
         signatureRepository.save(record);
     }
-
     public List<SignatureRecord> getSignatures(long documentId) {
 
         if (signatureRepository == null) {
