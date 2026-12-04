@@ -726,6 +726,14 @@ public class SigningPanel extends JPanel {
 
         File outputFile = fileChooser.getSelectedFile();
 
+        // Enforce the .sig file extension.
+        if (!outputFile.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".sig")) {
+            outputFile = new File(
+                outputFile.getParentFile(),
+                outputFile.getName() + ".sig"
+            );
+        }
+
         // Ask before overwriting an existing file.
         if (outputFile.exists()) {
             int overwrite = JOptionPane.showConfirmDialog(
