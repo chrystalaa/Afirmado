@@ -1,6 +1,7 @@
 package afirmado.core.keymanagement;
 
-import java.nio.ByteBuffer;
+import java.io.IOException;
+import java.security.AlgorithmParameters;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
@@ -9,66 +10,65 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Arrays;
 
 import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.EncryptedPrivateKeyInfo;
+import javax.crypto.spec.IvParameterSpec;
+import javax.crypto.spec.PBEParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 public class PrivateKeyStorageService {
 
-    // Constants for salting and encryption
-    private static final int SALT_LEN = 16; // bytes 
-    private static final int IV_LEN = 12; // bytes (96-bit)
-    private static final int ITERATION_COUNT = 600000; // hash n times, std for PBKDF2-HMAC-SHA256
-    private static final int TAG_BITS = 128; // GCM tag length
-    private static final int HEADER_LEN = 4 + SALT_LEN;
+    // PBES2: PBKDF2-HMAC-SHA256 + AES-256-CBC
+    private static final String PBES2_ALGO = "PBEWithHmacSHA256AndAES_256";
+    private static final String TRANSFORMATION = "AES/CBC/PKCS5Padding";
+    private static final int SALT_LEN = 16;               // bytes
+    private static final int IV_LEN = 16;                 // AES block size
+    private static final int ITERATION_COUNT = 600_000;   // PBKDF2-HMAC-SHA256
 
     private static final SecureRandom RNG = new SecureRandom();
 
-    public static byte[] storeKey(String alias, PrivateKey privateKey, char[] password)
+    /** Returns DER-encoded EncryptedPrivateKeyInfo ("ENCRYPTED PRIVATE KEY" when PEM-wrapped). */
+    public static byte[] storeKey(PrivateKey privateKey, char[] password)
             throws GeneralSecurityException {
         byte[] salt = randomBytes(SALT_LEN);
         byte[] iv = randomBytes(IV_LEN);
-
-        // Create header for PKCS-8 file
-        byte[] header = ByteBuffer.allocate(HEADER_LEN)
-                                  .putInt(ITERATION_COUNT)
-                                  .put(salt)
-                                  .array();
-
-        // byte-equiv of priv key
-        byte[] priv = privateKey.getEncoded();
+        byte[] pkcs8 = privateKey.getEncoded();
 
         try {
-            byte[] cipherText = crypt(Cipher.ENCRYPT_MODE, password, salt, ITERATION_COUNT, iv, header, priv);
-            return ByteBuffer.allocate(HEADER_LEN + IV_LEN + cipherText.length)
-                             .put(header).put(iv).put(cipherText)
-                             .array();
+            byte[] encrypted = crypt(Cipher.ENCRYPT_MODE, password, salt, ITERATION_COUNT, iv, pkcs8);
+
+            AlgorithmParameters params = AlgorithmParameters.getInstance(PBES2_ALGO);
+            params.init(new PBEParameterSpec(salt, ITERATION_COUNT, new IvParameterSpec(iv)));
+
+            return new EncryptedPrivateKeyInfo(params, encrypted).getEncoded();
+        } catch (IOException e) {
+            throw new GeneralSecurityException("Failed to encode EncryptedPrivateKeyInfo", e);
         } finally {
-            Arrays.fill(priv, (byte) 0);
+            Arrays.fill(pkcs8, (byte) 0);
         }
     }
 
     public static PrivateKey loadKey(byte[] blob, char[] password, String algo)
             throws GeneralSecurityException {
-
-        // Invalid blob check
-        if (blob == null || blob.length < HEADER_LEN + IV_LEN + TAG_BITS / 8) {
-            throw new IllegalArgumentException("Blob too short or empty.");
+        if (blob == null || blob.length == 0) {
+            throw new IllegalArgumentException("Blob is empty.");
         }
 
-        ByteBuffer buf = ByteBuffer.wrap(blob);
+        EncryptedPrivateKeyInfo epki;
+        try {
+            epki = new EncryptedPrivateKeyInfo(blob);
+        } catch (IOException e) {
+            throw new GeneralSecurityException("Malformed or tampered keyfile.", e);
+        }
 
-        // Parse header
-        int iterations = buf.getInt();
-        byte[] salt = new byte[SALT_LEN]; buf.get(salt);
+        if (!PBES2_ALGO.equalsIgnoreCase(epki.getAlgName())) {
+            throw new GeneralSecurityException("Unsupported encryption scheme: " + epki.getAlgName());
+        }
 
-        // Copy header
-        byte[] header = Arrays.copyOfRange(blob, 0, HEADER_LEN);
+        PBEParameterSpec spec = epki.getAlgParameters().getParameterSpec(PBEParameterSpec.class);
+        byte[] iv = ((IvParameterSpec) spec.getParameterSpec()).getIV();
 
-        // Parse IV and encrypted
-        byte[] iv = new byte[IV_LEN]; buf.get(iv);
-        byte[] cipherText = new byte[buf.remaining()]; buf.get(cipherText);
-
-        byte[] pkcs8 = crypt(Cipher.DECRYPT_MODE, password, salt, iterations, iv, header, cipherText);
+        byte[] pkcs8 = crypt(Cipher.DECRYPT_MODE, password, spec.getSalt(),
+                             spec.getIterationCount(), iv, epki.getEncryptedData());
         try {
             return KeyFactory.getInstance(algo)
                              .generatePrivate(new PKCS8EncodedKeySpec(pkcs8));
@@ -77,16 +77,14 @@ public class PrivateKeyStorageService {
         }
     }
 
-    // Orchestrator for load and store: derives AES key, run GCM with header as AAD, wipe key
+    // Derives the AES key via SecretKeyService, runs AES-CBC, wipes the key
     private static byte[] crypt(int mode, char[] password, byte[] salt, int iterations,
-                                byte[] iv, byte[] header, byte[] input)
+                                byte[] iv, byte[] input)
             throws GeneralSecurityException {
-        // Generate AES key
         byte[] aesKey = SecretKeyService.derivePasswordAES(password, salt, iterations);
         try {
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(mode, new SecretKeySpec(aesKey, "AES"), new GCMParameterSpec(TAG_BITS, iv));
-            cipher.updateAAD(header);
+            Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+            cipher.init(mode, new SecretKeySpec(aesKey, "AES"), new IvParameterSpec(iv));
             return cipher.doFinal(input);
         } finally {
             Arrays.fill(aesKey, (byte) 0);
@@ -94,10 +92,7 @@ public class PrivateKeyStorageService {
     }
 
     private static byte[] randomBytes(int n) {
-        // Allocate space
         byte[] b = new byte[n];
-
-        // Create random bytes fit for space
         RNG.nextBytes(b);
         return b;
     }
