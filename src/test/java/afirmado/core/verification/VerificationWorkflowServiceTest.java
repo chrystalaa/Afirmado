@@ -107,8 +107,7 @@ public class VerificationWorkflowServiceTest {
                     PublicKeyStorageService.loadKey(
                         Files.readAllBytes(
                             tempDirectory.resolve(alias + ".pub")
-                        ),
-                        algorithm
+                        )
                     )
         );
 

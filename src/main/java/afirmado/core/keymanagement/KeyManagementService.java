@@ -46,7 +46,7 @@ public class KeyManagementService {
 
     public static PublicKey getPublicKey(String alias, String algo) throws GeneralSecurityException, IOException {
         byte[] blob = getByAlias(alias, "public");
-        return PublicKeyStorageService.loadKey(blob, algo);
+        return PublicKeyStorageService.loadKey(blob);
         // Query key using alias
     }
 

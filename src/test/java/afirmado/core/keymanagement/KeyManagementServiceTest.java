@@ -49,7 +49,7 @@ public class KeyManagementServiceTest {
         PublicKey original = g.generateKeyPair().getPublic();
 
         byte[] blob = PublicKeyStorageService.storeKey(original);
-        PublicKey loaded = PublicKeyStorageService.loadKey(blob, ECDSA);
+        PublicKey loaded = PublicKeyStorageService.loadKey(blob);
 
         assertArrayEquals(original.getEncoded(), loaded.getEncoded());
     }
@@ -61,7 +61,7 @@ public class KeyManagementServiceTest {
         PublicKey original = g.generateKeyPair().getPublic();
 
         byte[] blob = PublicKeyStorageService.storeKey(original);
-        PublicKey loaded = PublicKeyStorageService.loadKey(blob, RSA);
+        PublicKey loaded = PublicKeyStorageService.loadKey(blob);
 
         assertArrayEquals(original.getEncoded(), loaded.getEncoded());
     }
