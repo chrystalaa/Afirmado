@@ -1,104 +1,109 @@
 package afirmado.core.keymanagement;
 
-import java.nio.ByteBuffer;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.SecureRandom;
+import java.security.spec.InvalidKeySpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Arrays;
 
-import javax.crypto.Cipher;
-import javax.crypto.spec.GCMParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
+import afirmado.exceptions.keymanagement.KeyTypeMismatchException;
 
+/** Orchestrates password-based protection of private keys. Knows only the interfaces it is given. */
 public class PrivateKeyStorageService {
 
-    // Constants for salting and encryption
-    private static final int SALT_LEN = 16; // bytes 
-    private static final int IV_LEN = 12; // bytes (96-bit)
-    private static final int ITERATION_COUNT = 600000; // hash n times, std for PBKDF2-HMAC-SHA256
-    private static final int TAG_BITS = 128; // GCM tag length
-    private static final int HEADER_LEN = 4 + SALT_LEN;
+    private static final int SALT_LEN = 16;
+    private static final int DEFAULT_ITERATION_COUNT = 600_000;
 
-    private static final SecureRandom RNG = new SecureRandom();
+    private final PBKDF2KeyDeriver keyDeriver;
+    private final AESCBCCipher cipher;
+    private final PBES2KeyCodec codec;
+    private final SecureRandom rng;
+    private final int iterations;
 
-    public static byte[] storeKey(String alias, PrivateKey privateKey, char[] password)
-            throws GeneralSecurityException {
-        byte[] salt = randomBytes(SALT_LEN);
-        byte[] iv = randomBytes(IV_LEN);
-
-        // Create header for PKCS-8 file
-        byte[] header = ByteBuffer.allocate(HEADER_LEN)
-                                  .putInt(ITERATION_COUNT)
-                                  .put(salt)
-                                  .array();
-
-        // byte-equiv of priv key
-        byte[] priv = privateKey.getEncoded();
-
-        try {
-            byte[] cipherText = crypt(Cipher.ENCRYPT_MODE, password, salt, ITERATION_COUNT, iv, header, priv);
-            return ByteBuffer.allocate(HEADER_LEN + IV_LEN + cipherText.length)
-                             .put(header).put(iv).put(cipherText)
-                             .array();
-        } finally {
-            Arrays.fill(priv, (byte) 0);
-        }
+    public PrivateKeyStorageService() {
+        this(new PBKDF2KeyDeriver(), new AESCBCCipher(), new PBES2KeyCodec(),
+             new SecureRandom(), DEFAULT_ITERATION_COUNT);
     }
 
-    public static PrivateKey loadKey(byte[] blob, char[] password, String algo)
-            throws GeneralSecurityException {
+    public PrivateKeyStorageService(PBKDF2KeyDeriver keyDeriver, AESCBCCipher cipher, PBES2KeyCodec codec,
+                                    SecureRandom rng, int iterations) {
+        this.keyDeriver = keyDeriver;
+        this.cipher = cipher;
+        this.codec = codec;
+        this.rng = rng;
+        this.iterations = iterations;
+    }
 
-        // Invalid blob check
-        if (blob == null || blob.length < HEADER_LEN + IV_LEN + TAG_BITS / 8) {
-            throw new IllegalArgumentException("Blob too short or empty.");
-        }
-
-        ByteBuffer buf = ByteBuffer.wrap(blob);
-
-        // Parse header
-        int iterations = buf.getInt();
-        byte[] salt = new byte[SALT_LEN]; buf.get(salt);
-
-        // Copy header
-        byte[] header = Arrays.copyOfRange(blob, 0, HEADER_LEN);
-
-        // Parse IV and encrypted
-        byte[] iv = new byte[IV_LEN]; buf.get(iv);
-        byte[] cipherText = new byte[buf.remaining()]; buf.get(cipherText);
-
-        byte[] pkcs8 = crypt(Cipher.DECRYPT_MODE, password, salt, iterations, iv, header, cipherText);
+    // Encrypts the key under the password. Returns the encoded blob.
+    public byte[] storeKey(PrivateKey privateKey, char[] password) throws GeneralSecurityException {
+        byte[] pkcs8 = privateKey.getEncoded();
         try {
-            return KeyFactory.getInstance(algo)
-                             .generatePrivate(new PKCS8EncodedKeySpec(pkcs8));
+            return encryptPkcs8(pkcs8, password);
         } finally {
             Arrays.fill(pkcs8, (byte) 0);
         }
     }
 
-    // Orchestrator for load and store: derives AES key, run GCM with header as AAD, wipe key
-    private static byte[] crypt(int mode, char[] password, byte[] salt, int iterations,
-                                byte[] iv, byte[] header, byte[] input)
-            throws GeneralSecurityException {
-        // Generate AES key
-        byte[] aesKey = SecretKeyService.derivePasswordAES(password, salt, iterations);
+    // Decrypts the blob and rebuilds the key using the given KeyFactory algorithm (e.g. "RSA", "EC"). 
+    public PrivateKey loadKey(byte[] blob, char[] password, String algo) throws GeneralSecurityException {
+        byte[] pkcs8 = decryptPkcs8(blob, password);
         try {
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(mode, new SecretKeySpec(aesKey, "AES"), new GCMParameterSpec(TAG_BITS, iv));
-            cipher.updateAAD(header);
-            return cipher.doFinal(input);
+            return KeyFactory.getInstance(algo).generatePrivate(new PKCS8EncodedKeySpec(pkcs8));
+        } catch (InvalidKeySpecException e) {
+            throw new KeyTypeMismatchException();    // wrong algo (or the rare garbage-after-wrong-password case)
+        } finally {
+            Arrays.fill(pkcs8, (byte) 0);
+        }
+    }
+
+    /** Re-encrypts the stored key under a new password (fresh salt and IV). Returns the new blob. */
+    public byte[] changePassword(byte[] blob, char[] oldPassword, char[] newPassword)
+            throws GeneralSecurityException {
+        if (newPassword == null || newPassword.length == 0) {
+            throw new IllegalArgumentException("New password is empty.");
+        }
+        byte[] pkcs8 = decryptPkcs8(blob, oldPassword);
+        try {
+            return encryptPkcs8(pkcs8, newPassword);
+        } finally {
+            Arrays.fill(pkcs8, (byte) 0);
+        }
+    }
+
+
+    private byte[] encryptPkcs8(byte[] pkcs8, char[] password) throws GeneralSecurityException {
+        byte[] salt = randomBytes(SALT_LEN);
+        byte[] iv = randomBytes(cipher.ivLength());
+
+        byte[] aesKey = keyDeriver.derive(password, salt, iterations);
+        try {
+            byte[] encrypted = cipher.encrypt(aesKey, iv, pkcs8);
+            return codec.encode(new EncryptedKeyData(salt, iterations, iv, encrypted));
         } finally {
             Arrays.fill(aesKey, (byte) 0);
         }
     }
 
-    private static byte[] randomBytes(int n) {
-        // Allocate space
-        byte[] b = new byte[n];
+    private byte[] decryptPkcs8(byte[] blob, char[] password) throws GeneralSecurityException {
+        if (blob == null || blob.length == 0) {
+            throw new IllegalArgumentException("Blob is empty.");
+        }
 
-        // Create random bytes fit for space
-        RNG.nextBytes(b);
-        return b;
+        EncryptedKeyData data = codec.decode(blob);
+
+        byte[] aesKey = keyDeriver.derive(password, data.salt(), data.iterations());
+        try {
+            return cipher.decrypt(aesKey, data.iv(), data.encrypted());
+        } finally {
+            Arrays.fill(aesKey, (byte) 0);
+        }
+    }
+
+    private byte[] randomBytes(int length) {
+        byte[] bytes = new byte[length];
+        rng.nextBytes(bytes);
+        return bytes;
     }
 }

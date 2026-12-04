@@ -4,6 +4,7 @@ import afirmado.ui.MainFrame;
 import afirmado.ui.UITheme;
 
 import afirmado.core.document.DocumentManagement;
+import afirmado.core.keymanagement.KeyManagementService;
 import afirmado.core.verification.VerificationService;
 import afirmado.core.verification.VerificationWorkflowService;
 
@@ -65,11 +66,14 @@ public class Main {
                             verificationService
                     );
 
+            KeyManagementService keyMang = new KeyManagementService();
+
             MainFrame mainFrame = new MainFrame(
                     documentManagement,
                     signatureRepository,
                     activityManagement,
-                    verificationWorkflowService
+                    verificationWorkflowService,
+                    keyMang
             );
 
             mainFrame.setVisible(true);

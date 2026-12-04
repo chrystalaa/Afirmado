@@ -1,13 +1,9 @@
 package afirmado.exceptions.keymanagement;
 
-import java.security.GeneralSecurityException;
+import java.security.spec.InvalidKeySpecException;
 
-public class KeyTypeMismatchException extends GeneralSecurityException {
+public class KeyTypeMismatchException extends InvalidKeySpecException {
     public KeyTypeMismatchException() {
         super("Operation uses a different provider from the key.");
-    }
-
-    public KeyTypeMismatchException(String expected, String actual) {
-        super("Expected a " + expected + " key but got " + actual);
     }
 }

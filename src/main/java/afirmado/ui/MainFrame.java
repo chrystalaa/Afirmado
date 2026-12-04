@@ -2,6 +2,7 @@
 package afirmado.ui;
 
 import afirmado.core.document.DocumentManagement;
+import afirmado.core.keymanagement.KeyManagementService;
 import afirmado.audit.ActivityManagement;
 import afirmado.persistence.repository.SignatureRepository;
 
@@ -44,6 +45,8 @@ public class MainFrame extends JFrame {
     // Shared signing workflow
     private final SigningWorkflowService signingWorkflow;
 
+    private final KeyManagementService keyMang;
+
     private static final String[] PAGES = {
         "Sign Document",
         "Verify Signature",
@@ -56,12 +59,15 @@ public class MainFrame extends JFrame {
             DocumentManagement documents,
             SignatureRepository signatures,
             ActivityManagement activities,
-            VerificationWorkflowService verificationWorkflow) {
+            VerificationWorkflowService verificationWorkflow,
+            KeyManagementService keyMang
+        ) {
 
         this.documents = documents;
         this.signatures = signatures;
         this.activities = activities;
         this.verificationWorkflow = verificationWorkflow;
+        this.keyMang = keyMang;
         this.reportPanel = new ReportPanel();
 
         // Create the signing workflow and its dependencies.
@@ -103,7 +109,7 @@ public class MainFrame extends JFrame {
             JPanel panel = switch (page) {
 
                 case "Sign Document" ->
-                    new SigningPanel(signingWorkflow, documents);
+                    new SigningPanel(signingWorkflow, documents, keyMang);
 
                 case "Verify Signature" ->
                     new VerificationPanel(
