@@ -87,7 +87,8 @@ public class PrivateKeyStorageService {
         }
     }
 
-    // Helper for deriving AES key
+    // AES CBC Encryption Helper
+
     private static byte[] aesCbc(int mode, char[] password, byte[] salt, int iterations, byte[] iv, byte[] input) throws GeneralSecurityException {
         PBEKeySpec keySpec = new PBEKeySpec(password, salt, iterations, KEY_LEN_BITS);
         byte[] aesKey = null;

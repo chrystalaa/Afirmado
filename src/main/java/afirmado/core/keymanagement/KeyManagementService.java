@@ -23,8 +23,8 @@ public class KeyManagementService {
         PrivateKey privateKey = pair.getPrivate();
         PublicKey publicKey = pair.getPublic();
 
-        byte[] privBlob = PrivateKeyStorageService.storeKey(alias, privateKey, password);
-        byte[] pubBlob  = PublicKeyStorageService.storeKey(alias, publicKey);
+        byte[] privBlob = PrivateKeyStorageService.storeKey(privateKey, password);
+        byte[] pubBlob  = PublicKeyStorageService.storeKey(publicKey);
 
         Path privTarget = Path.of(directory, "private", alias + ".key");
         Path pubTarget  = Path.of(directory, "public",  alias + ".pub");
