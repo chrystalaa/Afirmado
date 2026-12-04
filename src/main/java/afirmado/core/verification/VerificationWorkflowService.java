@@ -82,7 +82,7 @@ public class VerificationWorkflowService {
 
         for (String algorithm : SUPPORTED_KEY_ALGORITHMS) {
             try {
-                return KeyManagementService.getPublicKey(alias, algorithm);
+                return new KeyManagementService().getPublicKey(alias, algorithm);
 
             } catch (InvalidKeySpecException e) {
                 // Attempt the next supported key algorithm.

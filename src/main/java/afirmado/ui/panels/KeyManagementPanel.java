@@ -61,20 +61,23 @@ public class KeyManagementPanel extends JPanel {
         return titlePanel;
     }
 
+    private JButton createButton(String text, ActionListener action) {
+        JButton button = new JButton(text);
+        UITheme.stylePrimaryButton(button);
+        if (action != null) {
+            button.addActionListener(action);
+        }
+        return button;
+    }
     // Major action buttons
     private JPanel buildButtonPanel() {
         
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         buttonPanel.setOpaque(false);
 
-        JButton passBtn = new JButton("Change Key Password");
-        UITheme.stylePrimaryButton(passBtn);
-
-        JButton deleteBtn = new JButton("Delete Key");
-        UITheme.stylePrimaryButton(deleteBtn);
-
-        JButton refreshBtn = new JButton("Refresh List");
-        UITheme.stylePrimaryButton(refreshBtn);
+        JButton passBtn = createButton("Change Key Password", e -> keyTable.refresh());
+        JButton deleteBtn = createButton("Delete Key", e -> keyTable.refresh());
+        JButton refreshBtn = createButton("Refresh Table", e -> keyTable.refresh());
 
         buttonPanel.add(passBtn).setEnabled(false);
         buttonPanel.add(deleteBtn).setEnabled(false);
@@ -83,6 +86,7 @@ public class KeyManagementPanel extends JPanel {
 
         return buttonPanel;
     }
+
 
     private JPanel buildSearchBar() {
         JPanel bar = new JPanel(new BorderLayout(8, 0));

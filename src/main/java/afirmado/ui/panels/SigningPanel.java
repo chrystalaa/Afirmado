@@ -61,6 +61,8 @@ public class SigningPanel extends JPanel {
 
     private final SigningWorkflowService signingWorkflow;
     private final DocumentManagement documentManagement;
+    private final KeyManagementService keyMang;
+
     private long selectedDocumentId = -1;
     // directory where <alias>.key and <alias>.pub files are stored
     private static final String KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/private";
@@ -105,10 +107,14 @@ public class SigningPanel extends JPanel {
 
     public SigningPanel(
             SigningWorkflowService signingWorkflow,
-            DocumentManagement documentManagement) {
+            DocumentManagement documentManagement,
+            KeyManagementService keyMang
+        ) {
 
         this.signingWorkflow = signingWorkflow;
         this.documentManagement = documentManagement;
+        this.keyMang = keyMang;
+
 
         initializeComponents();
         attachEventListeners();
@@ -556,7 +562,7 @@ public class SigningPanel extends JPanel {
                     ? "EC"
                     : "RSA";
 
-                PrivateKey privateKey = KeyManagementService.getPrivateKey(
+                PrivateKey privateKey = keyMang.getPrivateKey(
                     safeAlias, password, keyAlgorithm
                 );
 
@@ -605,17 +611,17 @@ public class SigningPanel extends JPanel {
                 // Pass a copy because key generation clears the supplied password.
                 char[] passwordForGeneration = password.clone();
 
-                KeyManagementService.createPersistentKey(
-    safeAlias,
-    passwordForGeneration,
-    keyAlgorithm
-);
+                keyMang.createPersistentKey(
+                    safeAlias,
+                    passwordForGeneration,
+                    keyAlgorithm
+                );
 
                 System.out.println("STEP 1 SUCCESS");
 
                 System.out.println("STEP 2: Retrieving private key...");
 
-                PrivateKey privateKey = KeyManagementService.getPrivateKey(
+                PrivateKey privateKey = keyMang.getPrivateKey(
                     safeAlias, password, keyAlgorithm
                 );
 
@@ -741,14 +747,14 @@ public class SigningPanel extends JPanel {
 
         // try loading the public key as RSA first
         try {
-            KeyManagementService.getPublicKey(alias, "RSA");
+            keyMang.getPublicKey(alias, "RSA");
             return "RSA";
 
         } catch (GeneralSecurityException rsaException) {
 
             // if RSA fails, try loading it as EC
             try {
-                KeyManagementService.getPublicKey(alias, "EC");
+                keyMang.getPublicKey(alias, "EC");
                 return "ECDSA";
 
             } catch (GeneralSecurityException ecException) {

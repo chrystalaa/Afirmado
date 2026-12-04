@@ -99,7 +99,7 @@ public class VerificationKeystoreIntegrationTest {
 
         try {
             // generate and store an actual key pair
-            KeyManagementService.createPersistentKey(
+            new KeyManagementService().createPersistentKey(
                     alias,
                     "TestPassword123".toCharArray(),
                     keyAlgorithm
@@ -107,7 +107,7 @@ public class VerificationKeystoreIntegrationTest {
 
             // retrieve the stored private key for signing
             PrivateKey privateKey =
-                    KeyManagementService.getPrivateKey(
+                    new KeyManagementService().getPrivateKey(
                             alias,
                             "TestPassword123".toCharArray(),
                             keyAlgorithm
