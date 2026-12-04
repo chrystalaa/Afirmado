@@ -7,12 +7,17 @@ import java.awt.*;
 import java.awt.event.*;
 
 import javax.swing.*;
+import javax.swing.border.Border;
 
 public class KeyManagementPanel extends JPanel {
 
     private final String keystoreDir = "src/main/java/afirmado/persistence/keystore/";
     private final KeyTable keyTable = new KeyTable(keystoreDir);
     private final JTextField searchField = new JTextField();
+    private final Border BORDER_ACCENT = BorderFactory.createCompoundBorder(
+                                         BorderFactory.createLineBorder(UITheme.PRIMARY, 1, true),
+                                         BorderFactory.createEmptyBorder(6,8,6,8)
+                                        );
 
     // Page constructor
     public KeyManagementPanel() {
@@ -97,10 +102,7 @@ public class KeyManagementPanel extends JPanel {
         searchField.setBackground(Color.WHITE);
         
         // Add a clean outline and internal padding (top, left, bottom, right)
-        searchField.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(UITheme.PRIMARY, 1, true),
-            BorderFactory.createEmptyBorder(6,8,6,8)
-        ));
+        searchField.setBorder(BORDER_ACCENT);
 
         JLabel searchLabel = new JLabel("Search Key ID:");
         searchLabel.setFont(UITheme.BODY_FONT.deriveFont(Font.BOLD, 16f));
