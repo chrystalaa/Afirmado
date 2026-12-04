@@ -118,7 +118,7 @@ public class MainFrame extends JFrame {
                     );
 
                 case "Reports" ->
-                    new ReportPanel();
+                    reportPanel;
 
                 case "Key Management" ->
                     new KeyManagementPanel();

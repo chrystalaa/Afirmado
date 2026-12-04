@@ -107,7 +107,7 @@ public class ReportPanel extends JPanel{
                 "Signature Algorithm", algorithmField));
 
         fields.add(createDetailRow(
-                "Public Key ID", keyIdField));
+                "Key Alias", keyIdField));
 
         fields.add(createDetailRow(
                 "Document Hash", documentHashField));
