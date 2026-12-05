@@ -1,5 +1,7 @@
 package afirmado.ui.panels;
 
+import afirmado.core.keymanagement.KeyManagementService;
+import afirmado.exceptions.keymanagement.LoginPopup;
 import afirmado.ui.UITheme;
 import afirmado.ui.components.keymanagement.KeyTable;
 
@@ -14,13 +16,23 @@ public class KeyManagementPanel extends JPanel {
     private final String keystoreDir = "src/main/java/afirmado/persistence/keystore/";
     private final KeyTable keyTable = new KeyTable(keystoreDir);
     private final JTextField searchField = new JTextField();
+    private final KeyManagementService keyMang;
+
+    // Buttons
+    private JButton editBtn;
+    private JButton refreshBtn;
+
     private final Border BORDER_ACCENT = BorderFactory.createCompoundBorder(
                                          BorderFactory.createLineBorder(UITheme.PRIMARY, 1, true),
                                          BorderFactory.createEmptyBorder(6,8,6,8)
                                         );
 
     // Page constructor
-    public KeyManagementPanel() {
+    public KeyManagementPanel(KeyManagementService keyMang) {
+
+        // Initialize shared instance of key management
+        this.keyMang = keyMang;
+
         setLayout(new BorderLayout(0, 20));
         setBackground(UITheme.BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
@@ -76,18 +88,29 @@ public class KeyManagementPanel extends JPanel {
     }
     // Major action buttons
     private JPanel buildButtonPanel() {
-        
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         buttonPanel.setOpaque(false);
 
-        JButton passBtn = createButton("Change Key Password", e -> keyTable.refresh());
-        JButton deleteBtn = createButton("Delete Key", e -> keyTable.refresh());
-        JButton refreshBtn = createButton("Refresh Table", e -> keyTable.refresh());
+        editBtn = createButton("Configure Key", e -> {
+            String[] key = keyTable.getSelectedKey();
+            if (key != null) {
+                System.out.println("editing " + key[0] + " (" + key[1] + ")");
+                new LoginPopup(this, key[0], key[1], keyMang).open();
+            }
+        });
 
-        buttonPanel.add(passBtn).setEnabled(false);
-        buttonPanel.add(deleteBtn).setEnabled(false);
+        refreshBtn = createButton("Refresh Table", e -> keyTable.refresh());
+
+        // Disabled until a row is selected
+        editBtn.setEnabled(false);
+
+        keyTable.setSelectionListener(key -> {
+            boolean selected = key != null;
+            editBtn.setEnabled(selected);
+        });
+
+        buttonPanel.add(editBtn);
         buttonPanel.add(refreshBtn);
-        
 
         return buttonPanel;
     }
