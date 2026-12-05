@@ -3,6 +3,8 @@ package afirmado.ui.components.keymanagement;
 import afirmado.ui.UITheme;
 
 import java.awt.BorderLayout;
+import java.awt.Font;
+
 import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.function.Consumer;
@@ -13,14 +15,18 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.RowFilter;
+import javax.swing.border.Border;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableRowSorter;
+
 
 public class KeyTable extends JPanel {
 
     private static final String[] COLUMNS = {"Key ID", "Algorithm", "Fingerprint", "Created", "Last Change"};
     private static final int[] COLUMN_WIDTHS = {140, 70, 360, 130, 150};
+
+    private final Border BORDER_ACCENT = BorderFactory.createLineBorder(UITheme.PRIMARY, 1, true);
 
     private final String keystoreDir;
     private final JTable table = new JTable();
@@ -32,7 +38,6 @@ public class KeyTable extends JPanel {
     };
     private final TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(model);
 
-    // Optional callback: receives {keyId, algorithm}, or null when nothing is selected
     private Consumer<String[]> selectionListener;
 
     public KeyTable(String keystoreDir) {
@@ -49,9 +54,9 @@ public class KeyTable extends JPanel {
             columnModel.getColumn(i).setPreferredWidth(COLUMN_WIDTHS[i]);
         }
         table.setFont(UITheme.BODY_FONT);
-        table.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
         table.getTableHeader().setReorderingAllowed(false);
         table.getTableHeader().setResizingAllowed(false);
+        table.getTableHeader().setFont(UITheme.BODY_FONT.deriveFont(Font.BOLD,16f));
         table.setFillsViewportHeight(true);
         table.setRowHeight(28);
 
@@ -62,7 +67,11 @@ public class KeyTable extends JPanel {
             }
         });
 
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        JScrollPane scrollableTable = new JScrollPane(table);
+        scrollableTable.setBorder(BORDER_ACCENT);
+        scrollableTable.setViewportBorder(null);
+        
+        add(scrollableTable, BorderLayout.CENTER);
 
         refresh();
     }

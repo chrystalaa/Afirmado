@@ -123,7 +123,7 @@ public class MainFrame extends JFrame {
                     reportPanel;
 
                 case "Key Management" ->
-                    new KeyManagementPanel();
+                    new KeyManagementPanel(keyMang);
 
                 case "Records Management" ->
                     new RecordsManagementPanel(

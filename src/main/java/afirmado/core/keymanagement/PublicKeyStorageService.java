@@ -6,6 +6,8 @@ import java.security.PublicKey;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.X509EncodedKeySpec;
 
+import afirmado.exceptions.keymanagement.KeyTypeMismatchException;
+
 public class PublicKeyStorageService {
     private static final String[] SUPPORTED_ALGORITHMS = {"RSA", "EC"};
 
@@ -22,6 +24,6 @@ public class PublicKeyStorageService {
                 // wrong key type, try the next one
             }
         }
-        throw new InvalidKeySpecException("Unsupported or malformed public key (expected RSA or EC).");
+        throw new KeyTypeMismatchException("Public key cannot be read by the supported algorithms.");
     }
 }
