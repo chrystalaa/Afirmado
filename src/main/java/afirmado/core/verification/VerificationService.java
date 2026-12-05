@@ -8,6 +8,7 @@ import java.util.Objects;
 import afirmado.core.signing.HashingService;
 import afirmado.core.signing.SignatureService;
 import afirmado.core.signing.SignatureServiceSelector;
+import afirmado.persistence.repository.ReportRepository;
 import afirmado.events.AppEvent;
 import afirmado.events.AppEventType;
 import afirmado.events.EventPublisher;
@@ -22,12 +23,16 @@ import afirmado.events.EventPublisher;
  * Uses the Builder pattern to construct verification reports
  * and the Observer pattern to notify registered listeners
  * of verification activities.
+ * 
+ * Supports optional persistent report storage through
+ * the ReportRepository interface.
  */
 public class VerificationService {
 
     private final EventPublisher eventPublisher;
     private final HashingService hashingService;
     private final SignatureServiceSelector signatureServiceSelector;
+    private final ReportRepository reportRepository;
 
     /**
      * Initializes the verification service with
@@ -36,16 +41,31 @@ public class VerificationService {
      * @param eventPublisher the application event publisher
      */
     public VerificationService(EventPublisher eventPublisher) {
-        this(
-            eventPublisher,
+        this(eventPublisher,
             new HashingService(),
             new SignatureServiceSelector()
         );
     }
 
     /**
+     * 
+     * 
+     * @param eventPublisher
+     * @param reportRepository
+     */
+    public VerificationService(
+            EventPublisher eventPublisher,
+            ReportRepository reportRepository) {
+
+        this(eventPublisher,
+            new HashingService(),
+            new SignatureServiceSelector(),
+            Objects.requireNonNull(reportRepository));
+    }
+
+    /**
      * Initializes the verification service using
-     * constructor dependency injection.
+     * constructor dependency injection without report persistence.
      *
      * @param eventPublisher the application event publisher
      * @param hashingService the shared hashing service
@@ -56,15 +76,33 @@ public class VerificationService {
             HashingService hashingService,
             SignatureServiceSelector signatureServiceSelector) {
 
-        this.eventPublisher = Objects.requireNonNull(
-                eventPublisher, "Event publisher is required.");
-
-        this.hashingService = Objects.requireNonNull(
-                hashingService, "Hashing service is required.");
-
-        this.signatureServiceSelector = Objects.requireNonNull(
+        this(
+                eventPublisher,
+                hashingService,
                 signatureServiceSelector,
-                "Signature service selector is required.");
+                null
+        );
+    }
+
+    /**
+     * Centralizes dependency initialization for all constructors
+     * to avoid duplicating initialization logic.
+     *
+     * @param eventPublisher the application event publisher
+     * @param hashingService the shared hashing service
+     * @param signatureServiceSelector the signature service selector
+     * @param reportRepository the optional report repository
+     */
+    private VerificationService(
+            EventPublisher eventPublisher,
+            HashingService hashingService,
+            SignatureServiceSelector signatureServiceSelector,
+            ReportRepository reportRepository) {
+
+        this.eventPublisher = Objects.requireNonNull(eventPublisher, "Event publisher is required.");
+        this.hashingService = Objects.requireNonNull(hashingService, "Hashing service is required.");
+        this.signatureServiceSelector = Objects.requireNonNull(signatureServiceSelector, "Signature service selector is required.");
+        this.reportRepository = reportRepository;
     }
 
     /**
@@ -79,6 +117,7 @@ public class VerificationService {
             PublicKey publicKey,
             String algorithm,
             String keyId) {
+                
 
         return verify(
                 null,
@@ -88,6 +127,7 @@ public class VerificationService {
                 publicKey,
                 algorithm,
                 keyId);
+        
     }
     
     /**
@@ -162,6 +202,11 @@ public class VerificationService {
                 .result(result)
                 .description(description)
                 .build();
+
+        // persist the generated report when storage is configured
+        if (reportRepository != null) {
+            reportRepository.save(report);
+        }
 
         // publish verification event using Observer design pattern
         publishVerificationEvent(documentId, report);
