@@ -13,13 +13,11 @@ import afirmado.events.EventPublisher;
 import afirmado.persistence.repository.SqlDocumentRepository;
 
 import javax.swing.*;
-import java.awt.*;
 import java.io.File;
 import java.lang.reflect.Field;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Locale;
-import java.util.concurrent.*;   // Callable, FutureTask, TimeUnit
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
 
 /** Tests the verification form through its action buttons and visible status. */
 class VerificationPanelTest {
@@ -70,7 +68,7 @@ class VerificationPanelTest {
      * empty file fields and no selected key alias.
      */
     @Test 
-    void testInitWithEmptyFieldsAndDefaultAlgorithm() throws Exception{
+    void testInitWithEmptyFieldsAndNoSelectedKey() throws Exception{
         onEdt(() -> {
             assertEquals("", field("documentField", JTextField.class).getText());
             assertEquals("", field("signatureField", JTextField.class).getText());
@@ -128,13 +126,6 @@ class VerificationPanelTest {
      */
     private JComboBox<?> keyAliasBox() throws Exception {
         return field("keyAliasBox", JComboBox.class);
-    }
-
-    /**
-     * Retrieves the current verification status message.
-     */
-    private String status() throws Exception {
-        return field("statusLabel", JLabel.class).getText();
     }
     
     /**
