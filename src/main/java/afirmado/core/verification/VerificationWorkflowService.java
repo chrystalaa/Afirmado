@@ -6,7 +6,9 @@ import afirmado.core.document.StoredDocument;
 
 import afirmado.core.keymanagement.KeyManagementService;
 
+import afirmado.exceptions.verification.VerificationException;
 import java.io.IOException;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -103,7 +105,7 @@ public class VerificationWorkflowService {
     public VerificationReport verifyDocument(
             long documentId,
             String keyAlias)
-            throws GeneralSecurityException, IOException {
+            throws VerificationException {
 
         // validate key information
         if (keyAlias == null || keyAlias.isBlank()) {
@@ -126,7 +128,7 @@ public class VerificationWorkflowService {
         byte[] documentData = document.getContent();
 
         // retrieve the corresponding public key
-        PublicKey publicKey = publicKeyLoader.load(keyAlias);
+        PublicKey publicKey = retrievePublicKey(keyAlias);
 
         // determine the signature algorithm from the public key
         String algorithm = resolveSignatureAlgorithm(publicKey);
@@ -157,22 +159,22 @@ public class VerificationWorkflowService {
             Path documentPath,
             Path signaturePath,
             String keyAlias)
-            throws GeneralSecurityException, IOException {
+            throws VerificationException {
 
         // validate required inputs
-        Objects.requireNonNull(documentPath, "Document is required.");
-        Objects.requireNonNull(signaturePath, "Signature is required.");
+        Objects.requireNonNull(documentPath);
+        Objects.requireNonNull(signaturePath);
 
         if (keyAlias == null || keyAlias.isBlank()) {
             throw new IllegalArgumentException("Key alias is required.");
         }
 
         // retrieve document content and digital signature
-        byte[] documentData = Files.readAllBytes(documentPath);
-        byte[] signature = Files.readAllBytes(signaturePath);
+        byte[] documentData = readFile(documentPath, "Document");
+        byte[] signature = readFile(signaturePath, "Signature");
 
         // retrieve the corresponding public key
-        PublicKey publicKey = publicKeyLoader.load(keyAlias);
+        PublicKey publicKey = retrievePublicKey(keyAlias);
 
         // determine the signature algorithm
         String algorithm = resolveSignatureAlgorithm(publicKey);
@@ -192,12 +194,57 @@ public class VerificationWorkflowService {
      * Determines the appropriate signature strategy
      * based on the retrieved public key's algorithm.
      */
-    private String resolveSignatureAlgorithm(PublicKey publicKey) {
+    private String resolveSignatureAlgorithm(PublicKey publicKey) throws VerificationException {
         return switch (publicKey.getAlgorithm().toUpperCase(Locale.ROOT)) {
             case "RSA" -> "RSA";
             case "EC" -> "ECDSA";
-            default -> throw new IllegalArgumentException(
-                    "Unsupported key algorithm: " + publicKey.getAlgorithm());
+            default -> throw new VerificationException (
+                    "Unsupported public key algorithm: " + publicKey.getAlgorithm());
         };
+    }
+
+    /**
+     * Reads a verification input file and provides
+     * a meaningful explanation if retrieval fails.
+     */
+    private byte[] readFile(Path path, String fileType)
+            throws VerificationException {
+
+        try {
+            return Files.readAllBytes(path);
+
+        } catch (NoSuchFileException e) {
+            throw new VerificationException(
+                    fileType + " file could not be found.", e);
+
+        } catch (IOException e) {
+            throw new VerificationException(
+                    fileType + " file could not be read.", e);
+        }
+    }
+
+    /**
+     * Retrieves the public key associated with the selected alias.
+     */
+    private PublicKey retrievePublicKey(String keyAlias)
+            throws VerificationException {
+
+        try {
+            return publicKeyLoader.load(keyAlias);
+
+        } catch (NoSuchFileException e) {
+            throw new VerificationException(
+                    "No public key found for alias: " + keyAlias, e);
+
+        } catch (GeneralSecurityException e) {
+            throw new VerificationException(
+                    "The public key for alias '" + keyAlias
+                    + "' is invalid or unsupported.", e);
+
+        } catch (IOException e) {
+            throw new VerificationException(
+                    "Unable to read the public key for alias: "
+                    + keyAlias, e);
+        }
     }
 }

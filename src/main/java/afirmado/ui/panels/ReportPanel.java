@@ -1,13 +1,21 @@
 package afirmado.ui.panels;
 
 import afirmado.ui.UITheme;
+
 import afirmado.core.verification.VerificationReport;
+import afirmado.core.verification.ReportExportService;
 
 import java.awt.*;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.io.File;
+import java.io.IOException;
+import java.util.Locale;
 import java.util.Objects;
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
+
+
 
 /**
  * ReportPanel: Displays information of a verification operation.
@@ -28,6 +36,10 @@ public class ReportPanel extends JPanel{
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss z")
                     .withZone(ZoneId.systemDefault());
+
+    private VerificationReport currentReport;
+
+    private final ReportExportService reportExportService = new ReportExportService();
 
     public ReportPanel() {
 
@@ -56,8 +68,8 @@ public class ReportPanel extends JPanel{
         exportButton = new JButton("Export Report");
         UITheme.stylePrimaryButton(exportButton);
 
-        // Export functionality is pending.
         exportButton.setEnabled(false);
+        exportButton.addActionListener(event -> exportReport());
 
         // Assemble the panel
         add(createHeader(), BorderLayout.NORTH);
@@ -107,7 +119,7 @@ public class ReportPanel extends JPanel{
                 "Signature Algorithm", algorithmField));
 
         fields.add(createDetailRow(
-                "Public Key ID", keyIdField));
+                "Key Alias", keyIdField));
 
         fields.add(createDetailRow(
                 "Document Hash", documentHashField));
@@ -194,6 +206,7 @@ public class ReportPanel extends JPanel{
     public void showReport(VerificationReport report) {
 
         Objects.requireNonNull(report, "Report is required.");
+        this.currentReport = report;
 
         documentNameField.setText(
                 displayValue(report.getDocumentName()));
@@ -232,13 +245,14 @@ public class ReportPanel extends JPanel{
                 break;
         }
 
-        // TODO: Enable export once exporting is implemented.
+        exportButton.setEnabled(true);
     }
 
     /**
      * Clears the currently displayed verification report.
      */
     public void clearReport() {
+        currentReport = null;
 
         resultLabel.setText("No verification report available");
         resultLabel.setForeground(UITheme.TEXT_SECONDARY);
@@ -255,10 +269,73 @@ public class ReportPanel extends JPanel{
     }
 
     /**
+     * Allows the user to export the currently displayed report.
+     */
+    private void exportReport() {
+
+        if (currentReport == null) { return; }
+
+        JFileChooser fileChooser = new JFileChooser();
+
+        fileChooser.setDialogTitle("Export Verification Report");
+        fileChooser.setSelectedFile(new File("verification-report.txt"));
+        fileChooser.setFileFilter(new FileNameExtensionFilter("Text Report (*.txt)", "txt"));
+        fileChooser.setAcceptAllFileFilterUsed(false);
+
+        // stop if the user cancels the export
+        if (fileChooser.showSaveDialog(this)
+                != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File outputFile = fileChooser.getSelectedFile();
+
+        // enforce the .txt file extension
+        if (!outputFile.getName()
+                .toLowerCase(Locale.ROOT).endsWith(".txt")) {
+
+            outputFile = new File(
+                    outputFile.getPath() + ".txt");
+        }
+
+        // confirm before overwriting an existing file
+        if (outputFile.exists()) {
+            int choice = JOptionPane.showConfirmDialog(
+                    this,
+                    "The file already exists. Overwrite it?",
+                    "Confirm Overwrite",
+                    JOptionPane.YES_NO_OPTION
+            );
+
+            if (choice != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+
+        try {
+            reportExportService.export(
+                    currentReport,
+                    outputFile.toPath());
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Verification report exported successfully.",
+                    "Export Successful",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Unable to export report: " + e.getMessage(),
+                    "Export Failed",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    /**
      * Provides a display value for optional report attributes.
      */
     private String displayValue(String value) {
-
         return value == null || value.isBlank()
                 ? "Not available"
                 : value;
