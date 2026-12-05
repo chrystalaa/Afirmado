@@ -115,11 +115,7 @@ public class KeyManagementPanel extends JPanel {
 
         KeyActionPopup popup = new KeyActionPopup(this);
 
-        LoginPanel loginPanel = new LoginPanel(
-                keyId,
-                algo,
-                keyMang,
-                popup,
+        LoginPanel loginPanel = new LoginPanel(keyId, algo, keyMang,popup,
                 result -> {
                     ConfigPanel configPanel = new ConfigPanel(
                             result.username(),

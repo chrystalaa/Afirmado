@@ -13,7 +13,6 @@ public class KeyActionPopup {
     private final Component owner;
     private final JPanel wrapper = new JPanel(new BorderLayout());
     private Popup popup;
-    private Runnable onCleanup;
 
     public KeyActionPopup(Component owner) {
         this.owner = owner;
@@ -45,16 +44,7 @@ public class KeyActionPopup {
         popup.show();
     }
 
-    /** Optional hook to wipe sensitive data (like password char[] or PrivateKey) when closed. */
-    public void setOnCleanup(Runnable onCleanup) {
-        this.onCleanup = onCleanup;
-    }
-
     public void close() {
-        if (onCleanup != null) {
-            onCleanup.run();
-            onCleanup = null;
-        }
         if (popup != null) {
             popup.hide();
             popup = null;

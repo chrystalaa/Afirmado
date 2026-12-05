@@ -2,6 +2,7 @@ package afirmado.core.keymanagement;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
@@ -65,5 +66,65 @@ public class KeyManagementService {
 
         Path file = Path.of(directory, dir, alias + ext);
         return Files.readAllBytes(file);
+    }
+
+    private Path privPath(String alias) { return Path.of(directory, "private", alias + ".key"); }
+    private Path pubPath(String alias)  { return Path.of(directory, "public",  alias + ".pub"); }
+
+    /** Deletes both halves of the pair. Password is verified first. */
+    public void deleteKey(String alias, char[] password, String algo)
+            throws GeneralSecurityException, IOException {
+        Path priv = privPath(alias), pub = pubPath(alias);
+
+        if (!Files.exists(priv)) throw new IOException("Key not found: " + alias);
+
+        getPrivateKey(alias, password, algo);   // throws if the password is wrong
+
+        // Private first: a failure midway leaves a harmless orphan .pub,
+        // not a private key that's still sitting on disk.
+        Files.delete(priv);
+        Files.deleteIfExists(pub);
+    }
+
+    public void changeAlias(String alias, String newAlias) throws IOException {
+        if (alias.equals(newAlias)) throw new IllegalArgumentException("New name is the same as the old one.");
+
+        Path oldPriv = privPath(alias),  newPriv = privPath(newAlias);
+        Path oldPub  = pubPath(alias),   newPub  = pubPath(newAlias);
+
+        if (!Files.exists(oldPriv)) throw new IOException("Key not found: " + alias);
+        if (Files.exists(newPriv) || Files.exists(newPub)) {
+            throw new IOException("A key named '" + newAlias + "' already exists.");
+        }
+
+        Files.move(oldPriv, newPriv);
+        try {
+            if (Files.exists(oldPub)) Files.move(oldPub, newPub);
+        } catch (IOException e) {
+            try { Files.move(newPriv, oldPriv); } catch (IOException ignored) { }
+            throw e;
+        }
+    }
+
+    public void changePassword(String alias, String algo, char[] oldPass, char[] newPass)
+            throws GeneralSecurityException, IOException {
+        if (newPass == null || newPass.length == 0) throw new IllegalArgumentException("Invalid password!");
+
+        Path priv = privPath(alias);
+        PrivateKey key = getPrivateKey(alias, oldPass, algo);
+        byte[] blob = privStorage.storeKey(key, newPass);
+
+        Path tmp = Files.createTempFile(priv.getParent(), alias + "-", ".tmp");
+        try {
+            Files.write(tmp, blob);
+            try {
+                Files.move(tmp, priv, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                Files.move(tmp, priv, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(tmp);  
+            Arrays.fill(blob, (byte) 0);
+        }
     }
 }
