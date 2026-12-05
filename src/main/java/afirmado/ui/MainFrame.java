@@ -5,6 +5,7 @@ import afirmado.core.document.DocumentManagement;
 import afirmado.core.keymanagement.KeyManagementService;
 import afirmado.audit.ActivityManagement;
 import afirmado.persistence.repository.SignatureRepository;
+import afirmado.persistence.repository.ReportRepository;
 
 import afirmado.core.signing.HashingService;
 import afirmado.core.signing.SignatureServiceSelector;
@@ -60,7 +61,8 @@ public class MainFrame extends JFrame {
             SignatureRepository signatures,
             ActivityManagement activities,
             VerificationWorkflowService verificationWorkflow,
-            KeyManagementService keyMang
+            KeyManagementService keyMang,
+            ReportRepository reportRepository
         ) {
 
         this.documents = documents;
@@ -68,7 +70,7 @@ public class MainFrame extends JFrame {
         this.activities = activities;
         this.verificationWorkflow = verificationWorkflow;
         this.keyMang = keyMang;
-        this.reportPanel = new ReportPanel();
+        this.reportPanel = new ReportPanel(reportRepository);
 
         // Create the signing workflow and its dependencies.
         this.signingWorkflow = new SigningWorkflowService(
@@ -114,7 +116,7 @@ public class MainFrame extends JFrame {
                 case "Verify Signature" ->
                     new VerificationPanel(
                         verificationWorkflow,
-                        reportPanel::showReport
+                        report -> reportPanel.refreshHistory()
                     );
 
                 case "Reports" ->
