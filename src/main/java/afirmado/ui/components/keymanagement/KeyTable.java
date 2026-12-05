@@ -38,7 +38,6 @@ public class KeyTable extends JPanel {
     };
     private final TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(model);
 
-    // Optional callback: receives {keyId, algorithm}, or null when nothing is selected
     private Consumer<String[]> selectionListener;
 
     public KeyTable(String keystoreDir) {
