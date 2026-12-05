@@ -5,20 +5,28 @@ import afirmado.ui.UITheme;
 import afirmado.core.verification.VerificationReport;
 import afirmado.core.verification.ReportExportService;
 
+import afirmado.persistence.repository.ReportRepository;
+import afirmado.exceptions.verification.ReportStorageException;
+import afirmado.ui.components.reports.ReportTableModel;
+
 import java.awt.*;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-
-
 /**
- * ReportPanel: Displays information of a verification operation.
+ * ReportPanel: Displays verification report history
+ * and detailed information about the selected report.
+ *
+ * Retrieves previously generated reports through
+ * ReportRepository and supports exporting the selected
+ * report as a text file using ReportExportService.
  */
 public class ReportPanel extends JPanel{
     private final JLabel resultLabel;
@@ -40,8 +48,16 @@ public class ReportPanel extends JPanel{
     private VerificationReport currentReport;
 
     private final ReportExportService reportExportService = new ReportExportService();
+    private final ReportRepository reportRepository;
+    private final ReportTableModel reportTableModel = new ReportTableModel();
+    private final JTable reportTable = new JTable(reportTableModel);
 
-    public ReportPanel() {
+    
+    public ReportPanel(ReportRepository reportRepository) {
+
+        this.reportRepository = Objects.requireNonNull(
+            reportRepository,
+            "Report repository is required.");
 
         setLayout(new BorderLayout(0, 20));
         setBackground(UITheme.BACKGROUND);
@@ -71,12 +87,24 @@ public class ReportPanel extends JPanel{
         exportButton.setEnabled(false);
         exportButton.addActionListener(event -> exportReport());
 
+        // Separate report history from the selected report details
+        JSplitPane splitPane = new JSplitPane(
+                JSplitPane.VERTICAL_SPLIT,
+                createReportHistory(),
+                new JScrollPane(createReportDetails())
+        );
+
+        splitPane.setResizeWeight(0.35);
+        splitPane.setContinuousLayout(true);
+        splitPane.setBorder(BorderFactory.createEmptyBorder());
+
         // Assemble the panel
         add(createHeader(), BorderLayout.NORTH);
-        add(createReportDetails(), BorderLayout.CENTER);
+        add(splitPane, BorderLayout.CENTER);
         add(createActionButtons(), BorderLayout.SOUTH);
 
         clearReport();
+        refreshHistory();
     }
 
     /**
@@ -188,9 +216,12 @@ public class ReportPanel extends JPanel{
 
         buttons.setOpaque(false);
 
-        JButton clearButton = new JButton("Clear Report");
+        JButton clearButton = new JButton("Clear Selection");
 
-        clearButton.addActionListener(event -> clearReport());
+        clearButton.addActionListener(event -> {
+            reportTable.clearSelection();
+            clearReport();
+        });
 
         buttons.add(clearButton);
         buttons.add(exportButton);
@@ -333,11 +364,113 @@ public class ReportPanel extends JPanel{
     }
 
     /**
+     * Creates the report history table and handles
+     * report selection.
+     */
+    private JPanel createReportHistory() {
+
+        JPanel history = new JPanel(new BorderLayout(0, 12));
+
+        history.setBackground(UITheme.SURFACE);
+        history.setBorder(BorderFactory.createEmptyBorder(
+                16, 16, 16, 16));
+
+        JLabel title = new JLabel("Report History");
+        title.setFont(UITheme.HEADING_FONT);
+
+        reportTable.setFont(UITheme.BODY_FONT);
+        reportTable.setRowHeight(36);
+        reportTable.setFillsViewportHeight(true);
+
+        reportTable.setSelectionMode(
+                ListSelectionModel.SINGLE_SELECTION);
+
+        reportTable.getTableHeader()
+                .setReorderingAllowed(false);
+
+        // display the selected report
+        reportTable.getSelectionModel()
+                .addListSelectionListener(event -> {
+
+            if (!event.getValueIsAdjusting()) {
+                displaySelectedReport();
+            }
+        });
+
+        JScrollPane scrollPane = new JScrollPane(reportTable);
+
+        scrollPane.setPreferredSize(new Dimension(0, 180));
+
+        history.add(title, BorderLayout.NORTH);
+        history.add(scrollPane, BorderLayout.CENTER);
+
+        return history;
+    }
+
+    /**
      * Provides a display value for optional report attributes.
      */
     private String displayValue(String value) {
         return value == null || value.isBlank()
                 ? "Not available"
                 : value;
+    }
+
+    /**
+     * Displays the report selected from the history table.
+     */
+    private void displaySelectedReport() {
+
+        int selectedRow = reportTable.getSelectedRow();
+
+        if (selectedRow < 0) {
+            clearReport();
+            return;
+        }
+
+        int modelRow =
+                reportTable.convertRowIndexToModel(selectedRow);
+
+        VerificationReport report =
+                reportTableModel.getReportAt(modelRow);
+
+        showReport(report);
+    }
+
+    /**
+     * Retrieves persisted reports and updates
+     * the report history table.
+     */
+    public void refreshHistory() {
+
+        try {
+
+            List<VerificationReport> reports =
+                    reportRepository.findAll();
+
+            reportTable.clearSelection();
+
+            reportTableModel.setReports(reports);
+
+            if (!reports.isEmpty()) {
+
+                // automatically select the latest saved report
+                reportTable.setRowSelectionInterval(0, 0);
+
+            } else {
+
+                clearReport();
+            }
+
+        } catch (ReportStorageException e) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Unable to retrieve report history: "
+                            + e.getMessage(),
+                    "Report History Error",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 }

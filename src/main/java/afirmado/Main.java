@@ -16,10 +16,13 @@ import afirmado.events.EventPublisher;
 import afirmado.persistence.repository.DocumentRepository;
 import afirmado.persistence.repository.SignatureRepository;
 import afirmado.persistence.repository.ActivityRepository;
+import afirmado.persistence.repository.ReportRepository;
 
 import afirmado.persistence.repository.SqlDocumentRepository;
 import afirmado.persistence.repository.SqlSignatureRepository;
 import afirmado.persistence.repository.SqlActivityRepository;
+import afirmado.persistence.repository.SqlReportRepository;
+
 
 import javax.swing.SwingUtilities;
 
@@ -42,6 +45,9 @@ public class Main {
             ActivityRepository activityRepository =
                     new SqlActivityRepository(databasePath);
 
+            ReportRepository reportRepository =
+                    new SqlReportRepository(databasePath);
+
             DocumentManagement documentManagement =
                     new DocumentManagement(
                             documentRepository,
@@ -58,7 +64,9 @@ public class Main {
             eventPublisher.addListener(auditLogger);
 
             VerificationService verificationService =
-                    new VerificationService(eventPublisher);
+                    new VerificationService(
+                            eventPublisher,
+                            reportRepository);
 
             VerificationWorkflowService verificationWorkflowService =
                     new VerificationWorkflowService(
@@ -73,7 +81,8 @@ public class Main {
                     signatureRepository,
                     activityManagement,
                     verificationWorkflowService,
-                    keyMang
+                    keyMang,
+                    reportRepository
             );
 
             mainFrame.setVisible(true);
