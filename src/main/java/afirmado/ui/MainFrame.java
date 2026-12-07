@@ -2,12 +2,16 @@
 package afirmado.ui;
 
 import afirmado.core.document.DocumentManagement;
+import afirmado.core.keymanagement.KeyManagementService;
 import afirmado.audit.ActivityManagement;
 import afirmado.persistence.repository.SignatureRepository;
+import afirmado.persistence.repository.ReportRepository;
 
 import afirmado.core.signing.HashingService;
 import afirmado.core.signing.SignatureServiceSelector;
 import afirmado.core.signing.SigningWorkflowService;
+
+import afirmado.core.verification.VerificationWorkflowService;
 
 import afirmado.ui.panels.KeyManagementPanel;
 import afirmado.ui.panels.NavigationPanel;
@@ -36,8 +40,13 @@ public class MainFrame extends JFrame {
     private final SignatureRepository signatures;
     private final ActivityManagement activities;
 
+    private final VerificationWorkflowService verificationWorkflow;
+    private final ReportPanel reportPanel;
+
     // Shared signing workflow
     private final SigningWorkflowService signingWorkflow;
+
+    private final KeyManagementService keyMang;
 
     private static final String[] PAGES = {
         "Sign Document",
@@ -50,11 +59,18 @@ public class MainFrame extends JFrame {
     public MainFrame(
             DocumentManagement documents,
             SignatureRepository signatures,
-            ActivityManagement activities) {
+            ActivityManagement activities,
+            VerificationWorkflowService verificationWorkflow,
+            KeyManagementService keyMang,
+            ReportRepository reportRepository
+        ) {
 
         this.documents = documents;
         this.signatures = signatures;
         this.activities = activities;
+        this.verificationWorkflow = verificationWorkflow;
+        this.keyMang = keyMang;
+        this.reportPanel = new ReportPanel(reportRepository);
 
         // Create the signing workflow and its dependencies.
         this.signingWorkflow = new SigningWorkflowService(
@@ -95,16 +111,19 @@ public class MainFrame extends JFrame {
             JPanel panel = switch (page) {
 
                 case "Sign Document" ->
-                    new SigningPanel(signingWorkflow, documents);
+                    new SigningPanel(signingWorkflow, documents, keyMang);
 
                 case "Verify Signature" ->
-                    new VerificationPanel();
+                    new VerificationPanel(
+                        verificationWorkflow,
+                        report -> reportPanel.refreshHistory()
+                    );
 
                 case "Reports" ->
-                    new ReportPanel();
+                    reportPanel;
 
                 case "Key Management" ->
-                    new KeyManagementPanel();
+                    new KeyManagementPanel(keyMang);
 
                 case "Records Management" ->
                     new RecordsManagementPanel(

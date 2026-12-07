@@ -4,6 +4,7 @@ import afirmado.ui.MainFrame;
 import afirmado.ui.UITheme;
 
 import afirmado.core.document.DocumentManagement;
+import afirmado.core.keymanagement.KeyManagementService;
 import afirmado.core.verification.VerificationService;
 import afirmado.core.verification.VerificationWorkflowService;
 
@@ -15,10 +16,13 @@ import afirmado.events.EventPublisher;
 import afirmado.persistence.repository.DocumentRepository;
 import afirmado.persistence.repository.SignatureRepository;
 import afirmado.persistence.repository.ActivityRepository;
+import afirmado.persistence.repository.ReportRepository;
 
 import afirmado.persistence.repository.SqlDocumentRepository;
 import afirmado.persistence.repository.SqlSignatureRepository;
 import afirmado.persistence.repository.SqlActivityRepository;
+import afirmado.persistence.repository.SqlReportRepository;
+
 
 import javax.swing.SwingUtilities;
 
@@ -41,6 +45,9 @@ public class Main {
             ActivityRepository activityRepository =
                     new SqlActivityRepository(databasePath);
 
+            ReportRepository reportRepository =
+                    new SqlReportRepository(databasePath);
+
             DocumentManagement documentManagement =
                     new DocumentManagement(
                             documentRepository,
@@ -57,7 +64,9 @@ public class Main {
             eventPublisher.addListener(auditLogger);
 
             VerificationService verificationService =
-                    new VerificationService(eventPublisher);
+                    new VerificationService(
+                            eventPublisher,
+                            reportRepository);
 
             VerificationWorkflowService verificationWorkflowService =
                     new VerificationWorkflowService(
@@ -65,10 +74,15 @@ public class Main {
                             verificationService
                     );
 
+            KeyManagementService keyMang = new KeyManagementService();
+
             MainFrame mainFrame = new MainFrame(
                     documentManagement,
                     signatureRepository,
-                    activityManagement
+                    activityManagement,
+                    verificationWorkflowService,
+                    keyMang,
+                    reportRepository
             );
 
             mainFrame.setVisible(true);

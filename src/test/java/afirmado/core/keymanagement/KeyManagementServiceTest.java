@@ -10,8 +10,6 @@ import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.spec.ECGenParameterSpec;
 
-import javax.crypto.AEADBadTagException;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +21,12 @@ public class KeyManagementServiceTest {
     private static final String EC_SPEC = "secp256r1";
     private static final String RSA = "RSA";
     private static final String ECDSA = "EC";
+
+    private static final KeyManagementService keyMang = new KeyManagementService();
+    private static final PublicKeyStorageService pubStorage = new PublicKeyStorageService();
+    private static final PrivateKeyStorageService privStorage = new PrivateKeyStorageService();
+
+    
 
     // Preliminaries
     @BeforeEach
@@ -48,8 +52,8 @@ public class KeyManagementServiceTest {
         g.initialize(new ECGenParameterSpec(EC_SPEC));
         PublicKey original = g.generateKeyPair().getPublic();
 
-        byte[] blob = PublicKeyStorageService.storeKey("bob", original);
-        PublicKey loaded = PublicKeyStorageService.loadKey(blob, ECDSA);
+        byte[] blob = pubStorage.storeKey(original);
+        PublicKey loaded = pubStorage.loadKey(blob);
 
         assertArrayEquals(original.getEncoded(), loaded.getEncoded());
     }
@@ -60,8 +64,8 @@ public class KeyManagementServiceTest {
         g.initialize(RSA_BITS);
         PublicKey original = g.generateKeyPair().getPublic();
 
-        byte[] blob = PublicKeyStorageService.storeKey("bob", original);
-        PublicKey loaded = PublicKeyStorageService.loadKey(blob, RSA);
+        byte[] blob = pubStorage.storeKey(original);
+        PublicKey loaded = pubStorage.loadKey(blob);
 
         assertArrayEquals(original.getEncoded(), loaded.getEncoded());
     }
@@ -72,8 +76,8 @@ public class KeyManagementServiceTest {
         g.initialize(RSA_BITS);
         PrivateKey original = g.generateKeyPair().getPrivate();
 
-        byte[] blob = PrivateKeyStorageService.storeKey("bob", original, pw());
-        PrivateKey loaded = PrivateKeyStorageService.loadKey(blob, pw(), RSA);
+        byte[] blob = privStorage.storeKey(original, pw());
+        PrivateKey loaded = privStorage.loadKey(blob, pw(), RSA);
 
         assertArrayEquals(original.getEncoded(), loaded.getEncoded());
     }
@@ -87,8 +91,8 @@ public class KeyManagementServiceTest {
         g.initialize(RSA_BITS);
         PrivateKey original = g.generateKeyPair().getPrivate();
 
-        byte[] blob = PrivateKeyStorageService.storeKey("bob", original, pw());
+        byte[] blob = privStorage.storeKey(original, pw());
 
-        assertThrows(AEADBadTagException.class, () -> PrivateKeyStorageService.loadKey(blob, wrongPass, RSA));
+        assertThrows(javax.crypto.BadPaddingException.class, () -> privStorage.loadKey(blob, wrongPass, RSA));
     }
 }

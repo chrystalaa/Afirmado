@@ -26,7 +26,9 @@ public final class VerificationReport {
         this.documentHash = builder.documentHash;
         this.result = builder.result;
         this.description = builder.description;
-        this.timestamp = Instant.now();
+        this.timestamp = builder.timestamp == null
+                ? Instant.now()
+                : builder.timestamp;
     }
 
     public String getDocumentName() {
@@ -69,6 +71,7 @@ public final class VerificationReport {
         private String documentHash;
         private VerificationResult result;
         private String description;
+        private Instant timestamp;
     
 
         public Builder documentName(String documentName) {
@@ -98,6 +101,11 @@ public final class VerificationReport {
 
         public Builder description(String description) {
             this.description = description;
+            return this;
+        }
+
+        public Builder timestamp(Instant timestamp) {
+            this.timestamp = Objects.requireNonNull(timestamp);
             return this;
         }
 

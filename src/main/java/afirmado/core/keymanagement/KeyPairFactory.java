@@ -9,7 +9,7 @@ import java.security.spec.ECGenParameterSpec;
 
 public class KeyPairFactory {
 
-        private final static int RSA_SIZE = 2048;
+    private final static int RSA_SIZE = 2048;
 
     public static KeyPair generateKeyPair(String algo) throws NoSuchAlgorithmException, InvalidAlgorithmParameterException {
         KeyPairGenerator generator = KeyPairGenerator.getInstance(algo);

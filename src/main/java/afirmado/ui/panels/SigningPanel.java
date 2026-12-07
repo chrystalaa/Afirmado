@@ -1,104 +1,71 @@
 package afirmado.ui.panels;
 
 import afirmado.core.document.DocumentManagement;
-// import afirmado itself
-import afirmado.core.signing.SignatureService;              // handles crypto operations
-import afirmado.core.signing.SignatureServiceSelector;     // determines which signing implementation to use
-import afirmado.core.signing.SigningResult;
-import afirmado.ui.UITheme; 
-import afirmado.core.signing.SigningWorkflowService;                                // makes the interface visually consistent
-import afirmado.core.document.DocumentManagement;
 import afirmado.core.document.StoredDocument;
 import afirmado.core.keymanagement.KeyManagementService;
 import afirmado.core.signing.HashingService;
-import afirmado.core.keymanagement.KeyManagementService;
+import afirmado.core.signing.SigningResult;
+import afirmado.core.signing.SigningWorkflowService;
+import afirmado.ui.UITheme;
+import afirmado.ui.components.common.FileDropzone;
+import afirmado.ui.components.common.ModernButton;
+import afirmado.ui.components.common.RoundedInputWrapper;
+import afirmado.ui.components.common.RoundedPanel;
+import afirmado.ui.components.common.StatusDot;
+import afirmado.ui.components.common.StepHeader;
+import afirmado.ui.components.signing.AlgorithmCard;
+import static afirmado.ui.components.common.FormStyle.*;
 
-// abstract window toolkit imports
-import java.awt.BasicStroke;        // thickness and style of lines and borders
 import java.awt.BorderLayout;
-import java.awt.Color;              // color for interface
-import java.awt.Component;          // represents gui elements such as buttons and panels
-import java.awt.Cursor;             // changes mouse cursor appearance
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;               // text appearance
-import java.awt.Graphics;
-import java.awt.Graphics2D;
+import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
-import java.awt.RenderingHints;
-// support drag and drop
-import java.awt.datatransfer.DataFlavor;
-import java.awt.dnd.DnDConstants;
-import java.awt.dnd.DropTarget;
-import java.awt.dnd.DropTargetAdapter;
-import java.awt.dnd.DropTargetDragEvent;
-import java.awt.dnd.DropTargetDropEvent;
-import java.awt.dnd.DropTargetEvent;
-// allow the gui to respond to user interactions
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.geom.RoundRectangle2D;
-// file handling & hashing
 import java.io.File;
-import java.nio.file.Files;
-import java.security.MessageDigest;
-import java.util.List;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
 import java.util.Arrays;
+import java.util.HexFormat;
 
-// actual gui components
-import javax.swing.BorderFactory;       // border around components
-import javax.swing.Box;                 // spacing and invisible layout
+import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JButton;             // creates clickable buttons
-import javax.swing.JComboBox;           // creates dropdown selections
-import javax.swing.JFileChooser;        // opens file selection dialog
-import javax.swing.JLabel;              // displays text or images
-import javax.swing.JPanel;              // groups and organizes gui components
-import javax.swing.JPasswordField;      // creates password input field
-import javax.swing.JScrollPane;         // allows smooth scrolling on smaller screens
-import javax.swing.JTextField;          // creates a text input field
-import javax.swing.SwingUtilities;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.JOptionPane;
-import java.io.FileOutputStream;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
-import java.nio.file.Files;
-import java.io.IOException;
-import java.util.HexFormat;
-import javax.swing.SwingWorker;
-import javax.swing.JOptionPane;
-
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 public class SigningPanel extends JPanel {
 
     private final SigningWorkflowService signingWorkflow;
     private final DocumentManagement documentManagement;
+    private final KeyManagementService keyMang;
+
     private long selectedDocumentId = -1;
     // directory where <alias>.key and <alias>.pub files are stored
     private static final String KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/private";
-
-    // supplementary accent & surface colors complementing UITheme
-    private static final Color CARD_SURFACE = Color.WHITE;
-    private static final Color BORDER_SUBTLE = new Color(226, 232, 240);
-    private static final Color TEAL_PRIMARY = new Color(15, 118, 110);
-    private static final Color TEAL_HOVER = new Color(13, 99, 92);
-    private static final Color TEAL_SOFT_BG = new Color(240, 253, 250);
-    private static final Color TEAL_BADGE_BG = new Color(204, 251, 241);
-    private static final Color AMBER_BG = new Color(254, 243, 199);
-    private static final Color AMBER_TEXT = new Color(180, 83, 9);
-    private static final Color STATUS_READY = new Color(16, 185, 129);
-    private static final Color STATUS_ERROR = new Color(220, 38, 38);
 
     // core UI components
     private JLabel titleLabel;                          // displays the main heading
@@ -107,7 +74,7 @@ public class SigningPanel extends JPanel {
     private JComboBox<String> algorithmComboBox;        // backing dropdown for algorithm state
 
     // step 1: dropzone
-    private DropzonePanel dropzonePanel;                // custom drag-and-drop upload panel
+    private FileDropzone dropzonePanel;                // custom drag-and-drop upload panel
     private JLabel dropTitleLabel;                      // main instruction or selected filename
     private JLabel dropMetaLabel;                       // supported file types or file size/path
     private JLabel hashPreviewLabel;                    // displays live SHA-256 digest preview
@@ -140,10 +107,14 @@ public class SigningPanel extends JPanel {
 
     public SigningPanel(
             SigningWorkflowService signingWorkflow,
-            DocumentManagement documentManagement) {
+            DocumentManagement documentManagement,
+            KeyManagementService keyMang
+        ) {
 
         this.signingWorkflow = signingWorkflow;
         this.documentManagement = documentManagement;
+        this.keyMang = keyMang;
+
 
         initializeComponents();
         attachEventListeners();
@@ -591,7 +562,7 @@ public class SigningPanel extends JPanel {
                     ? "EC"
                     : "RSA";
 
-                PrivateKey privateKey = KeyManagementService.getPrivateKey(
+                PrivateKey privateKey = keyMang.getPrivateKey(
                     safeAlias, password, keyAlgorithm
                 );
 
@@ -640,17 +611,17 @@ public class SigningPanel extends JPanel {
                 // Pass a copy because key generation clears the supplied password.
                 char[] passwordForGeneration = password.clone();
 
-                KeyManagementService.createPersistentKey(
-    safeAlias,
-    passwordForGeneration,
-    keyAlgorithm
-);
+                keyMang.createPersistentKey(
+                    safeAlias,
+                    passwordForGeneration,
+                    keyAlgorithm
+                );
 
                 System.out.println("STEP 1 SUCCESS");
 
                 System.out.println("STEP 2: Retrieving private key...");
 
-                PrivateKey privateKey = KeyManagementService.getPrivateKey(
+                PrivateKey privateKey = keyMang.getPrivateKey(
                     safeAlias, password, keyAlgorithm
                 );
 
@@ -716,6 +687,9 @@ public class SigningPanel extends JPanel {
 
         fileChooser.setSelectedFile(defaultFile);
         fileChooser.setDialogTitle("Export Digital Signature");
+        fileChooser.setFileFilter(new FileNameExtensionFilter(
+                "Digital Signature (*.sig)", "sig"));
+        fileChooser.setAcceptAllFileFilterUsed(false);
 
         int choice = fileChooser.showSaveDialog(this);
 
@@ -773,14 +747,14 @@ public class SigningPanel extends JPanel {
 
         // try loading the public key as RSA first
         try {
-            KeyManagementService.getPublicKey(alias, "RSA");
+            keyMang.getPublicKey(alias, "RSA");
             return "RSA";
 
         } catch (GeneralSecurityException rsaException) {
 
             // if RSA fails, try loading it as EC
             try {
-                KeyManagementService.getPublicKey(alias, "EC");
+                keyMang.getPublicKey(alias, "EC");
                 return "ECDSA";
 
             } catch (GeneralSecurityException ecException) {
@@ -851,9 +825,9 @@ public class SigningPanel extends JPanel {
         // step 1: select a document
         gbc.gridy = 0;
         gbc.insets = new Insets(0, 0, 6, 0);
-        mainCard.add(createStepHeader("1", "Select a Document"), gbc);
+        mainCard.add(new StepHeader("1", "Select a Document"), gbc);
 
-        dropzonePanel = new DropzonePanel();
+        dropzonePanel = createDocumentDropzone();
         dropzonePanel.setBorder(new EmptyBorder(12, 18, 12, 18));
         gbc.gridy = 1;
         gbc.insets = new Insets(0, 0, 14, 0);
@@ -862,7 +836,7 @@ public class SigningPanel extends JPanel {
         // step 2: signer alias & password
         gbc.gridy = 2;
         gbc.insets = new Insets(0, 0, 6, 0);
-        mainCard.add(createStepHeader("2", "Signer Alias & Password"), gbc);
+        mainCard.add(new StepHeader("2", "Signer Alias & Password"), gbc);
 
         // side-by-side grid for Alias (left) and Password (right) so the layout stays compact
         JPanel credentialsGrid = new JPanel(new GridLayout(1, 2, 14, 0));
@@ -893,7 +867,7 @@ public class SigningPanel extends JPanel {
         // step 3: choose a signature algorithm (shown only when alias does NOT have an existing key)
         algorithmSectionPanel = new JPanel(new BorderLayout(0, 6));
         algorithmSectionPanel.setOpaque(false);
-        algorithmSectionPanel.add(createStepHeader("3", "Choose a Signature Algorithm for New Key Pair"), BorderLayout.NORTH);
+        algorithmSectionPanel.add(new StepHeader("3", "Choose a Signature Algorithm for New Key Pair"), BorderLayout.NORTH);
 
         rsaCard.setBorder(new EmptyBorder(12, 16, 12, 16));
         ecdsaCard.setBorder(new EmptyBorder(12, 16, 12, 16));
@@ -941,26 +915,26 @@ public class SigningPanel extends JPanel {
         add(scrollPane, BorderLayout.CENTER);
     }
 
-    // creates the numbered section heading
-    private JPanel createStepHeader(String stepNumber, String title) {
-        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        row.setOpaque(false);
+    /** Assembles signing-specific labels and actions for the reusable dropzone. */
+    private FileDropzone createDocumentDropzone() {
+        JPanel infoStack = new JPanel();
+        infoStack.setLayout(new BoxLayout(infoStack, BoxLayout.Y_AXIS));
+        infoStack.setOpaque(false);
+        infoStack.add(dropTitleLabel);
+        infoStack.add(Box.createVerticalStrut(3));
+        infoStack.add(dropMetaLabel);
+        infoStack.add(Box.createVerticalStrut(6));
+        infoStack.add(hashPreviewLabel);
 
-        RoundedPanel badge = new RoundedPanel(12, TEAL_BADGE_BG, TEAL_BADGE_BG, false);
-        badge.setPreferredSize(new Dimension(22, 22));
-        badge.setLayout(new GridBagLayout());
-        JLabel num = new JLabel(stepNumber);
-        num.setFont(new Font("SansSerif", Font.BOLD, 11));
-        num.setForeground(TEAL_PRIMARY);
-        badge.add(num);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
+        actions.setOpaque(false);
+        actions.add(clearFileButton);
+        actions.add(browseButton);
 
-        JLabel label = new JLabel(title);
-        label.setFont(new Font("SansSerif", Font.BOLD, 13));
-        label.setForeground(UITheme.TEXT);
-
-        row.add(badge);
-        row.add(label);
-        return row;
+        return new FileDropzone(infoStack, actions,
+                this::handleBrowseDocument,
+                this::loadDocumentFile,
+                () -> setStatus("Could not read dropped file.", STATUS_ERROR, true));
     }
 
     // converts file size into a readable format
@@ -971,383 +945,5 @@ public class SigningPanel extends JPanel {
         int exp = (int) (Math.log(bytes) / Math.log(1024));
         char pre = "KMGTPE".charAt(exp - 1);
         return String.format("%.1f %sB", bytes / Math.pow(1024, exp), pre);
-    }
-
-    // =========================================================================
-    // Custom Styled Subcomponents
-    // =========================================================================
-
-    // creates a document upload area, including icon, file information, buttons, and drag and drop functionality
-    private class DropzonePanel extends JPanel {
-        private boolean isDragging = false;
-        private boolean hasFile = false;
-
-        DropzonePanel() {
-            setOpaque(false);
-            setLayout(new BorderLayout(16, 0));
-            setBorder(new EmptyBorder(16, 20, 16, 20));
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-
-            JPanel iconBox = new JPanel() {
-                @Override
-                protected void paintComponent(Graphics g) {
-                    super.paintComponent(g);
-                    Graphics2D g2 = (Graphics2D) g.create();
-                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-                    g2.setColor(hasFile ? TEAL_BADGE_BG : new Color(241, 245, 249));
-                    g2.fillRoundRect(0, 0, 44, 44, 12, 12);
-
-                    g2.setColor(hasFile ? TEAL_PRIMARY : UITheme.TEXT_SECONDARY);
-                    g2.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                    g2.drawRoundRect(14, 11, 16, 22, 3, 3);
-                    g2.drawLine(18, 17, 26, 17);
-                    g2.drawLine(18, 22, 26, 22);
-                    g2.drawLine(18, 27, 23, 27);
-                    g2.dispose();
-                }
-            };
-            iconBox.setOpaque(false);
-            iconBox.setPreferredSize(new Dimension(44, 44));
-
-            JPanel iconWrapper = new JPanel(new GridBagLayout());
-            iconWrapper.setOpaque(false);
-            iconWrapper.add(iconBox);
-
-            JPanel infoStack = new JPanel();
-            infoStack.setLayout(new BoxLayout(infoStack, BoxLayout.Y_AXIS));
-            infoStack.setOpaque(false);
-            infoStack.add(dropTitleLabel);
-            infoStack.add(Box.createVerticalStrut(3));
-            infoStack.add(dropMetaLabel);
-            infoStack.add(Box.createVerticalStrut(6));
-            infoStack.add(hashPreviewLabel);
-
-            JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
-            actions.setOpaque(false);
-            actions.add(clearFileButton);
-            actions.add(browseButton);
-
-            add(iconWrapper, BorderLayout.WEST);
-            add(infoStack, BorderLayout.CENTER);
-            add(actions, BorderLayout.EAST);
-
-            // clicking the dropzone
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mousePressed(MouseEvent e) {
-                    handleBrowseDocument();
-                }
-            });
-
-            // drag and drop functionality
-            new DropTarget(this, new DropTargetAdapter() {
-                @Override
-                public void dragEnter(DropTargetDragEvent dtde) {
-                    isDragging = true;
-                    repaint();
-                }
-
-                @Override
-                public void dragExit(DropTargetEvent dte) {
-                    isDragging = false;
-                    repaint();
-                }
-
-                @Override
-                @SuppressWarnings("unchecked")
-                public void drop(DropTargetDropEvent dtde) {
-                    isDragging = false;
-                    repaint();
-                    try {
-                        dtde.acceptDrop(DnDConstants.ACTION_COPY);
-                        List<File> files = (List<File>) dtde.getTransferable()
-                                .getTransferData(DataFlavor.javaFileListFlavor);
-                        if (!files.isEmpty()) {
-                            loadDocumentFile(files.get(0));
-                        }
-                    } catch (Exception ex) {
-                        setStatus("Could not read dropped file.", STATUS_ERROR, true);
-                    }
-                }
-            });
-        }
-
-        // updates whether a file is loaded
-        void setHasFile(boolean hasFile) {
-            this.hasFile = hasFile;
-            repaint();
-        }
-
-        @Override
-        // controls how the dropzone itself looks
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-            Color fill = isDragging ? TEAL_SOFT_BG : (hasFile ? new Color(248, 252, 251) : new Color(249, 250, 251));
-            g2.setColor(fill);
-            g2.fillRoundRect(1, 1, getWidth() - 2, getHeight() - 2, 12, 12);
-
-            Color strokeColor = (isDragging || hasFile) ? TEAL_PRIMARY : new Color(203, 213, 225);
-            float[] dash = hasFile ? null : new float[]{6f, 5f};
-            g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10f, dash, 0f));
-            g2.setColor(strokeColor);
-            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 12, 12);
-
-            g2.dispose();
-            super.paintComponent(g);
-        }
-    }
-
-    private static class AlgorithmCard extends JPanel {
-        private boolean selected = false;       // being chosen
-        private boolean hovered = false;        // mouse positioned over
-        private final JLabel codeLbl;
-
-        // reusable template for rsa or ecdsa
-        AlgorithmCard(String shortName, String fullName, String badgeText, String description) {
-            setOpaque(false);
-            setLayout(new BorderLayout(0, 8));
-            setBorder(new EmptyBorder(14, 18, 14, 18));
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-
-            JPanel topRow = new JPanel(new BorderLayout(8, 0));
-            topRow.setOpaque(false);
-
-            codeLbl = new JLabel(shortName);
-            codeLbl.setFont(new Font("SansSerif", Font.BOLD, 17));
-            codeLbl.setForeground(UITheme.TEXT);
-
-            RoundedPanel pill = new RoundedPanel(10, new Color(241, 245, 249), new Color(226, 232, 240), false);
-            pill.setLayout(new FlowLayout(FlowLayout.CENTER, 8, 2));
-            JLabel pillLbl = new JLabel(badgeText);
-            pillLbl.setFont(new Font("Monospaced", Font.BOLD, 11));
-            pillLbl.setForeground(UITheme.TEXT_SECONDARY);
-            pill.add(pillLbl);
-
-            topRow.add(codeLbl, BorderLayout.WEST);
-            topRow.add(pill, BorderLayout.EAST);
-
-            JPanel bottomStack = new JPanel();
-            bottomStack.setLayout(new BoxLayout(bottomStack, BoxLayout.Y_AXIS));
-            bottomStack.setOpaque(false);
-
-            JLabel subTitle = new JLabel(fullName);
-            subTitle.setFont(new Font("SansSerif", Font.BOLD, 12));
-            subTitle.setForeground(UITheme.TEXT);
-
-            JLabel descLbl = new JLabel(description);
-            descLbl.setFont(new Font("SansSerif", Font.PLAIN, 12));
-            descLbl.setForeground(UITheme.TEXT_SECONDARY);
-
-            bottomStack.add(subTitle);
-            bottomStack.add(Box.createVerticalStrut(3));
-            bottomStack.add(descLbl);
-
-            add(topRow, BorderLayout.NORTH);
-            add(bottomStack, BorderLayout.SOUTH);
-
-            // mouse detection
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    hovered = true;
-                    repaint();
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    hovered = false;
-                    repaint();
-                }
-            });
-        }
-
-        // controls whether an algorithm card is selected
-        void setSelected(boolean selected) {
-            this.selected = selected;
-            codeLbl.setForeground(selected ? TEAL_PRIMARY : UITheme.TEXT);
-            repaint();
-        }
-
-        @Override
-        // controls the card's background and border
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-            Color bg = selected ? TEAL_SOFT_BG : (hovered ? new Color(248, 250, 252) : Color.WHITE);
-            g2.setColor(bg);
-            g2.fillRoundRect(1, 1, getWidth() - 2, getHeight() - 2, 12, 12);
-
-            g2.setColor(selected ? TEAL_PRIMARY : BORDER_SUBTLE);
-            g2.setStroke(new BasicStroke(selected ? 2.0f : 1.1f));
-            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 12, 12);
-
-            g2.dispose();
-            super.paintComponent(g);
-        }
-    }
-
-    // creates a panel that acts as a rounded border around text/password fields
-    private static class RoundedInputWrapper extends JPanel {
-        private final int radius;
-        private boolean focused = false;
-
-        RoundedInputWrapper(int radius) {
-            this.radius = radius;
-            setOpaque(false);
-        }
-
-        // updating focus state
-        void setFocused(boolean focused) {
-            this.focused = focused;
-            repaint();
-        }
-
-        @Override
-        // drawing the rounded background
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-            g2.setColor(Color.WHITE);
-            g2.fillRoundRect(1, 1, getWidth() - 2, getHeight() - 2, radius, radius);
-
-            g2.setColor(focused ? TEAL_PRIMARY : BORDER_SUBTLE);
-            g2.setStroke(new BasicStroke(focused ? 1.8f : 1.1f));
-            g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, radius, radius);
-
-            g2.dispose();
-            super.paintComponent(g);
-        }
-    }
-
-    // creates a rounded card container with optional subtle drop shadow
-    private static class RoundedPanel extends JPanel {
-        private final int radius;
-        private final Color bgColor;
-        private final Color borderColor;
-        private final boolean shadow;
-
-        RoundedPanel(int radius, Color bgColor, Color borderColor, boolean shadow) {
-            this.radius = radius;
-            this.bgColor = bgColor;
-            this.borderColor = borderColor;
-            this.shadow = shadow;
-            setOpaque(false);
-        }
-
-        @Override
-        // draws the rounded card surface, border, and shadow
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-            int offset = shadow ? 3 : 0;
-            if (shadow) {
-                g2.setColor(new Color(15, 23, 42, 12));
-                g2.fill(new RoundRectangle2D.Double(2, 4, getWidth() - 4, getHeight() - 4, radius, radius));
-            }
-
-            g2.setColor(bgColor);
-            g2.fill(new RoundRectangle2D.Double(0, 0, getWidth() - offset, getHeight() - offset, radius, radius));
-
-            g2.setColor(borderColor);
-            g2.setStroke(new BasicStroke(1f));
-            g2.draw(new RoundRectangle2D.Double(0.5, 0.5, getWidth() - offset - 1, getHeight() - offset - 1, radius, radius));
-
-            g2.dispose();
-            super.paintComponent(g);
-        }
-    }
-
-    // creates a custom rounded button with hover and press feedback
-    private static class ModernButton extends JButton {
-        private final Color normalBg;
-        private final Color hoverBg;
-        private final Color borderColor;
-        private boolean hovered = false;
-
-        ModernButton(String text, Color normalBg, Color hoverBg, Color textColor, Color borderColor) {
-            super(text);
-            this.normalBg = normalBg;
-            this.hoverBg = hoverBg;
-            this.borderColor = borderColor;
-
-            setForeground(textColor);
-            setFont(new Font("SansSerif", Font.BOLD, 13));
-            setContentAreaFilled(false);
-            setFocusPainted(false);
-            setBorderPainted(false);
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-
-            // mouse hover detection
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    hovered = true;
-                    repaint();
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    hovered = false;
-                    repaint();
-                }
-            });
-        }
-
-        @Override
-        // paints rounded button background and border
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-            Color fill = hovered ? hoverBg : normalBg;
-            if (getModel().isPressed()) {
-                fill = fill.darker();
-            }
-
-            g2.setColor(fill);
-            g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
-
-            g2.setColor(borderColor);
-            g2.setStroke(new BasicStroke(1f));
-            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
-
-            g2.dispose();
-            super.paintComponent(g);
-        }
-    }
-
-    // draws a small glowing status indicator dot next to the status message
-    private static class StatusDot extends JPanel {
-        private Color color;
-
-        StatusDot(Color initialColor) {
-            this.color = initialColor;
-            setOpaque(false);
-            setPreferredSize(new Dimension(10, 10));
-        }
-
-        // updates dot color and repaints
-        void setColor(Color color) {
-            this.color = color;
-            repaint();
-        }
-
-        @Override
-        // draws outer halo and inner solid circle
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 55));
-            g2.fillOval(0, 0, 10, 10);
-            g2.setColor(color);
-            g2.fillOval(2, 2, 6, 6);
-            g2.dispose();
-        }
     }
 }

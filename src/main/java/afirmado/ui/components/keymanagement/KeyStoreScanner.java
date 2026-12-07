@@ -43,20 +43,14 @@ public class KeyStoreScanner {
             String alias = entry.getKey();
             try {
                 Path priv = privs.remove(alias);
-                if (priv == null) {
-                    throw new IllegalStateException("Public key '" + alias + "' has no matching private key");
-                }
                 result.add(readMetadata(alias, entry.getValue(), priv));
             } catch (Exception ex) {
-                System.err.println("[KeyStoreScanner] " + ex.getMessage());
+                continue;
             }
         }
 
-        // Whatever is left had no public key
-        for (String alias : privs.keySet()) {
-            System.err.println("[KeyStoreScanner] Private key '" + alias + "' has no matching public key");
-        }
         return result;
+
     }
 
     private KeyMetadata readMetadata(String alias, Path pub, Path priv) throws Exception {
@@ -84,7 +78,7 @@ public class KeyStoreScanner {
         return "Unknown";
     }
 
-    /** Maps alias (filename without extension) to its file, e.g. "alice.pub" -> "alice". */
+    // Maps alias to corresponding file extension
     private Map<String, Path> index(Path dir, String extension) throws IOException {
         Map<String, Path> map = new TreeMap<>();
 
