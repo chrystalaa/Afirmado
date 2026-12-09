@@ -62,7 +62,7 @@ public class VerificationWorkflowService {
         this(
             documentManagement,
             verificationService,
-            VerificationWorkflowService::loadPublicKeyByAlias // temporarily 
+            alias -> loadPublicKeyByAlias(alias) // temporarily 
         );
     }
 
@@ -84,7 +84,7 @@ public class VerificationWorkflowService {
 
         for (String algorithm : SUPPORTED_KEY_ALGORITHMS) {
             try {
-                return new KeyManagementService().getPublicKey(alias, algorithm);
+                return new KeyManagementService().getPublicKey(alias);
 
             } catch (InvalidKeySpecException e) {
                 // Attempt the next supported key algorithm.

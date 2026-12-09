@@ -563,7 +563,7 @@ public class SigningPanel extends JPanel {
                     : "RSA";
 
                 PrivateKey privateKey = keyMang.getPrivateKey(
-                    safeAlias, password, keyAlgorithm
+                    safeAlias, password
                 );
 
                 SigningResult result = signingWorkflow.signDocument(
@@ -622,7 +622,7 @@ public class SigningPanel extends JPanel {
                 System.out.println("STEP 2: Retrieving private key...");
 
                 PrivateKey privateKey = keyMang.getPrivateKey(
-                    safeAlias, password, keyAlgorithm
+                    safeAlias, password
                 );
 
                 System.out.println("STEP 2 SUCCESS");
@@ -747,14 +747,14 @@ public class SigningPanel extends JPanel {
 
         // try loading the public key as RSA first
         try {
-            keyMang.getPublicKey(alias, "RSA");
+            keyMang.getPublicKey(alias);
             return "RSA";
 
         } catch (GeneralSecurityException rsaException) {
 
             // if RSA fails, try loading it as EC
             try {
-                keyMang.getPublicKey(alias, "EC");
+                keyMang.getPublicKey(alias);
                 return "ECDSA";
 
             } catch (GeneralSecurityException ecException) {
