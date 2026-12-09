@@ -56,7 +56,7 @@ public class KeyManagementService {
 
     public PrivateKey getPrivateKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
         byte[] blob = getByAlias(alias, "private");
-        return privStorage.loadKey(blob, password, algo);
+        return privStorage.loadKey(blob, password);
     }
 
     private byte[] getByAlias(String alias, String keyType) throws IOException{

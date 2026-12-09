@@ -77,7 +77,7 @@ public class KeyManagementServiceTest {
         PrivateKey original = g.generateKeyPair().getPrivate();
 
         byte[] blob = privStorage.storeKey(original, pw());
-        PrivateKey loaded = privStorage.loadKey(blob, pw(), RSA);
+        PrivateKey loaded = privStorage.loadKey(blob, pw());
 
         assertArrayEquals(original.getEncoded(), loaded.getEncoded());
     }
@@ -93,6 +93,6 @@ public class KeyManagementServiceTest {
 
         byte[] blob = privStorage.storeKey(original, pw());
 
-        assertThrows(javax.crypto.BadPaddingException.class, () -> privStorage.loadKey(blob, wrongPass, RSA));
+        assertThrows(javax.crypto.BadPaddingException.class, () -> privStorage.loadKey(blob, wrongPass));
     }
 }
