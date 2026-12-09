@@ -48,15 +48,15 @@ public class KeyManagementService {
         }
     }
 
-    public PublicKey getPublicKey(String alias, String algo) throws GeneralSecurityException, IOException {
+    public PublicKey getPublicKey(String alias) throws GeneralSecurityException, IOException {
         byte[] blob = getByAlias(alias, "public");
         return pubStorage.loadKey(blob);
         // Query key using alias
     }
 
-    public PrivateKey getPrivateKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
+    public PrivateKey getPrivateKey(String alias, char[] password) throws GeneralSecurityException, IOException {
         byte[] blob = getByAlias(alias, "private");
-        return privStorage.loadKey(blob, password, algo);
+        return privStorage.loadKey(blob, password);
     }
 
     private byte[] getByAlias(String alias, String keyType) throws IOException{
@@ -72,13 +72,13 @@ public class KeyManagementService {
     private Path pubPath(String alias)  { return Path.of(directory, "public",  alias + ".pub"); }
 
     /** Deletes both halves of the pair. Password is verified first. */
-    public void deleteKey(String alias, char[] password, String algo)
+    public void deleteKey(String alias, char[] password)
             throws GeneralSecurityException, IOException {
         Path priv = privPath(alias), pub = pubPath(alias);
 
         if (!Files.exists(priv)) throw new IOException("Key not found: " + alias);
 
-        getPrivateKey(alias, password, algo);   // throws if the password is wrong
+        getPrivateKey(alias, password);   // throws if the password is wrong
 
         // Private first: a failure midway leaves a harmless orphan .pub,
         // not a private key that's still sitting on disk.
@@ -106,12 +106,12 @@ public class KeyManagementService {
         }
     }
 
-    public void changePassword(String alias, String algo, char[] oldPass, char[] newPass)
+    public void changePassword(String alias, char[] oldPass, char[] newPass)
             throws GeneralSecurityException, IOException {
         if (newPass == null || newPass.length == 0) throw new IllegalArgumentException("Invalid password!");
 
         Path priv = privPath(alias);
-        PrivateKey key = getPrivateKey(alias, oldPass, algo);
+        PrivateKey key = getPrivateKey(alias, oldPass);
         byte[] blob = privStorage.storeKey(key, newPass);
 
         Path tmp = Files.createTempFile(priv.getParent(), alias + "-", ".tmp");

@@ -92,7 +92,7 @@ public class LoginPanel extends JPanel {
 
         setStatus("Authenticating...", false);
         try {
-            keyMang.getPrivateKey(username, password, algo);
+            keyMang.getPrivateKey(username, password);
             setStatus("Login successful", false);
             onSuccess.accept(new LoginResult(username, algo, password.clone()));
         } catch (IOException | GeneralSecurityException e) {

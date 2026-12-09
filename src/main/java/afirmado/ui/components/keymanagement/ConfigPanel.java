@@ -83,7 +83,7 @@ public class ConfigPanel extends JPanel {
         if (JOptionPane.showConfirmDialog(this, "Delete key '" + keyId + "' permanently?",
                 "Confirm Delete", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
         try {
-            keyMang.deleteKey(keyId, password, algo);
+            keyMang.deleteKey(keyId, password);
             keyTable.refresh();
             onCancel();
         } catch (GeneralSecurityException e) {
@@ -111,7 +111,7 @@ public class ConfigPanel extends JPanel {
 
     private void onChangePass(String alias, String algo, char[] oldPass, char[] newPass) {
         try {
-            keyMang.changePassword(alias, algo, oldPass, newPass);
+            keyMang.changePassword(alias, oldPass, newPass);
             Arrays.fill(password, '\0');
             password = newPass.clone();    // later operations need the new password
             statusText.setText("Password changed.");
