@@ -4,6 +4,8 @@ import afirmado.core.document.Document;
 import afirmado.core.document.DocumentManagement;
 import afirmado.core.document.StoredDocument;
 
+import afirmado.core.signature.SignatureRecord;
+
 import afirmado.core.keymanagement.KeyManagementService;
 
 import afirmado.exceptions.verification.VerificationException;
@@ -120,9 +122,9 @@ public class VerificationWorkflowService {
         
         Document document = stored.document();
 
-        // retrieve the existing digital signature
-        byte[] signature = document.getSignature()
-                .orElseThrow(() -> new IllegalStateException("Document is not signed."));
+        // retrieve the signature associated with the selected key alias
+        byte[] signature = retrieveStoredSignature(
+                documentId, document, keyAlias);
 
         // retrieve the original document content
         byte[] documentData = document.getContent();
@@ -246,5 +248,34 @@ public class VerificationWorkflowService {
                     "Unable to read the public key for alias: "
                     + keyAlias, e);
         }
+    }
+
+    /**
+     * Retrieves the stored signature associated with the selected
+     * key alias while maintaining support for legacy signatures.
+     */
+    private byte[] retrieveStoredSignature(
+            long documentId,
+            Document document,
+            String keyAlias) throws VerificationException {
+
+        List<SignatureRecord> signatures =
+                documentManagement.getSignatures(documentId);
+
+        // maintain compatibility with legacy signed documents
+        if (signatures.isEmpty()) {
+            return document.getSignature()
+                    .orElseThrow(() ->
+                        new IllegalStateException(
+                            "Document is not signed."));
+        }
+        // retrieve the signature belonging to the selected alias
+        return signatures.stream()
+                .filter(record -> record.keyAlias().equals(keyAlias))
+                .findFirst()
+                .map(SignatureRecord::signature)
+                .orElseThrow(() ->
+                    new VerificationException(
+                        "No signature found for key alias: " + keyAlias));
     }
 }
