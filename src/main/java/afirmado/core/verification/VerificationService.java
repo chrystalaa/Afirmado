@@ -181,11 +181,13 @@ public class VerificationService {
 
             if (isValid) {
                 result = VerificationResult.VALID;
-                description = "Digital signature is valid.";
+                description = "The signature is valid. "
+                    + "Document integrity has been successfully verified.";
 
             } else {
                 result = VerificationResult.INVALID;
-                description = "Digital signature does not match.";
+                description = "The signature does not match. "
+                    + "Check the document, signature, or selected public key.";
             }
 
         } catch (GeneralSecurityException | IllegalArgumentException e) {
