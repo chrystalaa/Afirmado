@@ -5,6 +5,7 @@ import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.SecureRandom;
 import java.security.spec.InvalidKeySpecException;
+import java.security.NoSuchAlgorithmException;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Arrays;
 
@@ -21,8 +22,6 @@ public class PrivateKeyStorageService {
     private final PBES2KeyCodec codec;
     private final SecureRandom rng;
     private final int iterations;
-
-    private static final String[] SUPPORTED_ALGORITHMS = {"RSA", "EC"};
     
     public PrivateKeyStorageService() {
         this(new PBKDF2KeyDeriver(), new AESCBCCipher(), new PBES2KeyCodec(),
@@ -52,10 +51,10 @@ public class PrivateKeyStorageService {
         byte[] pkcs8 = decryptPkcs8(blob, password);
         try {
             PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(pkcs8);
-            for (String algorithm : SUPPORTED_ALGORITHMS) {
+            for (String algorithm : KeyPairFactory.getSupportedAlgorithms()) {
                 try {
                     return KeyFactory.getInstance(algorithm).generatePrivate(spec);
-                } catch (InvalidKeySpecException ignored) {
+                } catch (InvalidKeySpecException | NoSuchAlgorithmException ignored) {
                     // Continue iterating
                 }
             }

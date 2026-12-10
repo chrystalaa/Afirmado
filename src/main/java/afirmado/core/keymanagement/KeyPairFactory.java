@@ -7,27 +7,107 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.security.spec.ECGenParameterSpec;
 
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.List;
+
+/**
+ * Generates key pairs using registered algorithm-specific
+ * initialization strategies.
+ *
+ * Supports the Open-Closed Principle through registration
+ * of additional key generation algorithms.
+ */
 public class KeyPairFactory {
 
     private final static int RSA_SIZE = 2048;
 
+    private static final Map<String, GeneratorInitializer> initializers = new ConcurrentHashMap<>();
+
+
+    /**
+     * Represents an algorithm-specific initialization strategy.
+     */
+    @FunctionalInterface
+    public interface GeneratorInitializer {
+
+        void initialize(KeyPairGenerator generator)
+                throws InvalidAlgorithmParameterException;
+    }
+
+
+    // register the default algorithms supported by Afirmado
+
+    static {
+        registerAlgorithm(
+            "RSA",
+            generator -> generator.initialize(RSA_SIZE)
+        );
+        registerAlgorithm(
+            "EC",
+            generator -> generator.initialize(
+                new ECGenParameterSpec("secp256r1"), 
+                new SecureRandom()
+            )
+        );
+    }
+
     public static KeyPair generateKeyPair(String algo) throws NoSuchAlgorithmException, InvalidAlgorithmParameterException {
-        KeyPairGenerator generator = KeyPairGenerator.getInstance(algo);
+       String name = normalize(algo);
+
+       GeneratorInitializer initializer = initializers.get(name);
         
-        switch (algo) {
-            case "EC":
-                // elliptic curve for 256bit EC
-                ECGenParameterSpec ECSpec = new ECGenParameterSpec("secp256r1");
-                generator.initialize(ECSpec, new SecureRandom());
-                break;
-            case "RSA":
-                // init 2048 bit RSA
-                generator.initialize(RSA_SIZE);
-                break;
-            default:
-                throw new NoSuchAlgorithmException("Algorithm '" + algo + "' is not supported.");
+        
+        if (initializer == null){
+            throw new NoSuchAlgorithmException("Algorithm '" + algo + "' is not supported.");
         }
+        
+        KeyPairGenerator generator = KeyPairGenerator.getInstance(name);
+
+        initializer.initialize(generator);
 
         return generator.generateKeyPair();
+    }
+
+    /**
+     * Registers an additional key generation algorithm.
+     */
+    public static void registerAlgorithm(
+            String algorithm,
+            GeneratorInitializer initializer) {
+
+        Objects.requireNonNull(
+                initializer, "Generator initializer is required.");
+
+        String name = normalize(algorithm);
+
+        if (initializers.putIfAbsent(name, initializer) != null) {
+            throw new IllegalArgumentException(
+                    "Algorithm is already registered: " + algorithm);
+        }
+    }
+
+    /**
+     * Normalizes algorithm names for case-insensitive lookup.
+     */
+    private static String normalize(String algorithm) {
+
+        if (algorithm == null || algorithm.isBlank()) {
+            throw new IllegalArgumentException( "Key algorithm is required.");
+        }
+
+        return algorithm.toUpperCase(Locale.ROOT);
+    }
+
+    /**
+     * Returns a snapshot of the registered key algorithms.
+     */
+    public static List<String> getSupportedAlgorithms() {
+        return initializers.keySet()
+                .stream()
+                .sorted()
+                .toList();
     }
 }
