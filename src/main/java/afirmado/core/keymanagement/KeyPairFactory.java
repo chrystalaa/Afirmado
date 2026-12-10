@@ -10,7 +10,10 @@ import java.security.spec.ECGenParameterSpec;
 public class KeyPairFactory {
 
     private final static int RSA_SIZE = 2048;
-
+    
+    /**
+     * A factory model that generates a key pair based on the implemented algorithms.
+     */
     public static KeyPair generateKeyPair(String algo) throws NoSuchAlgorithmException, InvalidAlgorithmParameterException {
         KeyPairGenerator generator = KeyPairGenerator.getInstance(algo);
         

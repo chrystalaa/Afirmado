@@ -24,13 +24,13 @@ public class PrivateKeyStorageService {
 
     private static final String[] SUPPORTED_ALGORITHMS = {"RSA", "EC"};
     
+    // Default constructor
     public PrivateKeyStorageService() {
         this(new PBKDF2KeyDeriver(), new AESCBCCipher(), new PBES2KeyCodec(),
              new SecureRandom(), DEFAULT_ITERATION_COUNT);
     }
 
-    public PrivateKeyStorageService(PBKDF2KeyDeriver keyDeriver, AESCBCCipher cipher, PBES2KeyCodec codec,
-                                    SecureRandom rng, int iterations) {
+    public PrivateKeyStorageService(PBKDF2KeyDeriver keyDeriver, AESCBCCipher cipher, PBES2KeyCodec codec, SecureRandom rng, int iterations) {
         this.keyDeriver = keyDeriver;
         this.cipher = cipher;
         this.codec = codec;
@@ -38,7 +38,7 @@ public class PrivateKeyStorageService {
         this.iterations = iterations;
     }
 
-    // Encrypts the key under the password. Returns the encoded blob.
+    /**Encrypts private key according to PBES2 format.  */
     public byte[] storeKey(PrivateKey privateKey, char[] password) throws GeneralSecurityException {
         byte[] pkcs8 = privateKey.getEncoded();
         try {
@@ -65,22 +65,9 @@ public class PrivateKeyStorageService {
         }
     }
 
+    // HELPER FUNCTIONS FOR ENCRYPTION AND DECRYPTION OF PRIV KEY
 
-    /** Re-encrypts the stored key under a new password (fresh salt and IV). Returns the new blob. */
-    public byte[] changePassword(byte[] blob, char[] oldPassword, char[] newPassword)
-            throws GeneralSecurityException {
-        if (newPassword == null || newPassword.length == 0) {
-            throw new IllegalArgumentException("New password is empty.");
-        }
-        byte[] pkcs8 = decryptPkcs8(blob, oldPassword);
-        try {
-            return encryptPkcs8(pkcs8, newPassword);
-        } finally {
-            Arrays.fill(pkcs8, (byte) 0);
-        }
-    }
-
-
+    /** Takes encoded private key and password, encrypts using AES*/
     private byte[] encryptPkcs8(byte[] pkcs8, char[] password) throws GeneralSecurityException {
         byte[] salt = randomBytes(SALT_LEN);
         byte[] iv = randomBytes(cipher.ivLength());
