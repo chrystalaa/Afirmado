@@ -9,9 +9,10 @@ import java.security.NoSuchAlgorithmException;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Arrays;
 
+import afirmado.exceptions.keymanagement.KeyDecryptionException;
 import afirmado.exceptions.keymanagement.KeyTypeMismatchException;
 
-/** Orchestrates password-based protection of private keys. Knows only the interfaces it is given. */
+/** Orchestrates password-based protection of private keys. */
 public class PrivateKeyStorageService {
 
     private static final int SALT_LEN = 16;
@@ -90,6 +91,8 @@ public class PrivateKeyStorageService {
         byte[] aesKey = keyDeriver.derive(password, data.salt(), data.iterations());
         try {
             return cipher.decrypt(aesKey, data.iv(), data.encrypted());
+        } catch (GeneralSecurityException e){
+            throw new KeyDecryptionException(); 
         } finally {
             Arrays.fill(aesKey, (byte) 0);
         }

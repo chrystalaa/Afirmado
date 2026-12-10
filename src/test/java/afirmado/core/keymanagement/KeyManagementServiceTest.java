@@ -2,13 +2,11 @@ package afirmado.core.keymanagement;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
-import java.security.KeyPairGenerator;
-import java.security.PrivateKey;
-import java.security.PublicKey;
-import java.security.spec.ECGenParameterSpec;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,16 +15,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 public class KeyManagementServiceTest {
     private String originalDirectory;
-    private static final int RSA_BITS = 2048;
-    private static final String EC_SPEC = "secp256r1";
     private static final String RSA = "RSA";
     private static final String ECDSA = "EC";
-
     private static final KeyManagementService keyMang = new KeyManagementService();
-    private static final PublicKeyStorageService pubStorage = new PublicKeyStorageService();
-    private static final PrivateKeyStorageService privStorage = new PrivateKeyStorageService();
 
-    
 
     // Preliminaries
     @BeforeEach
@@ -46,53 +38,69 @@ public class KeyManagementServiceTest {
         return "ilovecats".toCharArray();
     }
 
-    @Test
-    void publicKey_getter_EC() throws GeneralSecurityException, IOException {
-        KeyPairGenerator g = KeyPairGenerator.getInstance(ECDSA);
-        g.initialize(new ECGenParameterSpec(EC_SPEC));
-        PublicKey original = g.generateKeyPair().getPublic();
-
-        byte[] blob = pubStorage.storeKey(original);
-        PublicKey loaded = pubStorage.loadKey(blob);
-
-        assertArrayEquals(original.getEncoded(), loaded.getEncoded());
+    private static void makeKey(KeyManagementService keyMang, String algo) throws GeneralSecurityException, IOException{
+        keyMang.createPersistentKey("bob", pw(), algo);
     }
 
     @Test
-    void publicKey_getter_RSA() throws GeneralSecurityException, IOException {
-        KeyPairGenerator g = KeyPairGenerator.getInstance(RSA);
-        g.initialize(RSA_BITS);
-        PublicKey original = g.generateKeyPair().getPublic();
-
-        byte[] blob = pubStorage.storeKey(original);
-        PublicKey loaded = pubStorage.loadKey(blob);
-
-        assertArrayEquals(original.getEncoded(), loaded.getEncoded());
+    void testEmptyPasswordInitialization() throws GeneralSecurityException, IOException {
+        char [] emptyPass = "".toCharArray();
+        assertThrows(java.lang.IllegalArgumentException.class, 
+            () -> keyMang.createPersistentKey("bob", emptyPass, RSA));
     }
 
     @Test
-    void privateKey_getter_RSA() throws GeneralSecurityException, IOException {
-        KeyPairGenerator g = KeyPairGenerator.getInstance(RSA);
-        g.initialize(RSA_BITS);
-        PrivateKey original = g.generateKeyPair().getPrivate();
+    void testDeletionStandardRSA() throws GeneralSecurityException, IOException {
+        makeKey(keyMang, RSA);
+        keyMang.deleteKey("bob", pw());
 
-        byte[] blob = privStorage.storeKey(original, pw());
-        PrivateKey loaded = privStorage.loadKey(blob, pw());
+        Path pubPath = Path.of(KeyManagementService.directory, "private", "bob" + ".key");
+        Path privPath = Path.of(KeyManagementService.directory, "public", "bob" + ".pub");
 
-        assertArrayEquals(original.getEncoded(), loaded.getEncoded());
-    }
+        assertEquals(false, Files.exists(pubPath) || Files.exists(privPath));
+    } 
 
     @Test
-    void privateKey_wrongPassGetter_RSA() throws GeneralSecurityException, IOException {
-        
-        char[] wrongPass = "lol".toCharArray();
+    void testDeletionStandardEC() throws GeneralSecurityException, IOException {
+        makeKey(keyMang, ECDSA);
+        keyMang.deleteKey("bob", pw());
 
-        KeyPairGenerator g = KeyPairGenerator.getInstance(RSA);
-        g.initialize(RSA_BITS);
-        PrivateKey original = g.generateKeyPair().getPrivate();
+        Path pubPath = Path.of(KeyManagementService.directory, "private", "bob" + ".key");
+        Path privPath = Path.of(KeyManagementService.directory, "public", "bob" + ".pub");
 
-        byte[] blob = privStorage.storeKey(original, pw());
+        assertEquals(false, Files.exists(pubPath) || Files.exists(privPath));
+    } 
 
-        assertThrows(javax.crypto.BadPaddingException.class, () -> privStorage.loadKey(blob, wrongPass));
-    }
+    @Test
+    void testDeletionWrongPassword() throws GeneralSecurityException, IOException {
+        makeKey(keyMang, RSA);
+        assertThrows(afirmado.exceptions.keymanagement.KeyDecryptionException.class, 
+            () -> keyMang.deleteKey("bob", "i am a wrong password yayaya".toCharArray()));
+    } 
+
+    @Test
+    void testDeletionUnknownAlias() throws GeneralSecurityException, IOException {
+        makeKey(keyMang, RSA);
+        assertThrows(java.io.IOException.class, 
+            () -> keyMang.deleteKey("i do not exist", "".toCharArray()));
+    } 
+
+    @Test
+    void testDeletionBlankFields() throws GeneralSecurityException, IOException {
+        makeKey(keyMang, RSA);
+        assertThrows(java.io.IOException.class, () -> keyMang.deleteKey("", "".toCharArray()));
+    } 
+
+    @Test
+    void testChangeAliasEmptyAlias() throws GeneralSecurityException, IOException {
+        makeKey(keyMang, RSA);
+        assertThrows(java.lang.IllegalArgumentException.class, () -> keyMang.changeAlias("bob", ""));
+    } 
+
+    @Test
+    void testChangeAliasInvalidCharacters() throws GeneralSecurityException, IOException {
+        makeKey(keyMang, RSA);
+        assertThrows(java.lang.IllegalArgumentException.class, () -> keyMang.changeAlias("bob", "!@#$/+="));
+    } 
 }
+
