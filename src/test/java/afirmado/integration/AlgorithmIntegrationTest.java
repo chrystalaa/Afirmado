@@ -4,10 +4,15 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.Signature;
+import java.security.GeneralSecurityException;
+import java.security.spec.NamedParameterSpec;
+
 
 import afirmado.core.keymanagement.KeyPairFactory;
 import afirmado.core.keymanagement.PublicKeyStorageService;
 import afirmado.core.keymanagement.PrivateKeyStorageService;
+import afirmado.core.signing.SignatureFactory;
 import afirmado.core.signing.SignatureService;
 import afirmado.core.signing.SignatureServiceSelector;
 
@@ -21,6 +26,45 @@ public class AlgorithmIntegrationTest {
     private final PrivateKeyStorageService privateStorage = new PrivateKeyStorageService();
     private final byte[] document = "Afirmado integration test".getBytes(StandardCharsets.UTF_8);
 
+    private static class Ed25519SignatureService implements SignatureService {
+
+        @Override
+        public byte[] sign(byte[] documentData, PrivateKey privateKey)
+                throws GeneralSecurityException {
+
+            Signature signature = Signature.getInstance("Ed25519");
+
+            signature.initSign(privateKey);
+            signature.update(documentData);
+
+            return signature.sign();
+        }
+
+        @Override
+        public boolean verify(
+                byte[] documentData,
+                byte[] signature,
+                PublicKey publicKey)
+                throws GeneralSecurityException {
+
+            Signature verifier = Signature.getInstance("Ed25519");
+
+            verifier.initVerify(publicKey);
+            verifier.update(documentData);
+
+            return verifier.verify(signature);
+        }
+    }
+
+    private static class Ed25519SignatureFactory extends SignatureFactory {
+
+        @Override
+        public SignatureService createSignatureService() {
+            return new Ed25519SignatureService();
+        }
+    }
+    
+
     @Test
     void testRSAIntegration() throws Exception {
         testAlgorithm("RSA");
@@ -29,6 +73,39 @@ public class AlgorithmIntegrationTest {
     @Test
     void testECDSAIntegration() throws Exception {
         testAlgorithm("ECDSA");
+    }
+
+    @Test
+    void testAdditionalAlgorithmIntegration() throws Exception {
+
+        KeyPairFactory.registerAlgorithm(
+            "EdDSA",
+            generator -> generator.initialize(
+                new NamedParameterSpec("Ed25519")
+            )
+        );
+
+        selector.registerAlgorithm(
+            "EdDSA",
+            "Ed25519",
+            new Ed25519SignatureFactory(),
+            new SignatureServiceSelector.AlgorithmInfo(
+                "Ed25519",
+                "255-bit Curve",
+                "Generate an Ed25519 key pair"
+            )
+        );
+
+        assertTrue(
+            selector.getSupportedSignatureAlgorithms()
+                    .contains("ED25519")
+        );
+
+        assertTrue(
+            selector.isSupportedKeyAlgorithm("EdDSA")
+        );
+
+        testAlgorithm("ED25519");
     }
 
     /**
