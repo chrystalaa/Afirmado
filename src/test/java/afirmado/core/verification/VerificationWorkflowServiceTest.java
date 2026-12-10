@@ -19,6 +19,11 @@ import afirmado.events.EventPublisher;
 
 import afirmado.persistence.repository.SqlActivityRepository;
 import afirmado.persistence.repository.SqlDocumentRepository;
+import afirmado.persistence.repository.SqlSignatureRepository;
+
+import afirmado.core.signature.SignatureRecord;
+
+import java.time.LocalDateTime;
 
 import afirmado.exceptions.verification.VerificationException;
 import java.nio.charset.StandardCharsets;
@@ -63,6 +68,8 @@ import org.junit.jupiter.api.io.TempDir;
  * TC16 - Reject an empty signature file.
  * TC17 - Verify using an actual stored RSA key pair.
  * TC18 - Verify using an actual stored ECDSA key pair.
+ * TC19 - Verify a document with multiple stored signatures.
+ * TC20 - Reject a key alias without a corresponding signature.
  */
 public class VerificationWorkflowServiceTest {
 
@@ -97,6 +104,7 @@ public class VerificationWorkflowServiceTest {
         // initialize document management
         documentManagement = new DocumentManagement(
                 new SqlDocumentRepository(databasePath),
+                new SqlSignatureRepository(databasePath),
                 eventPublisher
         );
 
@@ -627,4 +635,117 @@ public class VerificationWorkflowServiceTest {
                 "ECDSA"
         );
     }
+
+    @Test // 19
+    void testVerifyMultipleStoredSignatures() throws Exception {
+
+        // store the original document
+        StoredDocument stored =
+                documentManagement.addDocument(DOCUMENT);
+
+        // store the existing ECDSA signature
+        documentManagement.addSignature(
+                new SignatureRecord(
+                        stored.id(),
+                        signature,
+                        KEY_ALIAS,
+                        "ECDSA",
+                        LocalDateTime.now()
+                )
+        );
+
+        // generate another key pair using RSA
+        KeyPairGenerator generator =
+                KeyPairGenerator.getInstance("RSA");
+
+        generator.initialize(2048);
+        KeyPair rsaKeys = generator.generateKeyPair();
+
+        String rsaAlias = "rsa-test-key";
+
+        Files.write(
+                tempDirectory.resolve(rsaAlias + ".pub"),
+                rsaKeys.getPublic().getEncoded()
+        );
+
+        // generate the second signature
+        Signature signer =
+                Signature.getInstance("SHA256withRSA");
+
+        signer.initSign(rsaKeys.getPrivate());
+        signer.update(DOCUMENT);
+
+        byte[] rsaSignature = signer.sign();
+
+        // store the RSA signature under a different alias
+        documentManagement.addSignature(
+                new SignatureRecord(
+                        stored.id(),
+                        rsaSignature,
+                        rsaAlias,
+                        "RSA",
+                        LocalDateTime.now()
+                )
+        );
+
+        assertEquals(
+                2,
+                documentManagement.getSignatures(stored.id()).size());
+
+        // verify the ECDSA signature
+        VerificationReport ecReport =
+                workflowService.verifyDocument(
+                        stored.id(),
+                        KEY_ALIAS);
+
+        assertEquals(
+                VerificationResult.VALID,
+                ecReport.getResult());
+
+        assertEquals("ECDSA", ecReport.getAlgorithm());
+        assertEquals(KEY_ALIAS, ecReport.getKeyId());
+
+        // verify the RSA signature
+        VerificationReport rsaReport =
+                workflowService.verifyDocument(
+                        stored.id(),
+                        rsaAlias);
+
+        assertEquals(
+                VerificationResult.VALID,
+                rsaReport.getResult());
+
+        assertEquals("RSA", rsaReport.getAlgorithm());
+        assertEquals(rsaAlias, rsaReport.getKeyId());
+    }
+
+    @Test // 20
+    void testRejectAliasWithoutMatchingSignature() {
+
+        StoredDocument stored =
+                documentManagement.addDocument(DOCUMENT);
+
+        documentManagement.addSignature(
+                new SignatureRecord(
+                        stored.id(),
+                        signature,
+                        KEY_ALIAS,
+                        "ECDSA",
+                        LocalDateTime.now()
+                )
+        );
+
+        VerificationException exception = assertThrows(
+                VerificationException.class,
+                () -> workflowService.verifyDocument(
+                        stored.id(),
+                        "incorrect-key")
+        );
+
+        assertEquals(
+                "No signature found for key alias: incorrect-key",
+                exception.getMessage()
+        );
+    }
+
 }
