@@ -67,9 +67,11 @@ public class SigningPanel extends JPanel {
     private final KeyManagementService keyMang;
 
     private long selectedDocumentId = -1;
+    
     // directory where <alias>.key and <alias>.pub files are stored
-    private static final String KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/private";
-
+    private static final String PRIVATE_KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/private";
+    private static final String PUBLIC_KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/public";
+    
     // core UI components
     private JLabel titleLabel;                          // displays the main heading
     private JLabel subtitleLabel;                       // displays short description
@@ -389,12 +391,12 @@ public class SigningPanel extends JPanel {
 
     // returns the expected private key file path for a given alias (e.g., keys/gail_001.key)
     public File getPrivateKeyFile(String alias) {
-        return new File(KEY_STORAGE_DIR, sanitizeAlias(alias) + ".key");
+        return new File(PRIVATE_KEY_STORAGE_DIR, sanitizeAlias(alias) + ".key");
     }
 
     // returns the expected public key file path for a given alias (e.g., keys/gail_001.pub)
     public File getPublicKeyFile(String alias) {
-        return new File(KEY_STORAGE_DIR, sanitizeAlias(alias) + ".pub");
+        return new File(PUBLIC_KEY_STORAGE_DIR, sanitizeAlias(alias) + ".pub");
     }
 
     // keeps only safe filename characters for aliases (letters, numbers, underscore, hyphen)
