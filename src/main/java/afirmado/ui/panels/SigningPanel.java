@@ -34,7 +34,6 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -214,7 +213,7 @@ public class SigningPanel extends JPanel {
         // creates the RSA selection card
         rsaCard = new AlgorithmCard(
                 "RSA",
-                "RSA-PSS / SHA-256",
+                "RSA / SHA-256",
                 "2048-bit",
                 "Generate new RSA key pair for broad PKI compatibility"
         );
@@ -556,18 +555,12 @@ public class SigningPanel extends JPanel {
 
                 // WORKFLOW 1: EXISTING KEY
 
-                String detectedAlgorithm = detectKeyAlgorithm(safeAlias);
-
-                String keyAlgorithm = detectedAlgorithm.equals("ECDSA")
-                    ? "EC"
-                    : "RSA";
-
                 PrivateKey privateKey = keyMang.getPrivateKey(
                     safeAlias, password
                 );
 
                 SigningResult result = signingWorkflow.signDocument(
-                    selectedDocumentId, safeAlias, detectedAlgorithm, privateKey
+                    selectedDocumentId, safeAlias, privateKey
                 );
 
                 boolean exported = exportSignature(result);
@@ -630,7 +623,7 @@ public class SigningPanel extends JPanel {
                 System.out.println("STEP 3: Signing document...");
 
                 SigningResult result = signingWorkflow.signDocument(
-                    selectedDocumentId, safeAlias, chosenAlgo, privateKey
+                    selectedDocumentId, safeAlias, privateKey
                 );
 
                 System.out.println("STEP 3 SUCCESS");
@@ -740,27 +733,6 @@ public class SigningPanel extends JPanel {
             );
 
             return false;
-        }
-    }
-
-    private String detectKeyAlgorithm(String alias) throws GeneralSecurityException, IOException {
-
-        // try loading the public key as RSA first
-        try {
-            keyMang.getPublicKey(alias);
-            return "RSA";
-
-        } catch (GeneralSecurityException rsaException) {
-
-            // if RSA fails, try loading it as EC
-            try {
-                keyMang.getPublicKey(alias);
-                return "ECDSA";
-
-            } catch (GeneralSecurityException ecException) {
-                rsaException.addSuppressed(ecException);
-                throw rsaException;
-            }
         }
     }
 

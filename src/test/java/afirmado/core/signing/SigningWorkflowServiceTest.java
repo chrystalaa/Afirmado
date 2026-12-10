@@ -271,6 +271,34 @@ public class SigningWorkflowServiceTest {
         );
     }
 
+    @Test
+    // tests automatic signature algorithm resolution for RSA keys
+    void testAutomaticRSASigning() throws Exception {
+
+        SigningResult result = workflowService.signDocument(
+                documentId,
+                "test-rsa-key",
+                rsaKeyPair.getPrivate()
+        );
+
+        assertEquals("RSA", result.algorithm());
+        assertTrue(result.signature().length > 0);
+    }
+
+    @Test
+    // tests automatic signature algorithm resolution for EC keys
+    void testAutomaticECDSASigning() throws Exception {
+
+        SigningResult result = workflowService.signDocument(
+                documentId,
+                "test-ecdsa-key",
+                ecdsaKeyPair.getPrivate()
+        );
+
+        assertEquals("ECDSA", result.algorithm());
+        assertTrue(result.signature().length > 0);
+    }
+
     // temporary repository used only for unit testing
     private static class InMemoryDocumentRepository
             implements DocumentRepository {

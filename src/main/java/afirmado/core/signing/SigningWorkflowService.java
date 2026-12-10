@@ -104,4 +104,24 @@ public class SigningWorkflowService {
             signature
         );
     }
+
+    /**
+     * Signs a stored document by automatically resolving
+     * the signature algorithm from the supplied private key.
+     */
+    public SigningResult signDocument(
+            long documentId,
+            String keyAlias,
+            PrivateKey privateKey
+    ) throws GeneralSecurityException {
+
+        String algorithm = serviceSelector.resolveSignatureAlgorithm(privateKey);
+
+        return signDocument(
+                documentId,
+                keyAlias,
+                algorithm,
+                privateKey
+        );
+    }
 }
