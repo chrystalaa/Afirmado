@@ -196,8 +196,7 @@ public class VerificationWorkflowServiceTest {
             PrivateKey privateKey =
                     new KeyManagementService().getPrivateKey(
                             alias,
-                            "TestPassword123".toCharArray(),
-                            keyAlgorithm
+                            "TestPassword123".toCharArray()
                     );
 
             // generate the digital signature

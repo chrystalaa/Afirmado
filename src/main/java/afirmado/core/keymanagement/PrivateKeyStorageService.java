@@ -22,6 +22,8 @@ public class PrivateKeyStorageService {
     private final SecureRandom rng;
     private final int iterations;
 
+    private static final String[] SUPPORTED_ALGORITHMS = {"RSA", "EC"};
+    
     public PrivateKeyStorageService() {
         this(new PBKDF2KeyDeriver(), new AESCBCCipher(), new PBES2KeyCodec(),
              new SecureRandom(), DEFAULT_ITERATION_COUNT);
@@ -46,17 +48,23 @@ public class PrivateKeyStorageService {
         }
     }
 
-    // Decrypts the blob and rebuilds the key using the given KeyFactory algorithm (e.g. "RSA", "EC"). 
-    public PrivateKey loadKey(byte[] blob, char[] password, String algo) throws GeneralSecurityException {
+    public PrivateKey loadKey(byte[] blob, char[] password) throws GeneralSecurityException {
         byte[] pkcs8 = decryptPkcs8(blob, password);
         try {
-            return KeyFactory.getInstance(algo).generatePrivate(new PKCS8EncodedKeySpec(pkcs8));
-        } catch (InvalidKeySpecException e) {
-            throw new KeyTypeMismatchException();    // wrong algo (or the rare garbage-after-wrong-password case)
+            PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(pkcs8);
+            for (String algorithm : SUPPORTED_ALGORITHMS) {
+                try {
+                    return KeyFactory.getInstance(algorithm).generatePrivate(spec);
+                } catch (InvalidKeySpecException ignored) {
+                    // Continue iterating
+                }
+            }
+            throw new KeyTypeMismatchException();
         } finally {
             Arrays.fill(pkcs8, (byte) 0);
         }
     }
+
 
     /** Re-encrypts the stored key under a new password (fresh salt and IV). Returns the new blob. */
     public byte[] changePassword(byte[] blob, char[] oldPassword, char[] newPassword)
