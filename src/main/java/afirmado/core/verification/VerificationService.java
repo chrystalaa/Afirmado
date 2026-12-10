@@ -290,4 +290,12 @@ public class VerificationService {
     public String resolveSignatureAlgorithm(PublicKey publicKey) {
         return signatureServiceSelector.resolveSignatureAlgorithm(publicKey);
     }
+
+    /**
+     * Checks whether the key algorithm is supported
+     * for signature verification.
+     */
+    public boolean isSupportedKeyAlgorithm(String keyAlgorithm) {
+        return signatureServiceSelector.isSupportedKeyAlgorithm(keyAlgorithm);
+    }
 }

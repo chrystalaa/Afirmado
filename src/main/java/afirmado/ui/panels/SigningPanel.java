@@ -1,20 +1,12 @@
 package afirmado.ui.panels;
 
-import afirmado.core.document.DocumentManagement;
-import afirmado.core.document.StoredDocument;
-import afirmado.core.keymanagement.KeyManagementService;
-import afirmado.core.signing.HashingService;
-import afirmado.core.signing.SigningResult;
-import afirmado.core.signing.SigningWorkflowService;
-import afirmado.ui.UITheme;
-import afirmado.ui.components.common.FileDropzone;
-import afirmado.ui.components.common.ModernButton;
-import afirmado.ui.components.common.RoundedInputWrapper;
-import afirmado.ui.components.common.RoundedPanel;
-import afirmado.ui.components.common.StatusDot;
-import afirmado.ui.components.common.StepHeader;
-import afirmado.ui.components.signing.AlgorithmCard;
-import static afirmado.ui.components.common.FormStyle.*;
+import static afirmado.ui.components.common.FormStyle.AMBER_TEXT;
+import static afirmado.ui.components.common.FormStyle.BORDER_SUBTLE;
+import static afirmado.ui.components.common.FormStyle.CARD_SURFACE;
+import static afirmado.ui.components.common.FormStyle.STATUS_ERROR;
+import static afirmado.ui.components.common.FormStyle.STATUS_READY;
+import static afirmado.ui.components.common.FormStyle.TEAL_HOVER;
+import static afirmado.ui.components.common.FormStyle.TEAL_PRIMARY;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -37,6 +29,8 @@ import java.nio.file.Files;
 import java.security.PrivateKey;
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -56,6 +50,22 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
+import afirmado.core.document.DocumentManagement;
+import afirmado.core.document.StoredDocument;
+import afirmado.core.keymanagement.KeyManagementService;
+import afirmado.core.signing.HashingService;
+import afirmado.core.signing.SignatureServiceSelector.AlgorithmInfo;
+import afirmado.core.signing.SigningResult;
+import afirmado.core.signing.SigningWorkflowService;
+import afirmado.ui.UITheme;
+import afirmado.ui.components.common.FileDropzone;
+import afirmado.ui.components.common.ModernButton;
+import afirmado.ui.components.common.RoundedInputWrapper;
+import afirmado.ui.components.common.RoundedPanel;
+import afirmado.ui.components.common.StatusDot;
+import afirmado.ui.components.common.StepHeader;
+import afirmado.ui.components.signing.AlgorithmCard;
+
 public class SigningPanel extends JPanel {
 
     private final SigningWorkflowService signingWorkflow;
@@ -63,9 +73,11 @@ public class SigningPanel extends JPanel {
     private final KeyManagementService keyMang;
 
     private long selectedDocumentId = -1;
+    
     // directory where <alias>.key and <alias>.pub files are stored
-    private static final String KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/private";
-
+    private static final String PRIVATE_KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/private";
+    private static final String PUBLIC_KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/public";
+    
     // core UI components
     private JLabel titleLabel;                          // displays the main heading
     private JLabel subtitleLabel;                       // displays short description
@@ -93,8 +105,8 @@ public class SigningPanel extends JPanel {
 
     // step 3: conditional algorithm cards (shown only when alias does NOT have an existing key)
     private JPanel algorithmSectionPanel;               // wrapper panel toggled based on alias existence
-    private AlgorithmCard rsaCard;                      // selectable card for RSA key generation
-    private AlgorithmCard ecdsaCard;                    // selectable card for ECDSA key generation
+    private final Map<String, AlgorithmCard> 
+            algorithmCards = new LinkedHashMap<>();    // selectable card for registered algos
 
     // footer & CTA
     private StatusDot statusDot;                        // colored indicator dot for current status
@@ -135,7 +147,9 @@ public class SigningPanel extends JPanel {
         // backing controls for existing service integration
         documentField = new JTextField();
         documentField.setEditable(false);                                                   // prevents manually editing its contents
-        algorithmComboBox = new JComboBox<String>(new String[]{"RSA", "ECDSA"});            // creates dropdown containing 2 options
+        algorithmComboBox = new JComboBox<>(
+            signingWorkflow.getSupportedSignatureAlgorithms().toArray(String[]::new)          // creates dropdown for registered algorithms
+        );
 
         // step 1: dropzone elements with provided information about document selection
         dropTitleLabel = new JLabel("Drag & drop your document here, or click to browse");
@@ -210,21 +224,20 @@ public class SigningPanel extends JPanel {
         passwordContainer.add(togglePasswordButton, BorderLayout.EAST);
 
         // step 3: side-by-side algorithm cards (shown only when alias has NO existing key)
-        // creates the RSA selection card
-        rsaCard = new AlgorithmCard(
-                "RSA",
-                "RSA / SHA-256",
-                "2048-bit",
-                "Generate new RSA key pair for broad PKI compatibility"
-        );
-        // creates the ECDSA selection card
-        ecdsaCard = new AlgorithmCard(
-                "ECDSA",
-                "ECDSA / SHA-256",
-                "P-256 Curve",
-                "Generate new ECDSA key pair with compact signatures"
-        );
-        rsaCard.setSelected(true);      // default selected algorithm
+        // dynamically create a card for each supported algorithm
+        for (int i = 0; i < algorithmComboBox.getItemCount(); i++) {
+            String algorithm = algorithmComboBox.getItemAt(i);
+            AlgorithmInfo info = signingWorkflow.getAlgorithmInfo(algorithm);
+            AlgorithmCard card = new AlgorithmCard(
+                algorithm,
+                info.title(),
+                info.parameters(),
+                info.description()
+            );
+
+            card.setSelected(i == 0);
+            algorithmCards.put(algorithm, card);
+        }
 
         // footer & primary CTA button
         statusDot = new StatusDot(STATUS_READY);
@@ -271,20 +284,16 @@ public class SigningPanel extends JPanel {
             }
         });
 
-        // makes the RSA card respond to mouse interaction
-        rsaCard.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent e) {
-                selectAlgorithm("RSA");
-            }
-        });
+        // attach selection behavior to every algorithm card
+        algorithmCards.forEach((algorithm, card) -> {
 
-        // makes the ECDSA card respond to mouse interaction
-        ecdsaCard.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent e) {
-                selectAlgorithm("ECDSA");
-            }
+            card.addMouseListener(new MouseAdapter() {
+
+                @Override
+                public void mousePressed(MouseEvent e) {
+                    selectAlgorithm(algorithm);
+                }
+            });
         });
 
         // connect buttons to their respective methods
@@ -388,12 +397,12 @@ public class SigningPanel extends JPanel {
 
     // returns the expected private key file path for a given alias (e.g., keys/gail_001.key)
     public File getPrivateKeyFile(String alias) {
-        return new File(KEY_STORAGE_DIR, sanitizeAlias(alias) + ".key");
+        return new File(PRIVATE_KEY_STORAGE_DIR, sanitizeAlias(alias) + ".key");
     }
 
     // returns the expected public key file path for a given alias (e.g., keys/gail_001.pub)
     public File getPublicKeyFile(String alias) {
-        return new File(KEY_STORAGE_DIR, sanitizeAlias(alias) + ".pub");
+        return new File(PUBLIC_KEY_STORAGE_DIR, sanitizeAlias(alias) + ".pub");
     }
 
     // keeps only safe filename characters for aliases (letters, numbers, underscore, hyphen)
@@ -401,12 +410,18 @@ public class SigningPanel extends JPanel {
         return alias.replaceAll("[^a-zA-Z0-9_-]", "");
     }
 
-    // synchronizes the algorithm selection across the gui
+    // synchronizes the selected algorithm with the backing dropdown and selection cards
     private void selectAlgorithm(String algo) {
-        algorithmComboBox.setSelectedItem(algo);                        // updates the dropdown to match the selected card
-        rsaCard.setSelected("RSA".equals(algo));
-        ecdsaCard.setSelected("ECDSA".equals(algo));
-        setStatus("New key pair algorithm set to " + algo + ".", STATUS_READY, false);
+        if (!algorithmCards.containsKey(algo)) { return; }
+
+        algorithmComboBox.setSelectedItem(algo);
+        algorithmCards.forEach((algorithm, card) -> card.setSelected(algorithm.equals(algo)));
+
+        setStatus(
+            "New key pair algorithm set to " + algo + ".",
+            STATUS_READY,
+            false
+        );
     }
 
     // opens the computer's file selection window
@@ -595,9 +610,7 @@ public class SigningPanel extends JPanel {
                     return;
                 }
 
-                String keyAlgorithm = chosenAlgo.equalsIgnoreCase("ECDSA")
-                    ? "EC"
-                    : "RSA";
+                String keyAlgorithm = signingWorkflow.resolveKeyAlgorithm(chosenAlgo);
 
                 System.out.println("STEP 1: Generating keys...");
 
@@ -841,13 +854,16 @@ public class SigningPanel extends JPanel {
         algorithmSectionPanel.setOpaque(false);
         algorithmSectionPanel.add(new StepHeader("3", "Choose a Signature Algorithm for New Key Pair"), BorderLayout.NORTH);
 
-        rsaCard.setBorder(new EmptyBorder(12, 16, 12, 16));
-        ecdsaCard.setBorder(new EmptyBorder(12, 16, 12, 16));
-
-        JPanel algoGrid = new JPanel(new GridLayout(1, 2, 14, 0));
+        // dynamically arrange algorithm cards in two columns
+        JPanel algoGrid = new JPanel(
+            new GridLayout(0, 2, 14, 10)
+        );
         algoGrid.setOpaque(false);
-        algoGrid.add(rsaCard);
-        algoGrid.add(ecdsaCard);
+        for (AlgorithmCard card : algorithmCards.values()) {
+            card.setBorder(new EmptyBorder(12, 16, 12, 16));
+            algoGrid.add(card);
+        }
+
         algorithmSectionPanel.add(algoGrid, BorderLayout.CENTER);
         algorithmSectionPanel.setVisible(false);        // hidden until a new/unknown alias is typed
 
