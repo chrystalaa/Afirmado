@@ -20,6 +20,7 @@ public class SignatureServiceSelector {
     
     private final Map<String, SignatureFactory> factories = new HashMap<>();
     private final Map<String, String> keyAlgorithms = new HashMap<>();
+    private final Map<String, String> signatureAlgorithms = new HashMap<>();
 
     /**
      * Registers the default algorithms supported by Afirmado.
@@ -69,6 +70,7 @@ public class SignatureServiceSelector {
 
         for (String name : names) {
             factories.put(name, factory);
+            signatureAlgorithms.put(name, keyName);
         }
 
         keyAlgorithms.put(keyName, signatureName);
@@ -103,6 +105,24 @@ public class SignatureServiceSelector {
         }
         
         return algorithm;
+    }
+
+    /**
+     * Resolves the key algorithm required by a registered
+     * signature algorithm.
+     */
+    public String resolveKeyAlgorithm(String signatureAlgorithm) {
+
+        String keyAlgorithm =
+                signatureAlgorithms.get(normalize(signatureAlgorithm));
+
+        if (keyAlgorithm == null) {
+            throw new IllegalArgumentException(
+                    "Unsupported signature algorithm: "
+                            + signatureAlgorithm);
+        }
+
+        return keyAlgorithm;
     }
 
     /**

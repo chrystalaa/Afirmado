@@ -124,4 +124,12 @@ public class SigningWorkflowService {
                 privateKey
         );
     }
+
+    /**
+     * Determines the key algorithm required for
+     * the selected signature algorithm.
+     */
+    public String resolveKeyAlgorithm(String signatureAlgorithm) {
+        return serviceSelector.resolveKeyAlgorithm(signatureAlgorithm);
+    }
 }

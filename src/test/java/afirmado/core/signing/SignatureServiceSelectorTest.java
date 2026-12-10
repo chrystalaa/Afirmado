@@ -89,5 +89,52 @@ public class SignatureServiceSelectorTest {
         SignatureService service = selector.createService("TEST-SIGNATURE");
 
         assertInstanceOf(RSASignatureService.class, service);
+        assertEquals(
+                "TEST-KEY",
+                selector.resolveKeyAlgorithm("TEST-SIGNATURE")
+        );
+    }
+
+    @Test
+    // tests signature-to-key algorithm mapping for RSA
+    void testResolveRSAKeyAlgorithm() {
+        SignatureServiceSelector selector =
+                new SignatureServiceSelector();
+
+        assertEquals("RSA", selector.resolveKeyAlgorithm("RSA"));
+    }
+
+    @Test
+    // tests signature-to-key algorithm mapping for ECDSA
+    void testResolveECKeyAlgorithm() {
+        SignatureServiceSelector selector =
+                new SignatureServiceSelector();
+
+        assertEquals("EC", selector.resolveKeyAlgorithm("ECDSA"));
+    }
+
+    @Test
+    // tests mapping through registered algorithm aliases
+    void testResolveKeyAlgorithmFromAlias() {
+        SignatureServiceSelector selector =
+                new SignatureServiceSelector();
+
+        assertEquals("RSA",
+                selector.resolveKeyAlgorithm("SHA256withRSA"));
+
+        assertEquals("EC",
+                selector.resolveKeyAlgorithm("SHA256withECDSA"));
+    }
+
+    @Test
+    // tests rejection of unregistered signature algorithms
+    void testResolveUnsupportedKeyAlgorithm() {
+        SignatureServiceSelector selector =
+                new SignatureServiceSelector();
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> selector.resolveKeyAlgorithm("Unsupported")
+        );
     }
 }

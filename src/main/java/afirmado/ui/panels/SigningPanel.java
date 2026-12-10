@@ -595,9 +595,7 @@ public class SigningPanel extends JPanel {
                     return;
                 }
 
-                String keyAlgorithm = chosenAlgo.equalsIgnoreCase("ECDSA")
-                    ? "EC"
-                    : "RSA";
+                String keyAlgorithm = signingWorkflow.resolveKeyAlgorithm(chosenAlgo);
 
                 System.out.println("STEP 1: Generating keys...");
 
