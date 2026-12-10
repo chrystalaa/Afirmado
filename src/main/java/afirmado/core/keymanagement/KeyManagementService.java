@@ -4,12 +4,17 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.PublicKey;
 import java.security.PrivateKey;
+
+import afirmado.events.AppEvent;
+import afirmado.events.AppEventType;
+import afirmado.events.EventPublisher;
 
 
 /**
@@ -27,6 +32,22 @@ public class KeyManagementService {
     // Initialization of respective key storage services
     private static final PublicKeyStorageService pubStorage = new PublicKeyStorageService();
     private static final PrivateKeyStorageService privStorage = new PrivateKeyStorageService();
+    private final EventPublisher eventPublisher;
+
+    public KeyManagementService() {
+        this(new EventPublisher());
+    }
+
+    public KeyManagementService(EventPublisher eventPublisher) {
+        this.eventPublisher = Objects.requireNonNull(eventPublisher);
+    }
+
+    private void publishKeyEvent(AppEventType type, String alias, String description) {
+        // Only record valid alias text, never passwords, key bytes or exception details.
+        String subject = alias != null && VALID_ALIAS_PATTERN.matcher(alias).matches()
+                ? alias : null;
+        eventPublisher.publish(new AppEvent(type, description, null, subject, description));
+    }
 
     /**Initiates asymmetric key creation by creating a key pair using
      * the indicated algorithm. Receives an alias for keystore and password 
@@ -73,6 +94,10 @@ public class KeyManagementService {
             // Empty private key
             Arrays.fill(privBlob, (byte) 0);
         }
+
+        // Publish only when both key files have been saved.
+        publishKeyEvent(AppEventType.KEY_PAIR_GENERATED, alias,
+                "Local key pair generated.");
     }
 
     /** Gets the {@link java.security.PublicKey} based on a given key alias. */
@@ -84,8 +109,19 @@ public class KeyManagementService {
 
      /** Gets the {@link java.security.PrivateKey} based on a given key alias. */
     public PrivateKey getPrivateKey(String alias, char[] password) throws GeneralSecurityException, IOException {
-        byte[] blob = getByAlias(alias, "private");
-        return privStorage.loadKey(blob, password);
+        PrivateKey key;
+        try {
+            byte[] blob = getByAlias(alias, "private");
+            key = privStorage.loadKey(blob, password);
+        } catch (GeneralSecurityException | IOException | RuntimeException e) {
+            publishKeyEvent(AppEventType.PRIVATE_KEY_ACCESS_DENIED, alias,
+                    "Private key could not be unlocked.");
+            throw e;
+        }
+
+        publishKeyEvent(AppEventType.PRIVATE_KEY_UNLOCKED, alias,
+                "Private key unlocked.");
+        return key;
     }
 
      /** Authorized deletion of the keypair using alias and password. */

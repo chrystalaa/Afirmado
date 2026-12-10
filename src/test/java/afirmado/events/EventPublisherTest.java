@@ -93,6 +93,17 @@ public class EventPublisherTest {
                 eventPublisher.publish(event));
     }
 
+    @Test
+    void testObserverFailureDoesNotPreventOtherNotifications() {
+        List<AppEvent> receivedEvents = new ArrayList<>();
+        eventPublisher.addListener(ignored -> { throw new IllegalStateException("Test failure"); });
+        eventPublisher.addListener(receivedEvents::add);
+
+        assertDoesNotThrow(() -> eventPublisher.publish(event));
+        assertEquals(1, receivedEvents.size());
+        assertSame(event, receivedEvents.get(0));
+    }
+
     @Test // TC05
     void testPassOriginalEventToListener() {
 

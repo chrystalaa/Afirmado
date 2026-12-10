@@ -7,11 +7,20 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import afirmado.audit.ActivityManagement;
+import afirmado.audit.ActivityRecord;
+import afirmado.audit.ActivityStatus;
+import afirmado.audit.ActivityType;
+import afirmado.audit.AuditLogger;
+import afirmado.events.EventPublisher;
+import afirmado.persistence.repository.SqlActivityRepository;
 
 public class KeyManagementServiceTest {
     private String originalDirectory;
@@ -40,6 +49,32 @@ public class KeyManagementServiceTest {
 
     private static void makeKey(KeyManagementService keyMang, String algo) throws GeneralSecurityException, IOException{
         keyMang.createPersistentKey("bob", pw(), algo);
+    }
+
+    @Test
+    void testKeyManagementAuditRecords() throws Exception {
+        ActivityManagement activities = new ActivityManagement(new SqlActivityRepository(
+                Path.of(KeyManagementService.directory, "audit.db").toString()));
+        EventPublisher publisher = new EventPublisher();
+        publisher.addListener(new AuditLogger(activities));
+        KeyManagementService service = new KeyManagementService(publisher);
+        String alias = "audit-key";
+
+        service.createPersistentKey(alias, pw(), RSA);
+        assertNotNull(service.getPrivateKey(alias, pw()));
+        assertThrows(GeneralSecurityException.class,
+                () -> service.getPrivateKey(alias, "wrong-password".toCharArray()));
+
+        List<ActivityRecord> records = activities.listActivities();
+        assertEquals(3, records.size());
+        assertTrue(records.stream().allMatch(record -> record.documentId() == null));
+        assertTrue(records.stream().allMatch(record -> alias.equals(record.subject())));
+        assertEquals(1L, records.stream().filter(record -> record.activity() == ActivityType.KEY_GENERATION
+                && record.status() == ActivityStatus.SUCCESS).count());
+        assertEquals(1L, records.stream().filter(record -> record.activity() == ActivityType.KEY_ACCESS
+                && record.status() == ActivityStatus.SUCCESS).count());
+        assertEquals(1L, records.stream().filter(record -> record.activity() == ActivityType.KEY_ACCESS
+                && record.status() == ActivityStatus.FAILURE).count());
     }
 
     @Test 
