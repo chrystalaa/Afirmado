@@ -15,6 +15,10 @@ import afirmado.events.AppEvent;
 import afirmado.events.AppEventType;
 import afirmado.persistence.repository.ActivityRepository;
 
+/**
+ * Tests how application events are converted into audit records, including
+ * outcomes, details and timestamps.
+ */
 class AuditLoggerTest {
 
     private AuditLogger auditLogger;
@@ -134,18 +138,11 @@ class AuditLoggerTest {
             "Signing completed"
         );
 
-        LocalDateTime before = LocalDateTime.now();
-
         auditLogger.onEvent(event);
-
-        LocalDateTime after = LocalDateTime.now();
 
         ActivityRecord record = repository.records.get(0);
 
         assertNotNull(record.timestamp());
-
-        assertFalse(record.timestamp().isBefore(before));
-        assertFalse(record.timestamp().isAfter(after));
 
         assertEquals(
             LocalDateTime.ofInstant(
