@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
+import java.util.regex.Pattern;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
@@ -16,6 +17,9 @@ import java.security.PrivateKey;
  * Administrative actions include changing key alias, password, deletion.
  */
 public class KeyManagementService {
+
+    private static final Pattern VALID_ALIAS_PATTERN = Pattern.compile("^[a-zA-Z0-9_-]{1,64}$");
+
 
     // Directory of keystore
     static String directory = "src/main/java/afirmado/persistence/keystore/";
@@ -34,6 +38,10 @@ public class KeyManagementService {
      */
     public void createPersistentKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
 
+        validateAlias(alias);
+        if (password == null || password.length == 0) { throw new IllegalArgumentException("Password cannot be empty."); }
+
+
         // Generates random asymmetric keypair
         KeyPair pair = KeyPairFactory.generateKeyPair(algo);
 
@@ -41,7 +49,6 @@ public class KeyManagementService {
         PrivateKey privateKey = pair.getPrivate();
         PublicKey publicKey = pair.getPublic();
 
-        // Encrypts using PBES2 standards
         byte[] privBlob = privStorage.storeKey(privateKey, password);
         
         // Stores key directly as .pub bytecode for referencing
@@ -95,6 +102,7 @@ public class KeyManagementService {
 
     /** Changes names of the stored files given a new alias. */
     public void changeAlias(String alias, String newAlias) throws IOException {
+        validateAlias(newAlias);
         if (alias.equals(newAlias)) throw new IllegalArgumentException("New name is the same as the old one.");
 
         // Set directories 
@@ -162,4 +170,17 @@ public class KeyManagementService {
     /**Create a public path using given alias */
     private Path pubPath(String alias)  { return Path.of(directory, "public",  alias + ".pub"); }
 
+    private void validateAlias(String alias) {
+        if (!VALID_ALIAS_PATTERN.matcher(alias).matches()) {
+            throw new IllegalArgumentException("Invalid characters in provided alias.");
+        }
+
+        if (alias == null || alias.isBlank()) {
+            throw new IllegalArgumentException("Alias is blank or empty.");
+        }
+
+        if (Files.exists(pubPath(alias)) || Files.exists(privPath(alias))) {
+            throw new IllegalArgumentException("Key already exists with same alias");
+        }
+    }
 }
