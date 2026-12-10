@@ -10,10 +10,14 @@ import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.spec.ECGenParameterSpec;
 
+import javax.crypto.BadPaddingException;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import afirmado.exceptions.keymanagement.KeyTypeMismatchException;
 
 public class KeyManagementServiceTest {
     private String originalDirectory;
@@ -83,8 +87,9 @@ public class KeyManagementServiceTest {
     }
 
     @Test
-    void privateKey_wrongPassGetter_RSA() throws GeneralSecurityException, IOException {
-        
+    void privateKey_wrongPassGetter_RSA()
+            throws GeneralSecurityException, IOException {
+
         char[] wrongPass = "lol".toCharArray();
 
         KeyPairGenerator g = KeyPairGenerator.getInstance(RSA);
@@ -93,6 +98,17 @@ public class KeyManagementServiceTest {
 
         byte[] blob = privStorage.storeKey(original, pw());
 
-        assertThrows(javax.crypto.BadPaddingException.class, () -> privStorage.loadKey(blob, wrongPass));
+        // Reject incorrect passwords regardless of whether
+        // decryption or private key reconstruction fails.
+        Exception exception = assertThrows(
+            Exception.class,
+            () -> privStorage.loadKey(blob, wrongPass)
+        );
+
+        assertTrue(
+            exception instanceof BadPaddingException
+            || exception instanceof KeyTypeMismatchException,
+            "Private key retrieval must reject an incorrect password."
+        );
     }
 }
