@@ -79,6 +79,9 @@ public class AuditLogger implements AppEventListener {
             case KEY_PAIR_GENERATED ->
                 ActivityType.KEY_GENERATION;
 
+            case PRIVATE_KEY_UNLOCKED, PRIVATE_KEY_ACCESS_DENIED ->
+                ActivityType.KEY_ACCESS;
+
             // Ignore unsupported events for now.
             default -> null;
         };
@@ -89,7 +92,7 @@ public class AuditLogger implements AppEventListener {
 
         return switch (type) {
 
-            case SIGNING_FAILED, VERIFICATION_FAILED ->
+            case SIGNING_FAILED, VERIFICATION_FAILED, PRIVATE_KEY_ACCESS_DENIED ->
                 ActivityStatus.FAILURE;
 
             default ->

@@ -18,6 +18,15 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
+import afirmado.audit.ActivityManagement;
+import afirmado.audit.ActivityRecord;
+import afirmado.audit.ActivityStatus;
+import afirmado.audit.ActivityType;
+import afirmado.audit.AuditLogger;
+import afirmado.events.EventPublisher;
+import afirmado.persistence.repository.SqlActivityRepository;
 
 import afirmado.core.document.Document;
 import afirmado.core.document.DocumentManagement;
@@ -81,6 +90,27 @@ public class SigningWorkflowServiceTest {
             documentManagement.addDocument(content);
 
         documentId = stored.id();
+    }
+
+    @Test
+    void testSigningAuditRecords(@TempDir Path tempDir) throws Exception {
+        ActivityManagement activities = new ActivityManagement(
+                new SqlActivityRepository(tempDir.resolve("audit.db").toString()));
+        EventPublisher publisher = new EventPublisher();
+        publisher.addListener(new AuditLogger(activities));
+        SigningWorkflowService workflow = new SigningWorkflowService(
+                documentManagement, new HashingService(), new SignatureServiceSelector(), publisher);
+
+        workflow.signDocument(documentId, "audit-rsa", rsaKeyPair.getPrivate());
+        assertThrows(IllegalStateException.class,
+                () -> workflow.signDocument(documentId, "audit-rsa", rsaKeyPair.getPrivate()));
+
+        List<ActivityRecord> records = activities.listActivitiesByDocument(documentId);
+        assertEquals(2, records.size());
+        assertTrue(records.stream().allMatch(record -> record.activity() == ActivityType.SIGNING));
+        assertTrue(records.stream().allMatch(record -> "audit-rsa".equals(record.subject())));
+        assertEquals(1L, records.stream().filter(record -> record.status() == ActivityStatus.SUCCESS).count());
+        assertEquals(1L, records.stream().filter(record -> record.status() == ActivityStatus.FAILURE).count());
     }
 
     // tests whether a document can be signed using RSA

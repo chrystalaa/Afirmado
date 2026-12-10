@@ -76,7 +76,7 @@ public class Main {
                             verificationService
                     );
 
-            KeyManagementService keyMang = new KeyManagementService();
+            KeyManagementService keyMang = new KeyManagementService(eventPublisher);
 
             MainFrame mainFrame = new MainFrame(
                     documentManagement,
@@ -85,7 +85,8 @@ public class Main {
                     verificationWorkflowService,
                     keyMang,
                     reportRepository,
-                    signatureServiceSelector
+                    signatureServiceSelector,
+                    eventPublisher
             );
 
             mainFrame.setVisible(true);

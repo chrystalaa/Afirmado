@@ -14,19 +14,32 @@ import afirmado.core.document.StoredDocument;
 import afirmado.core.keymanagement.KeyPairFactory;
 import afirmado.core.signing.SignatureServiceSelector.AlgorithmInfo;
 import afirmado.core.signature.SignatureRecord;
+import afirmado.events.AppEvent;
+import afirmado.events.AppEventType;
+import afirmado.events.EventPublisher;
 
 public class SigningWorkflowService {
 
     private final DocumentManagement documentManagement;
     private final HashingService hashingService;
     private final SignatureServiceSelector serviceSelector;
+    private final EventPublisher eventPublisher;
 
     // initializes the required services
     public SigningWorkflowService(
             DocumentManagement documentManagement,
             HashingService hashingService,
             SignatureServiceSelector serviceSelector) {
+        this(documentManagement, hashingService, serviceSelector, new EventPublisher());
+    }
 
+    public SigningWorkflowService(
+            DocumentManagement documentManagement,
+            HashingService hashingService,
+            SignatureServiceSelector serviceSelector,
+            EventPublisher eventPublisher) {
+
+        this.eventPublisher = Objects.requireNonNull(eventPublisher);
         this.documentManagement = Objects.requireNonNull(
             documentManagement, "Document management is required."
         );
@@ -46,6 +59,23 @@ public class SigningWorkflowService {
             String keyAlias,
             String algorithm,
             PrivateKey privateKey
+    ) throws GeneralSecurityException {
+        SigningResult result;
+        try {
+            result = signAndStore(documentId, keyAlias, algorithm, privateKey);
+        } catch (GeneralSecurityException | RuntimeException e) {
+            publishSigningEvent(AppEventType.SIGNING_FAILED, documentId, keyAlias,
+                    "Document signing failed.");
+            throw e;
+        }
+        // Publish only after the signature has been stored successfully.
+        publishSigningEvent(AppEventType.DOCUMENT_SIGNED, documentId, keyAlias,
+                "Document signed and signature stored.");
+        return result;
+    }
+
+    private SigningResult signAndStore(
+            long documentId, String keyAlias, String algorithm, PrivateKey privateKey
     ) throws GeneralSecurityException {
 
         if (algorithm == null || algorithm.isBlank()) {
@@ -119,7 +149,14 @@ public class SigningWorkflowService {
             PrivateKey privateKey
     ) throws GeneralSecurityException {
 
-        String algorithm = serviceSelector.resolveSignatureAlgorithm(privateKey);
+        String algorithm;
+        try {
+            algorithm = serviceSelector.resolveSignatureAlgorithm(privateKey);
+        } catch (RuntimeException e) {
+            publishSigningEvent(AppEventType.SIGNING_FAILED, documentId, keyAlias,
+                    "Signature algorithm could not be resolved.");
+            throw e;
+        }
 
         return signDocument(
                 documentId,
@@ -127,6 +164,12 @@ public class SigningWorkflowService {
                 algorithm,
                 privateKey
         );
+    }
+
+    private void publishSigningEvent(AppEventType type, long documentId,
+            String keyAlias, String description) {
+        eventPublisher.publish(new AppEvent(type, description, documentId,
+                keyAlias, description));
     }
 
     /**

@@ -12,6 +12,7 @@ import afirmado.core.signing.SignatureServiceSelector;
 import afirmado.core.signing.SigningWorkflowService;
 
 import afirmado.core.verification.VerificationWorkflowService;
+import afirmado.events.EventPublisher;
 
 import afirmado.ui.panels.KeyManagementPanel;
 import afirmado.ui.panels.NavigationPanel;
@@ -63,7 +64,8 @@ public class MainFrame extends JFrame {
             VerificationWorkflowService verificationWorkflow,
             KeyManagementService keyMang,
             ReportRepository reportRepository,
-            SignatureServiceSelector signatureServiceSelector
+            SignatureServiceSelector signatureServiceSelector,
+            EventPublisher eventPublisher
         ) {
 
         this.documents = documents;
@@ -77,7 +79,8 @@ public class MainFrame extends JFrame {
         this.signingWorkflow = new SigningWorkflowService(
             documents,
             new HashingService(),
-            signatureServiceSelector
+            signatureServiceSelector,
+            eventPublisher
         );
 
         setTitle("Afirmado");
