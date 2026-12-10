@@ -1,32 +1,26 @@
 package afirmado;
 
-import afirmado.ui.MainFrame;
-import afirmado.ui.UITheme;
-
-import afirmado.core.signing.HashingService;
-import afirmado.core.signing.SignatureServiceSelector;
-import afirmado.core.document.DocumentManagement;
-import afirmado.core.keymanagement.KeyManagementService;
-import afirmado.core.verification.VerificationService;
-import afirmado.core.verification.VerificationWorkflowService;
+import javax.swing.SwingUtilities;
 
 import afirmado.audit.ActivityManagement;
 import afirmado.audit.AuditLogger;
-
+import afirmado.core.document.DocumentManagement;
+import afirmado.core.keymanagement.KeyManagementService;
+import afirmado.core.signing.HashingService;
+import afirmado.core.signing.SignatureServiceSelector;
+import afirmado.core.verification.VerificationService;
+import afirmado.core.verification.VerificationWorkflowService;
 import afirmado.events.EventPublisher;
-
-import afirmado.persistence.repository.DocumentRepository;
-import afirmado.persistence.repository.SignatureRepository;
 import afirmado.persistence.repository.ActivityRepository;
+import afirmado.persistence.repository.DocumentRepository;
 import afirmado.persistence.repository.ReportRepository;
-
-import afirmado.persistence.repository.SqlDocumentRepository;
-import afirmado.persistence.repository.SqlSignatureRepository;
+import afirmado.persistence.repository.SignatureRepository;
 import afirmado.persistence.repository.SqlActivityRepository;
+import afirmado.persistence.repository.SqlDocumentRepository;
 import afirmado.persistence.repository.SqlReportRepository;
-
-
-import javax.swing.SwingUtilities;
+import afirmado.persistence.repository.SqlSignatureRepository;
+import afirmado.ui.MainFrame;
+import afirmado.ui.UITheme;
 
 public class Main {
 
