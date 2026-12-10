@@ -57,7 +57,7 @@ public class KeyPairFactoryTest {
 
     @Test
     void testRegisterAdditionalAlgorithm() throws Exception {
-
+        PublicKeyStorageService storage = new PublicKeyStorageService();
         KeyPairFactory.registerAlgorithm(
                 "Ed25519",
                 generator -> generator.initialize(
@@ -65,14 +65,18 @@ public class KeyPairFactoryTest {
                 )
         );
 
-        KeyPair pair =
-                KeyPairFactory.generateKeyPair("Ed25519");
+        KeyPair pair = KeyPairFactory.generateKeyPair("Ed25519");
 
-        EdECPublicKey key =
-                assertInstanceOf(EdECPublicKey.class, pair.getPublic());
+        EdECPublicKey key = assertInstanceOf(EdECPublicKey.class, pair.getPublic());
+
+        byte[] blob = storage.storeKey(pair.getPublic());
 
         assertEquals("Ed25519", key.getParams().getName());
         assertNotNull(pair.getPrivate());
+        assertArrayEquals(
+                pair.getPublic().getEncoded(),
+                storage.loadKey(blob).getEncoded()
+        );
     }
 
     @Test

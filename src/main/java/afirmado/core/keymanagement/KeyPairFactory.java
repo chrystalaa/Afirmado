@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.List;
 
 /**
  * Generates key pairs using registered algorithm-specific
@@ -98,5 +99,15 @@ public class KeyPairFactory {
         }
 
         return algorithm.toUpperCase(Locale.ROOT);
+    }
+
+    /**
+     * Returns a snapshot of the registered key algorithms.
+     */
+    public static List<String> getSupportedAlgorithms() {
+        return initializers.keySet()
+                .stream()
+                .sorted()
+                .toList();
     }
 }
