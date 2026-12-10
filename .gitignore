@@ -57,3 +57,6 @@ desktop.ini
 # ========================================
 *.tmp
 *.bak
+
+# Manual testing files
+afirmado_test_files/

@@ -654,8 +654,16 @@ public class SigningPanel extends JPanel {
 
             ex.printStackTrace();
 
+            String errorMessage = "Signing failed. Please try again.";
+
+            if (ex.getMessage() != null &&
+                ex.getMessage().toLowerCase().contains("not properly padded")) {
+
+                errorMessage = "Incorrect password. Unable to access the selected key.";
+            }
+
             setStatus(
-                "Signing failed: " + ex.getMessage(),
+                errorMessage,
                 STATUS_ERROR,
                 true
             );
