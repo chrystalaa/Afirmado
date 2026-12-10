@@ -1,21 +1,12 @@
 package afirmado.ui.panels;
 
-import afirmado.core.document.DocumentManagement;
-import afirmado.core.document.StoredDocument;
-import afirmado.core.keymanagement.KeyManagementService;
-import afirmado.core.signing.HashingService;
-import afirmado.core.signing.SigningResult;
-import afirmado.core.signing.SigningWorkflowService;
-import afirmado.core.signing.SignatureServiceSelector.AlgorithmInfo;
-import afirmado.ui.UITheme;
-import afirmado.ui.components.common.FileDropzone;
-import afirmado.ui.components.common.ModernButton;
-import afirmado.ui.components.common.RoundedInputWrapper;
-import afirmado.ui.components.common.RoundedPanel;
-import afirmado.ui.components.common.StatusDot;
-import afirmado.ui.components.common.StepHeader;
-import afirmado.ui.components.signing.AlgorithmCard;
-import static afirmado.ui.components.common.FormStyle.*;
+import static afirmado.ui.components.common.FormStyle.AMBER_TEXT;
+import static afirmado.ui.components.common.FormStyle.BORDER_SUBTLE;
+import static afirmado.ui.components.common.FormStyle.CARD_SURFACE;
+import static afirmado.ui.components.common.FormStyle.STATUS_ERROR;
+import static afirmado.ui.components.common.FormStyle.STATUS_READY;
+import static afirmado.ui.components.common.FormStyle.TEAL_HOVER;
+import static afirmado.ui.components.common.FormStyle.TEAL_PRIMARY;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -39,7 +30,6 @@ import java.security.PrivateKey;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
@@ -59,6 +49,22 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
+
+import afirmado.core.document.DocumentManagement;
+import afirmado.core.document.StoredDocument;
+import afirmado.core.keymanagement.KeyManagementService;
+import afirmado.core.signing.HashingService;
+import afirmado.core.signing.SignatureServiceSelector.AlgorithmInfo;
+import afirmado.core.signing.SigningResult;
+import afirmado.core.signing.SigningWorkflowService;
+import afirmado.ui.UITheme;
+import afirmado.ui.components.common.FileDropzone;
+import afirmado.ui.components.common.ModernButton;
+import afirmado.ui.components.common.RoundedInputWrapper;
+import afirmado.ui.components.common.RoundedPanel;
+import afirmado.ui.components.common.StatusDot;
+import afirmado.ui.components.common.StepHeader;
+import afirmado.ui.components.signing.AlgorithmCard;
 
 public class SigningPanel extends JPanel {
 
