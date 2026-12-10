@@ -2,6 +2,7 @@ package afirmado.core.keymanagement;
 
 import java.security.KeyPair;
 import java.security.NoSuchAlgorithmException;
+import java.security.PrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.security.interfaces.ECPublicKey;
 import java.security.interfaces.EdECPublicKey;
@@ -57,7 +58,7 @@ public class KeyPairFactoryTest {
 
     @Test
     void testRegisterAdditionalAlgorithm() throws Exception {
-        PublicKeyStorageService storage = new PublicKeyStorageService();
+        
         KeyPairFactory.registerAlgorithm(
                 "Ed25519",
                 generator -> generator.initialize(
@@ -66,16 +67,35 @@ public class KeyPairFactoryTest {
         );
 
         KeyPair pair = KeyPairFactory.generateKeyPair("Ed25519");
-
         EdECPublicKey key = assertInstanceOf(EdECPublicKey.class, pair.getPublic());
-
-        byte[] blob = storage.storeKey(pair.getPublic());
 
         assertEquals("Ed25519", key.getParams().getName());
         assertNotNull(pair.getPrivate());
+        
+
+        // verify that the newly registered algorithm
+        // supports public key storage and reconstruction
+        PublicKeyStorageService storage = new PublicKeyStorageService();
+        byte[] blob = storage.storeKey(pair.getPublic());
         assertArrayEquals(
                 pair.getPublic().getEncoded(),
                 storage.loadKey(blob).getEncoded()
+        );
+
+        // verify that the newly registered algorithm
+        // supports private key storage and reconstruction
+        PrivateKeyStorageService privateStorage = new PrivateKeyStorageService();
+        byte[] encryptedBlob = privateStorage.storeKey(
+                pair.getPrivate(),
+                "TestPassword123".toCharArray()
+        );
+        PrivateKey loadedPrivateKey = privateStorage.loadKey(
+                encryptedBlob,
+                "TestPassword123".toCharArray()
+        );
+        assertArrayEquals(
+                pair.getPrivate().getEncoded(),
+                loadedPrivateKey.getEncoded()
         );
     }
 
