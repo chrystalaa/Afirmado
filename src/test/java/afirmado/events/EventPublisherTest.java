@@ -2,6 +2,7 @@ package afirmado.events;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 import java.util.ArrayList;
@@ -104,5 +105,40 @@ public class EventPublisherTest {
 
         assertEquals(1, receivedEvents.size());
         assertSame(event, receivedEvents.get(0));
+    }
+
+    // TC06 - Verify that duplicate listeners are not registered.
+    @Test
+    void testDoNotRegisterDuplicateListener() {
+
+        List<AppEvent> receivedEvents = new ArrayList<>();
+
+        AppEventListener listener =
+                receivedEvent -> receivedEvents.add(receivedEvent);
+
+        eventPublisher.addListener(listener);
+        eventPublisher.addListener(listener);
+
+        eventPublisher.publish(event);
+
+        assertEquals(1, receivedEvents.size());
+    }
+
+    // TC07 - Verify that null listeners are rejected.
+    @Test
+    void testRejectNullListener() {
+
+        assertThrows(
+                NullPointerException.class,
+                () -> eventPublisher.addListener(null));
+    }
+
+    // TC08 - Verify that null events are rejected.
+    @Test
+    void testRejectNullEvent() {
+
+        assertThrows(
+                NullPointerException.class,
+                () -> eventPublisher.publish(null));
     }
 }
