@@ -93,7 +93,7 @@ public class VerificationService {
      * @param signatureServiceSelector the signature service selector
      * @param reportRepository the optional report repository
      */
-    private VerificationService(
+    public VerificationService(
             EventPublisher eventPublisher,
             HashingService hashingService,
             SignatureServiceSelector signatureServiceSelector,

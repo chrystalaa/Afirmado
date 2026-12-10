@@ -3,6 +3,8 @@ package afirmado;
 import afirmado.ui.MainFrame;
 import afirmado.ui.UITheme;
 
+import afirmado.core.signing.HashingService;
+import afirmado.core.signing.SignatureServiceSelector;
 import afirmado.core.document.DocumentManagement;
 import afirmado.core.keymanagement.KeyManagementService;
 import afirmado.core.verification.VerificationService;
@@ -36,6 +38,9 @@ public class Main {
 
             EventPublisher eventPublisher = new EventPublisher();
 
+            SignatureServiceSelector signatureServiceSelector =
+                    new SignatureServiceSelector();
+
             DocumentRepository documentRepository =
                     new SqlDocumentRepository(databasePath);
 
@@ -66,7 +71,10 @@ public class Main {
             VerificationService verificationService =
                     new VerificationService(
                             eventPublisher,
-                            reportRepository);
+                            new HashingService(),
+                            signatureServiceSelector,
+                            reportRepository
+                    );
 
             VerificationWorkflowService verificationWorkflowService =
                     new VerificationWorkflowService(
@@ -82,7 +90,8 @@ public class Main {
                     activityManagement,
                     verificationWorkflowService,
                     keyMang,
-                    reportRepository
+                    reportRepository,
+                    signatureServiceSelector
             );
 
             mainFrame.setVisible(true);

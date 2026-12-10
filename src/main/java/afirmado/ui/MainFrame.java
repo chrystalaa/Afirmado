@@ -62,7 +62,8 @@ public class MainFrame extends JFrame {
             ActivityManagement activities,
             VerificationWorkflowService verificationWorkflow,
             KeyManagementService keyMang,
-            ReportRepository reportRepository
+            ReportRepository reportRepository,
+            SignatureServiceSelector signatureServiceSelector
         ) {
 
         this.documents = documents;
@@ -76,7 +77,7 @@ public class MainFrame extends JFrame {
         this.signingWorkflow = new SigningWorkflowService(
             documents,
             new HashingService(),
-            new SignatureServiceSelector()
+            signatureServiceSelector
         );
 
         setTitle("Afirmado");

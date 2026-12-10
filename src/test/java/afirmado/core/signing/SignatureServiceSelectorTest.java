@@ -3,7 +3,9 @@ package afirmado.core.signing;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
+import java.security.KeyPairGenerator;
 
 // checks whether your SignatureServiceSelector correctly chooses the appropriate signature 
 // service based on the algorithm provided
@@ -18,6 +20,22 @@ public class SignatureServiceSelectorTest {
         assertInstanceOf(RSASignatureService.class, service);       // check the actual return type
     }
 
+    @Test
+    // tests the resolution of an RSA key to its signature algorithm
+    void testResolveRSAAlgorithm() throws Exception {
+        SignatureServiceSelector selector =
+                new SignatureServiceSelector();
+
+        var keyPair = KeyPairGenerator.getInstance("RSA")
+                .generateKeyPair();
+
+        assertEquals("RSA",
+                selector.resolveSignatureAlgorithm(keyPair.getPublic()));
+
+        assertEquals("RSA",
+                selector.resolveSignatureAlgorithm(keyPair.getPrivate()));
+    }
+
     @Test 
     // tests whether the selector chooses the ECDSA signature service
     public void testSelectECDSA(){
@@ -26,6 +44,22 @@ public class SignatureServiceSelectorTest {
 
         assertNotNull(service);      // checks that the service exists
         assertInstanceOf(ECDSASignatureService.class, service);         // check the actual return type
+    }
+
+    @Test
+    // tests the resolution of an EC key to the ECDSA signature algorithm
+    void testResolveECDSAAlgorithm() throws Exception {
+        SignatureServiceSelector selector =
+                new SignatureServiceSelector();
+
+        var keyPair = KeyPairGenerator.getInstance("EC")
+                .generateKeyPair();
+
+        assertEquals("ECDSA",
+                selector.resolveSignatureAlgorithm(keyPair.getPublic()));
+
+        assertEquals("ECDSA",
+                selector.resolveSignatureAlgorithm(keyPair.getPrivate()));
     }
 
     @Test
