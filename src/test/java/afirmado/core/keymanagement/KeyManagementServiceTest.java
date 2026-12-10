@@ -42,8 +42,22 @@ public class KeyManagementServiceTest {
         keyMang.createPersistentKey("bob", pw(), algo);
     }
 
+    @Test 
+    void testInvalidAliasCharsKeyCreation() throws GeneralSecurityException, IOException {
+        assertThrows(java.lang.IllegalArgumentException.class, 
+            () -> keyMang.createPersistentKey("!@#$%^&*(+=VERY INVALID NAME", pw(), RSA)
+        );
+    }
+
+    @Test 
+    void testEmptyAliasKeyCreation() throws GeneralSecurityException, IOException {
+        assertThrows(java.lang.IllegalArgumentException.class, 
+            () -> keyMang.createPersistentKey("!@#$%^&*(+=VERY INVALID NAME", pw(), RSA)
+        );
+    }
+    
     @Test
-    void testEmptyPasswordInitialization() throws GeneralSecurityException, IOException {
+    void testEmptyPasswordKeyCreation() throws GeneralSecurityException, IOException {
         char [] emptyPass = "".toCharArray();
         assertThrows(java.lang.IllegalArgumentException.class, 
             () -> keyMang.createPersistentKey("bob", emptyPass, RSA));
