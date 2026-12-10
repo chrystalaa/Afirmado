@@ -3,9 +3,11 @@ package afirmado.core.signing;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 import java.security.KeyPairGenerator;
+import java.util.List;
 
 // checks whether your SignatureServiceSelector correctly chooses the appropriate signature 
 // service based on the algorithm provided
@@ -23,8 +25,7 @@ public class SignatureServiceSelectorTest {
     @Test
     // tests the resolution of an RSA key to its signature algorithm
     void testResolveRSAAlgorithm() throws Exception {
-        SignatureServiceSelector selector =
-                new SignatureServiceSelector();
+        SignatureServiceSelector selector = new SignatureServiceSelector();
 
         var keyPair = KeyPairGenerator.getInstance("RSA")
                 .generateKeyPair();
@@ -49,8 +50,7 @@ public class SignatureServiceSelectorTest {
     @Test
     // tests the resolution of an EC key to the ECDSA signature algorithm
     void testResolveECDSAAlgorithm() throws Exception {
-        SignatureServiceSelector selector =
-                new SignatureServiceSelector();
+        SignatureServiceSelector selector = new SignatureServiceSelector();
 
         var keyPair = KeyPairGenerator.getInstance("EC")
                 .generateKeyPair();
@@ -76,8 +76,7 @@ public class SignatureServiceSelectorTest {
     @Test
     // tests when registers a new algorithm
     void testRegisterAdditionalAlgorithm() {
-        SignatureServiceSelector selector =
-                new SignatureServiceSelector();
+        SignatureServiceSelector selector = new SignatureServiceSelector();
 
         // use an existing factory as a test-only stand-in
         selector.registerAlgorithm(
@@ -93,13 +92,16 @@ public class SignatureServiceSelectorTest {
                 "TEST-KEY",
                 selector.resolveKeyAlgorithm("TEST-SIGNATURE")
         );
+        assertTrue(
+            selector.getSupportedSignatureAlgorithms()
+                    .contains("TEST-SIGNATURE")
+        );
     }
 
     @Test
     // tests signature-to-key algorithm mapping for RSA
     void testResolveRSAKeyAlgorithm() {
-        SignatureServiceSelector selector =
-                new SignatureServiceSelector();
+        SignatureServiceSelector selector =  new SignatureServiceSelector();
 
         assertEquals("RSA", selector.resolveKeyAlgorithm("RSA"));
     }
@@ -107,8 +109,7 @@ public class SignatureServiceSelectorTest {
     @Test
     // tests signature-to-key algorithm mapping for ECDSA
     void testResolveECKeyAlgorithm() {
-        SignatureServiceSelector selector =
-                new SignatureServiceSelector();
+        SignatureServiceSelector selector = new SignatureServiceSelector();
 
         assertEquals("EC", selector.resolveKeyAlgorithm("ECDSA"));
     }
@@ -116,8 +117,7 @@ public class SignatureServiceSelectorTest {
     @Test
     // tests mapping through registered algorithm aliases
     void testResolveKeyAlgorithmFromAlias() {
-        SignatureServiceSelector selector =
-                new SignatureServiceSelector();
+        SignatureServiceSelector selector = new SignatureServiceSelector();
 
         assertEquals("RSA",
                 selector.resolveKeyAlgorithm("SHA256withRSA"));
@@ -129,12 +129,47 @@ public class SignatureServiceSelectorTest {
     @Test
     // tests rejection of unregistered signature algorithms
     void testResolveUnsupportedKeyAlgorithm() {
-        SignatureServiceSelector selector =
-                new SignatureServiceSelector();
+        SignatureServiceSelector selector = new SignatureServiceSelector();
 
         assertThrows(
                 IllegalArgumentException.class,
                 () -> selector.resolveKeyAlgorithm("Unsupported")
+        );
+    }
+
+    @Test
+    void testGetSupportedSignatureAlgorithms() {
+        SignatureServiceSelector selector = new SignatureServiceSelector();
+
+        assertEquals(
+            List.of("RSA", "ECDSA"),
+            selector.getSupportedSignatureAlgorithms()
+        );
+    }
+
+    @Test
+    void testGetAlgorithmInfo() {
+        SignatureServiceSelector selector = new SignatureServiceSelector();
+
+        assertEquals(
+            "2048-bit",
+            selector.getAlgorithmInfo("RSA").parameters()
+        );
+        assertEquals(
+            "P-256 Curve",
+            selector.getAlgorithmInfo("ECDSA").parameters()
+        );
+    }
+
+    @Test
+    void testGetAlgorithmInfoFromAlias() {
+
+        SignatureServiceSelector selector =
+                new SignatureServiceSelector();
+
+        assertEquals(
+            selector.getAlgorithmInfo("RSA"),
+            selector.getAlgorithmInfo("SHA256withRSA")
         );
     }
 }

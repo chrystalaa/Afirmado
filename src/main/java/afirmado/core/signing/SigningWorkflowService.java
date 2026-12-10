@@ -5,10 +5,14 @@ import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.List;
+
 
 import afirmado.core.document.Document;
 import afirmado.core.document.DocumentManagement;
 import afirmado.core.document.StoredDocument;
+import afirmado.core.keymanagement.KeyPairFactory;
+import afirmado.core.signing.SignatureServiceSelector.AlgorithmInfo;
 import afirmado.core.signature.SignatureRecord;
 
 public class SigningWorkflowService {
@@ -131,5 +135,28 @@ public class SigningWorkflowService {
      */
     public String resolveKeyAlgorithm(String signatureAlgorithm) {
         return serviceSelector.resolveKeyAlgorithm(signatureAlgorithm);
+    }
+
+    /**
+     * Returns signature algorithms that support
+     * new key pair generation.
+     */
+    public List<String> getSupportedSignatureAlgorithms() {
+
+        List<String> supportedKeys =
+                KeyPairFactory.getSupportedAlgorithms();
+
+        return serviceSelector.getSupportedSignatureAlgorithms()
+                .stream()
+                .filter(algorithm -> supportedKeys.contains(
+                        serviceSelector.resolveKeyAlgorithm(algorithm)))
+                .toList();
+    }
+
+    /**
+     * Retrieves information about a signature algorithm.
+     */
+    public AlgorithmInfo getAlgorithmInfo(String algorithm) {
+        return serviceSelector.getAlgorithmInfo(algorithm);
     }
 }
