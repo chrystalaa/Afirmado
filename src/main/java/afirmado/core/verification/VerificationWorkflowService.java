@@ -17,12 +17,8 @@ import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.PublicKey;
 
-import java.util.Locale;
 import java.util.Objects;
-
-// temporary for alias-only public key retrieval
 import java.util.List;
-import java.security.spec.InvalidKeySpecException;
 
 /**
  * VerificationWorkflowService: Coordinates document retrieval,
@@ -34,10 +30,6 @@ public class VerificationWorkflowService {
     private final PublicKeyLoader publicKeyLoader;
     private final DocumentManagement documentManagement;
     private final VerificationService verificationService;
-
-    // temporarily supported key algorithms for public key retrieval
-    private static final List<String> SUPPORTED_KEY_ALGORITHMS =
-            List.of("RSA", "EC");
 
     public VerificationWorkflowService(
             DocumentManagement documentManagement,
@@ -64,7 +56,7 @@ public class VerificationWorkflowService {
         this(
             documentManagement,
             verificationService,
-            alias -> loadPublicKeyByAlias(alias) // temporarily 
+            new KeyManagementService()::getPublicKey
         );
     }
 
@@ -72,29 +64,6 @@ public class VerificationWorkflowService {
     public interface PublicKeyLoader {
         PublicKey load(String alias)
                 throws GeneralSecurityException, IOException;
-    }
-
-    /**
-     * Retrieves a public key using its alias by attempting
-     * the supported key algorithms.
-     *
-     * TODO: Replace with alias-only retrieval once implemented
-     * in KeyManagementService.
-     */
-    private static PublicKey loadPublicKeyByAlias(String alias)
-            throws GeneralSecurityException, IOException {
-
-        for (String algorithm : SUPPORTED_KEY_ALGORITHMS) {
-            try {
-                return new KeyManagementService().getPublicKey(alias);
-
-            } catch (InvalidKeySpecException e) {
-                // Attempt the next supported key algorithm.
-            }
-        }
-
-        throw new InvalidKeySpecException(
-                "Unsupported or invalid public key: " + alias);
     }
 
     /**
@@ -193,16 +162,17 @@ public class VerificationWorkflowService {
     }
 
     /**
-     * Determines the appropriate signature strategy
-     * based on the retrieved public key's algorithm.
+     * Determines the appropriate registered signature strategy
+     * using the shared signature service registry.
      */
     private String resolveSignatureAlgorithm(PublicKey publicKey) throws VerificationException {
-        return switch (publicKey.getAlgorithm().toUpperCase(Locale.ROOT)) {
-            case "RSA" -> "RSA";
-            case "EC" -> "ECDSA";
-            default -> throw new VerificationException (
-                    "Unsupported public key algorithm: " + publicKey.getAlgorithm());
-        };
+        try {
+            return verificationService.resolveSignatureAlgorithm(publicKey);
+        } catch (IllegalArgumentException e) {
+            throw new VerificationException (
+                "Unsupported public key algorithm: " + publicKey.getAlgorithm());
+        }
+        
     }
 
     /**

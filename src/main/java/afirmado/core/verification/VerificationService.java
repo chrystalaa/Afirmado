@@ -282,4 +282,12 @@ public class VerificationService {
                 report.getResult().name()
             ));
     }
+
+    /**
+     * Resolves the registered signature algorithm
+     * corresponding to the supplied public key.
+     */
+    public String resolveSignatureAlgorithm(PublicKey publicKey) {
+        return signatureServiceSelector.resolveSignatureAlgorithm(publicKey);
+    }
 }
