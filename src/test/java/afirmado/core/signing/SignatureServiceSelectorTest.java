@@ -38,4 +38,22 @@ public class SignatureServiceSelectorTest {
             IllegalArgumentException.class, () -> selector.createService("DSA")
         );
     }
+
+    @Test
+    // tests when registers a new algorithm
+    void testRegisterAdditionalAlgorithm() {
+        SignatureServiceSelector selector =
+                new SignatureServiceSelector();
+
+        // use an existing factory as a test-only stand-in
+        selector.registerAlgorithm(
+                "TEST-KEY",
+                "TEST-SIGNATURE",
+                new RSASignatureFactory()
+        );
+
+        SignatureService service = selector.createService("TEST-SIGNATURE");
+
+        assertInstanceOf(RSASignatureService.class, service);
+    }
 }
