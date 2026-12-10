@@ -14,16 +14,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * ReportTableModelTest: Tests the representation and
- * retrieval of verification reports in the history table.
- *
- * Test Cases:
- * TC01 - Initialize an empty table model.
- * TC02 - Retrieve the correct column names.
- * TC03 - Display the correct report attributes.
- * TC04 - Retrieve a report using its model row index.
- * TC05 - Replace existing report history.
- * TC06 - Display unavailable signature algorithms.
+ * Tests the representation and retrieval of verification reports in the
+ * history table, including columns, row lookup, history replacement and
+ * unavailable algorithms.
  */
 public class ReportTableModelTest {
 
@@ -59,14 +52,14 @@ public class ReportTableModelTest {
                 .build();
     }
 
-    @Test // 01
+    @Test
     void testInitializeEmptyTableModel() {
 
         assertEquals(0, tableModel.getRowCount());
         assertEquals(4, tableModel.getColumnCount());
     }
 
-    @Test // 02
+    @Test
     void testColumnNames() {
 
         assertEquals("Document", tableModel.getColumnName(0));
@@ -75,7 +68,7 @@ public class ReportTableModelTest {
         assertEquals("Timestamp", tableModel.getColumnName(3));
     }
 
-    @Test // 03
+    @Test
     void testDisplayReportAttributes() {
 
         VerificationReport report = createReport(
@@ -111,7 +104,7 @@ public class ReportTableModelTest {
                 tableModel.getValueAt(0, 3));
     }
 
-    @Test // 04
+    @Test
     void testRetrieveReportAtRow() {
 
         VerificationReport firstReport = createReport(
@@ -133,7 +126,7 @@ public class ReportTableModelTest {
         assertSame(secondReport, tableModel.getReportAt(1));
     }
 
-    @Test // 05
+    @Test
     void testReplaceReportHistory() {
 
         VerificationReport oldReport = createReport(
@@ -163,7 +156,7 @@ public class ReportTableModelTest {
         assertEquals(0, tableModel.getRowCount());
     }
 
-    @Test // 06
+    @Test
     void testDisplayUnavailableAlgorithm() {
 
         // ERROR reports may contain incomplete metadata

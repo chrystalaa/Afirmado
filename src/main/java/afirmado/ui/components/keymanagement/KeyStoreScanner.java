@@ -16,6 +16,13 @@ import java.util.TreeMap;
 
 import afirmado.core.keymanagement.PublicKeyStorageService;
 
+/**
+ * Scans local public and private key files by alias and prepares metadata for the key
+ * table.
+ *
+ * Reads public-key bytes and private-key file timestamps without decrypting private
+ * keys.
+ */
 public class KeyStoreScanner {
 
     private static final DateTimeFormatter DATE_FMT =
@@ -38,7 +45,12 @@ public class KeyStoreScanner {
         this.privateDir = privateDir;
     }
 
-    /** Pairs public and private keys by alias and returns metadata for each valid pair. */
+    /**
+     * Pairs public and private keys by alias and returns metadata for each valid pair.
+     *
+     * @return metadata for matched public and private key files
+     * @throws IOException if the keystore directories cannot be read
+     */
     public List<KeyMetadata> scan() throws IOException {
         Map<String, Path> pubs = index(publicDir, ".pub");
         Map<String, Path> privs = index(privateDir, ".key");
@@ -81,7 +93,9 @@ public class KeyStoreScanner {
         }
     }
 
-    // Maps alias to corresponding file extension
+    /**
+     * Maps alias to corresponding file extension
+     */
     private Map<String, Path> index(Path dir, String extension) throws IOException {
         Map<String, Path> map = new TreeMap<>();
 

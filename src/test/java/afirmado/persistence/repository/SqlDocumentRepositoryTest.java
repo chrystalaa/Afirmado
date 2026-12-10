@@ -16,6 +16,12 @@ import afirmado.core.document.Document;
 import afirmado.core.document.DocumentStatus;
 import afirmado.core.document.StoredDocument;
 
+/**
+ * Tests SQLite persistence for managed documents, including storage,
+ * retrieval, updates, deletion, status filtering, legacy signature creation,
+ * removal and lookup, input validation, missing records, and persistence
+ * after reopening.
+ */
 class SqlDocumentRepositoryTest {
 
     @TempDir

@@ -11,6 +11,10 @@ import java.security.SecureRandom;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests encrypted key encoding and decoding, round-trip behavior and
+ * rejection of invalid encoded data.
+ */
 class PBES2KeyCodecTest {
 
     private static final SecureRandom RNG = new SecureRandom();

@@ -7,6 +7,10 @@ import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests signature record validation, signing metadata and defensive copying
+ * of signature bytes.
+ */
 class SignatureRecordTest {
 
     private final LocalDateTime signedAt =

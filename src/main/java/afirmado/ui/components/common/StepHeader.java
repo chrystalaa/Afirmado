@@ -9,7 +9,9 @@ import java.awt.GridBagLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-/** Numbered heading shared by multi-step forms. */
+/**
+ * Displays a numbered heading for a step in a multi-step form.
+ */
 public class StepHeader extends JPanel {
     public StepHeader(String stepNumber, String title) {
         super(new FlowLayout(FlowLayout.LEFT, 8, 0));

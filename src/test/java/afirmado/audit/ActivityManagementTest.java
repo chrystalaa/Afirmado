@@ -12,6 +12,10 @@ import org.junit.jupiter.api.Test;
 
 import afirmado.persistence.repository.ActivityRepository;
 
+/**
+ * Tests recording, timestamp preservation and retrieval of audit activities
+ * using an in-memory repository.
+ */
 class ActivityManagementTest {
 
     private ActivityManagement management;

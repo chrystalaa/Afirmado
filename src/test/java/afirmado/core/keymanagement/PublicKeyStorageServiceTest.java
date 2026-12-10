@@ -8,6 +8,10 @@ import afirmado.exceptions.keymanagement.KeyTypeMismatchException;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests RSA and EC public key reconstruction and rejection of invalid key
+ * encodings.
+ */
 public class PublicKeyStorageServiceTest {
 
     private final PublicKeyStorageService storage =

@@ -12,17 +12,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests the event publishing and listener notification
- * mechanisms of the Observer design pattern.
- * 
- * <p>Test cases:</p>
- * <ul>
- *     <li>TC01 - Verify that a registered listener receives events.</li>
- *     <li>TC02 - Verify that multiple listeners receive events.</li>
- *     <li>TC03 - Verify that removed listeners no longer receive events.</li>
- *     <li>TC04 - Verify that publishing without listeners is safe.</li>
- *     <li>TC05 - Verify that listeners receive the original event object.</li>
- * </ul>
+ * Tests the event publishing and listener notification mechanisms of the
+ * Observer design pattern, including listener registration, input validation
+ * and isolation of listener failures.
  */
 public class EventPublisherTest {
 
@@ -39,7 +31,7 @@ public class EventPublisherTest {
                 "Document verification completed.");
     }
 
-    @Test // TC01
+    @Test
     void testNotifyRegisteredListener() {
 
         List<AppEvent> receivedEvents = new ArrayList<>();
@@ -52,7 +44,7 @@ public class EventPublisherTest {
         assertEquals(1, receivedEvents.size());
     }
 
-    @Test // TC02
+    @Test
     void testNotifyMultipleListeners() {
 
         List<AppEvent> firstEvents = new ArrayList<>();
@@ -70,7 +62,7 @@ public class EventPublisherTest {
         assertEquals(1, secondEvents.size());
     }
 
-    @Test // TC03
+    @Test
     void testDoNotNotifyRemovedListener() {
 
         List<AppEvent> receivedEvents = new ArrayList<>();
@@ -86,7 +78,7 @@ public class EventPublisherTest {
         assertEquals(0, receivedEvents.size());
     }
 
-    @Test // TC04
+    @Test
     void testPublishWithoutListeners() {
 
         assertDoesNotThrow(() ->
@@ -104,7 +96,7 @@ public class EventPublisherTest {
         assertSame(event, receivedEvents.get(0));
     }
 
-    @Test // TC05
+    @Test
     void testPassOriginalEventToListener() {
 
         List<AppEvent> receivedEvents = new ArrayList<>();
@@ -118,7 +110,6 @@ public class EventPublisherTest {
         assertSame(event, receivedEvents.get(0));
     }
 
-    // TC06 - Verify that duplicate listeners are not registered.
     @Test
     void testDoNotRegisterDuplicateListener() {
 
@@ -135,7 +126,6 @@ public class EventPublisherTest {
         assertEquals(1, receivedEvents.size());
     }
 
-    // TC07 - Verify that null listeners are rejected.
     @Test
     void testRejectNullListener() {
 
@@ -144,7 +134,6 @@ public class EventPublisherTest {
                 () -> eventPublisher.addListener(null));
     }
 
-    // TC08 - Verify that null events are rejected.
     @Test
     void testRejectNullEvent() {
 

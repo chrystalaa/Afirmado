@@ -13,6 +13,12 @@ import java.util.List;
 
 // checks whether your SignatureServiceSelector correctly chooses the appropriate signature 
 // service based on the algorithm provided
+/**
+ * Tests signature strategy selection and algorithm registration, including
+ * RSA and ECDSA service selection, key-to-signature resolution, algorithm
+ * aliases, supported key algorithms, metadata, and unsupported algorithm
+ * handling.
+ */
 public class SignatureServiceSelectorTest {
     @Test 
     // tests whether the selector chooses the RSA signature service

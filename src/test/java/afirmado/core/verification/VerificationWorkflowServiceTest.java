@@ -45,31 +45,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * VerificationWorkflowServiceTest: Tests the integration
- * of document management, public-key loading, cryptographic
- * verification, and audit logging.
- *
- * Test Cases:
- * TC01 - Reject a nonexistent stored document in the database.
- * TC02 - Reject an unsigned document.
- * TC03 - Reject a missing key alias.
- * TC04 - Reject an unsupported public key algorithm.
- * TC05 - Verify a valid stored signed document.
- * TC06 - Reject an incorrect public key.
- * TC07 - Record successful verification activity.
- * TC08 - Record unsuccessful verification activity.
- * TC09 - Record each verification attempt exactly once.
- * TC10 - Automatically select the RSA signature strategy.
- * TC11 - Verify a valid external document and signature.
- * TC12 - Reject a modified external document.
- * TC13 - Reject a nonexistent document file in the file system.
- * TC14 - Reject a nonexistent signature file.
- * TC15 - Reject a nonexistent key alias.
- * TC16 - Reject an empty signature file.
- * TC17 - Verify using an actual stored RSA key pair.
- * TC18 - Verify using an actual stored ECDSA key pair.
- * TC19 - Verify a document with multiple stored signatures.
- * TC20 - Reject a key alias without a corresponding signature.
+ * Tests the integration of document management, public-key loading,
+ * cryptographic verification, and audit logging. Covers stored and external
+ * documents, multiple stored signatures, invalid inputs and algorithms,
+ * automatic algorithm selection, RSA and ECDSA keystore integration, and one
+ * audit record per verification attempt.
  */
 public class VerificationWorkflowServiceTest {
 
@@ -252,7 +232,7 @@ public class VerificationWorkflowServiceTest {
         }
     }
 
-    @Test // 01
+    @Test
     void testRejectNonexistentStoredDocument() {
         assertThrows(
                 IllegalArgumentException.class,
@@ -262,7 +242,7 @@ public class VerificationWorkflowServiceTest {
         );
     }
 
-    @Test // 02
+    @Test
     void testRejectUnsignedStoredDocument() {
         StoredDocument stored =
                 documentManagement.addDocument(DOCUMENT);
@@ -275,7 +255,7 @@ public class VerificationWorkflowServiceTest {
         );
     }
 
-    @Test // 03
+    @Test
     void testRejectBlankKeyAlias() {
         StoredDocument stored =
                 documentManagement.addDocument(
@@ -289,7 +269,7 @@ public class VerificationWorkflowServiceTest {
         );
     }
 
-    @Test // 04
+    @Test
     void testRejectUnsupportedAlgorithm() throws Exception {
         // generate a key pair unsupported by Afirmado
         KeyPairGenerator generator = KeyPairGenerator.getInstance("Ed25519");
@@ -324,7 +304,7 @@ public class VerificationWorkflowServiceTest {
         );
     }
 
-    @Test // 05
+    @Test
     void testVerifyValidStoredDocument() throws Exception {
         StoredDocument stored =
                 documentManagement.addDocument(
@@ -343,7 +323,7 @@ public class VerificationWorkflowServiceTest {
                 report.getAlgorithm());
     }
 
-    @Test // 06
+    @Test
     void testRejectIncorrectPublicKey() throws Exception {
         // generate another EC key pair
         KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
@@ -371,7 +351,7 @@ public class VerificationWorkflowServiceTest {
                 report.getResult());
     }
 
-    @Test // 07
+    @Test
     void testRecordSuccessfulVerification() throws Exception {
         StoredDocument stored =
                 documentManagement.addDocument(
@@ -396,7 +376,7 @@ public class VerificationWorkflowServiceTest {
                 records.get(0).detail());
     }
 
-    @Test // 08
+    @Test
     void testRecordUnsuccessfulVerification() throws Exception {
         byte[] modifiedDocument =
                 "Modified document content"
@@ -427,7 +407,7 @@ public class VerificationWorkflowServiceTest {
                 records.get(0).detail());
     }
 
-    @Test // 09
+    @Test
     void testRecordEachVerificationAttempt() throws Exception {
         StoredDocument stored =
                 documentManagement.addDocument(
@@ -448,7 +428,7 @@ public class VerificationWorkflowServiceTest {
                 getVerificationActivities(stored.id()).size());
     }
 
-    @Test // 10
+    @Test
     void testAutomaticRSASelection() throws Exception {
         // generate an RSA key pair
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
@@ -488,7 +468,7 @@ public class VerificationWorkflowServiceTest {
                 report.getAlgorithm());
     }
 
-    @Test // 11
+    @Test
     void testVerifyValidExternalDocument() throws Exception {
         Path documentPath = tempDirectory.resolve("original.txt");
         Path signaturePath = tempDirectory.resolve("original.txt.sig");
@@ -511,7 +491,7 @@ public class VerificationWorkflowServiceTest {
                 report.getDocumentName());
     }
 
-    @Test // 12
+    @Test
     void testRejectModifiedExternalDocument() throws Exception {
         Path documentPath = tempDirectory.resolve("modified.txt");
         Path signaturePath = tempDirectory.resolve("original.txt.sig");
@@ -529,7 +509,7 @@ public class VerificationWorkflowServiceTest {
                 report.getResult());
     }
 
-    @Test // 13
+    @Test
     void testRejectNonexistentDocumentFile() throws Exception {
         Path documentPath = tempDirectory.resolve("missing.txt");
         Path signaturePath = tempDirectory.resolve("original.txt.sig");
@@ -553,7 +533,7 @@ public class VerificationWorkflowServiceTest {
         );
     }
 
-    @Test // 14
+    @Test
     void testRejectNonexistentSignatureFile() throws Exception {
         Path documentPath = tempDirectory.resolve("original.txt");
         Path signaturePath = tempDirectory.resolve("missing.sig");
@@ -577,7 +557,7 @@ public class VerificationWorkflowServiceTest {
         );
     }
 
-    @Test // 15
+    @Test
     void testRejectNonexistentKeyAlias() throws Exception {
         Path documentPath = tempDirectory.resolve("document.txt");
         Path signaturePath = tempDirectory.resolve("document.sig");
@@ -602,7 +582,7 @@ public class VerificationWorkflowServiceTest {
         );
     }
 
-    @Test // 16
+    @Test
     void testRejectEmptySignatureFile() throws Exception {
         Path documentPath = tempDirectory.resolve("original.txt");
         Path signaturePath = tempDirectory.resolve("empty.sig");
@@ -618,7 +598,7 @@ public class VerificationWorkflowServiceTest {
         );
     }
 
-    @Test // 17
+    @Test
     void testActualRSAKeystoreIntegration() throws Exception {
         testActualKeystoreIntegration(
                 "RSA",
@@ -627,7 +607,7 @@ public class VerificationWorkflowServiceTest {
         );
     }
 
-    @Test // 18
+    @Test
     void testActualECDSAKeystoreIntegration() throws Exception {
         testActualKeystoreIntegration(
                 "EC",
@@ -636,7 +616,7 @@ public class VerificationWorkflowServiceTest {
         );
     }
 
-    @Test // 19
+    @Test
     void testVerifyMultipleStoredSignatures() throws Exception {
 
         // store the original document
@@ -719,7 +699,7 @@ public class VerificationWorkflowServiceTest {
         assertEquals(rsaAlias, rsaReport.getKeyId());
     }
 
-    @Test // 20
+    @Test
     void testRejectAliasWithoutMatchingSignature() {
 
         StoredDocument stored =

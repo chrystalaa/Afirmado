@@ -4,11 +4,9 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * VerificationReport: Encapsulates the results and
- * relevant information of a verification operation.
- * 
- * Uses the Builder design pattern to simplify object
- * construction and support optional attributes.
+ * Represents the outcome, metadata and timestamp of a verification operation.
+ *
+ * Uses the Builder pattern to construct reports and validate required attributes.
  */
 public final class VerificationReport {
     private final String documentName;
@@ -60,7 +58,7 @@ public final class VerificationReport {
     }
 
     /**
-     * Builder: Constructs a VerificationReport
+     * Constructs a VerificationReport
      * through individual attribute assignments.
      */
     public static final class Builder {
@@ -114,13 +112,15 @@ public final class VerificationReport {
          * the verification report.
          *
          * @return the constructed VerificationReport
+         * @throws IllegalArgumentException if required report text is missing
+         * @throws NullPointerException if the verification result is missing
          */
         public VerificationReport build() {
             validateRequired(documentName, "Document name");
 
             Objects.requireNonNull(result, "Verification result is required.");
 
-            // completed verifications require cryptographic metadata
+            // Completed verifications require cryptographic metadata
             if (result != VerificationResult.ERROR) {
                 validateRequired(algorithm, "Signature algorithm");
                 validateRequired(keyId, "Public key ID");

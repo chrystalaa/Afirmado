@@ -16,9 +16,6 @@ import java.util.List;
 /**
  * Generates key pairs using registered algorithm-specific
  * initialization strategies.
- *
- * Supports the Open-Closed Principle through registration
- * of additional key generation algorithms.
  */
 public class KeyPairFactory {
 
@@ -33,6 +30,12 @@ public class KeyPairFactory {
     @FunctionalInterface
     public interface GeneratorInitializer {
 
+        /**
+         * Configures a generator for the registered key algorithm.
+         *
+         * @param generator the key pair generator to configure
+         * @throws InvalidAlgorithmParameterException if the generator parameters are invalid
+         */
         void initialize(KeyPairGenerator generator)
                 throws InvalidAlgorithmParameterException;
     }
@@ -54,6 +57,14 @@ public class KeyPairFactory {
         );
     }
 
+    /**
+     * Generates a key pair using the initializer registered for the supplied algorithm.
+     *
+     * @param algo the key generation algorithm name
+     * @return the generated public and private key pair
+     * @throws NoSuchAlgorithmException if the key generation algorithm is unavailable
+     * @throws InvalidAlgorithmParameterException if the generator parameters are invalid
+     */
     public static KeyPair generateKeyPair(String algo) throws NoSuchAlgorithmException, InvalidAlgorithmParameterException {
        String name = normalize(algo);
 
@@ -73,6 +84,9 @@ public class KeyPairFactory {
 
     /**
      * Registers an additional key generation algorithm.
+     *
+     * @param algorithm the key algorithm name to register
+     * @param initializer the algorithm-specific generator initializer
      */
     public static void registerAlgorithm(
             String algorithm,
@@ -103,6 +117,8 @@ public class KeyPairFactory {
 
     /**
      * Returns a snapshot of the registered key algorithms.
+     *
+     * @return a snapshot of the supported key algorithm names
      */
     public static List<String> getSupportedAlgorithms() {
         return initializers.keySet()

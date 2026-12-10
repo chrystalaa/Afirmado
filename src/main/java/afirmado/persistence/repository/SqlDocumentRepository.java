@@ -12,11 +12,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Implements document persistence in SQLite, including transactions, schema migration
+ * and legacy signature handling.
+ */
 public class SqlDocumentRepository implements DocumentRepository {
 
     private final String url;
 
-    // connects to the given sqlite database
+    /**
+     * Connects to the given sqlite database.
+     *
+     * @param dbPath the path to the SQLite database
+     */
     public SqlDocumentRepository(String dbPath) {
         this.url = "jdbc:sqlite:" + dbPath;
         createTables();
@@ -33,7 +41,9 @@ public class SqlDocumentRepository implements DocumentRepository {
         T run(Connection conn) throws SQLException;
     }
 
-    // runs database operations as one transaction
+    /**
+     * Runs database operations as one transaction.
+     */
     private <T> T inTransaction(DbWork<T> work) throws SQLException {
         try (Connection conn = connect()) {
             conn.setAutoCommit(false);
@@ -96,7 +106,9 @@ public class SqlDocumentRepository implements DocumentRepository {
         }
     }
 
-    // checks whether the old database table exists
+    /**
+     * Checks whether the old database table exists.
+     */
     private boolean tableExists(Connection conn, String table)
             throws SQLException {
 
@@ -115,7 +127,9 @@ public class SqlDocumentRepository implements DocumentRepository {
         }
     }
 
-    // copies old documents and signatures without deleting the original tables
+    /**
+     * Copies old documents and signatures without deleting the original tables.
+     */
     private void migrateOldDocuments(Connection conn) throws SQLException {
 
         try (Statement st = conn.createStatement();
@@ -266,7 +280,9 @@ public class SqlDocumentRepository implements DocumentRepository {
             throw storageError("Could not update document", e);
         }
     }
-    // obtains the next id from the shared id counter
+    /**
+     * Obtains the next id from the shared id counter.
+     */
     private long nextId(Connection conn) throws SQLException {
 
         try (Statement st = conn.createStatement()) {
@@ -356,7 +372,9 @@ public class SqlDocumentRepository implements DocumentRepository {
         }
     }
 
-    // converts a database row into a stored document
+    /**
+     * Converts a database row into a stored document.
+     */
     private StoredDocument fromRow(ResultSet rs) throws SQLException {
 
         Document document = new Document(
@@ -371,7 +389,12 @@ public class SqlDocumentRepository implements DocumentRepository {
         );
     }
 
-    // checks whether a document has a legacy signature
+    /**
+     * Checks whether a document has a legacy signature.
+     *
+     * @param documentId the stored document identifier
+     * @return true if the document has a legacy signature
+     */
     public boolean hasLegacySignature(long documentId) {
 
         String sql = """
@@ -424,7 +447,9 @@ public class SqlDocumentRepository implements DocumentRepository {
 
     // ---------- error handling ----------
 
-    // gives a clearer message when the database is full
+    /**
+     * Gives a clearer message when the database is full.
+     */
     private DocumentStorageException storageError(
             String message, SQLException e) {
 

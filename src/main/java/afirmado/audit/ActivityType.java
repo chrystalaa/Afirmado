@@ -1,5 +1,8 @@
 package afirmado.audit;
 
+/**
+ * Defines the categories of activities stored in the audit log.
+ */
 public enum ActivityType {
     SIGNING,
     VERIFICATION,

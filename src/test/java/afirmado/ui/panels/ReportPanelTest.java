@@ -22,18 +22,8 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 
 /**
- * ReportPanelTest: Tests report history retrieval,
- * report selection, displayed information, and
- * export button states.
- *
- * Test Cases:
- * TC01 - Initialize with an empty report history.
- * TC02 - Automatically select the latest saved report.
- * TC03 - Display an older selected report.
- * TC04 - Display the appropriate verification outcome.
- * TC05 - Clear report selection without deleting history.
- * TC06 - Refresh the report history.
- * TC07 - Display incomplete report attributes.
+ * Tests report history retrieval, report selection, displayed information,
+ * refresh behavior, and export button states.
  */
 public class ReportPanelTest {
 
@@ -83,7 +73,7 @@ public class ReportPanelTest {
                 .build();
     }
 
-    @Test // 01
+    @Test
     void testInitializeEmptyReportHistory()
             throws Exception {
 
@@ -108,7 +98,7 @@ public class ReportPanelTest {
         });
     }
 
-    @Test // 02
+    @Test
     void testAutomaticallySelectLatestReport()
             throws Exception {
 
@@ -142,7 +132,7 @@ public class ReportPanelTest {
         });
     }
 
-    @Test // 03
+    @Test
     void testDisplayOlderSelectedReport()
             throws Exception {
 
@@ -213,7 +203,7 @@ public class ReportPanelTest {
         });
     }
 
-    @Test // 04
+    @Test
     void testDisplayVerificationOutcomes()
             throws Exception {
 
@@ -249,7 +239,7 @@ public class ReportPanelTest {
         });
     }
 
-    @Test // 05
+    @Test
     void testClearReportSelection()
             throws Exception {
 
@@ -295,7 +285,7 @@ public class ReportPanelTest {
         assertEquals(1, reportRepository.findAll().size());
     }
 
-    @Test // 06
+    @Test
     void testRefreshReportHistory()
             throws Exception {
 
@@ -338,7 +328,7 @@ public class ReportPanelTest {
         });
     }
 
-    @Test // 07
+    @Test
     void testDisplayIncompleteReportAttributes()
             throws Exception {
 

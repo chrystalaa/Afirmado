@@ -20,14 +20,9 @@ import afirmado.persistence.repository.ReportRepository;
 import afirmado.persistence.repository.SqlReportRepository;
 
 /**
- * VerificationReportIntegrationTest: Tests the integration
- * between cryptographic verification and persistent report storage.
- *
- * Test Cases:
- * TC01 - Automatically persist a valid verification report.
- * TC02 - Automatically persist an invalid verification report.
- * TC03 - Automatically persist a verification error report.
- * TC04 - Persist repeated verification attempts separately.
+ * Tests the integration between cryptographic verification and persistent
+ * report storage, including distinct records for repeated attempts and
+ * valid, invalid and error outcomes.
  */
 public class VerificationReportIntegrationTest {
 
@@ -83,7 +78,7 @@ public class VerificationReportIntegrationTest {
         rsaSignature = signer.sign();
     }
 
-    @Test // 01
+    @Test
     void testPersistValidVerificationReport() {
 
         VerificationReport report = verificationService.verify(
@@ -107,7 +102,7 @@ public class VerificationReportIntegrationTest {
         assertReportEquals(report, reports.get(0));
     }
 
-    @Test // 02
+    @Test
     void testPersistInvalidVerificationReport() {
 
         byte[] modifiedDocument =
@@ -135,7 +130,7 @@ public class VerificationReportIntegrationTest {
         assertReportEquals(report, reports.get(0));
     }
 
-    @Test // 03
+    @Test
     void testPersistVerificationErrorReport()
             throws GeneralSecurityException {
 
@@ -170,7 +165,7 @@ public class VerificationReportIntegrationTest {
         assertReportEquals(report, reports.get(0));
     }
 
-    @Test // 04
+    @Test
     void testPersistRepeatedVerificationAttempts() {
 
         VerificationReport firstReport = verificationService.verify(

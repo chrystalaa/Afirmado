@@ -9,6 +9,10 @@ import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
+/**
+ * Launches a standalone preview of the document storage panel using a separate preview
+ * database.
+ */
 public class DocumentsPreview {
 
     public static void main(String[] args) {

@@ -13,6 +13,12 @@ import org.junit.jupiter.api.Test;
 
 import afirmado.persistence.repository.DocumentRepository;
 
+/**
+ * Tests the document management service, including document creation,
+ * retrieval, removal, status filtering, signed-document storage, content
+ * consistency, input validation, legacy signature checks, and missing
+ * repository handling.
+ */
 class DocumentManagementTest {
 
     private DocumentManagement management;

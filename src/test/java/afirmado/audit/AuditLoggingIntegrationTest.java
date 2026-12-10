@@ -15,6 +15,10 @@ import afirmado.events.AppEventType;
 import afirmado.events.EventPublisher;
 import afirmado.persistence.repository.SqlActivityRepository;
 
+/**
+ * Tests persistence and retrieval of published audit events through the
+ * event publisher and SQLite repository.
+ */
 class AuditLoggingIntegrationTest {
 
     @TempDir

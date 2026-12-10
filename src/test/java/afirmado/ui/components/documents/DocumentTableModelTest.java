@@ -23,6 +23,10 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+/**
+ * Tests document table rows, displayed attributes, model replacement and
+ * document lookup by row.
+ */
 class DocumentTableModelTest {
 
     private static final LocalDateTime CREATED =

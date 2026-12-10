@@ -6,10 +6,10 @@ import java.util.Objects;
 import java.util.logging.Logger;
 
 /**
- * EventPublisher: Manages application event listeners
- * and distributes events to registered listeners.
- * 
- * Serves as the subject in the Observer design pattern.
+ * Registers and notifies application event listeners as the subject in the Observer
+ * pattern.
+ *
+ * Isolates listener runtime failures from the publishing operation.
  */
 public class EventPublisher {
     

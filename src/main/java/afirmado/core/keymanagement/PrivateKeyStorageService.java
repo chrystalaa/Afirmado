@@ -30,6 +30,15 @@ public class PrivateKeyStorageService {
              new SecureRandom(), DEFAULT_ITERATION_COUNT);
     }
 
+    /**
+     * Configures the private-key encryption and storage services.
+     *
+     * @param keyDeriver the password-based key derivation service
+     * @param cipher the cipher for encrypting private-key bytes
+     * @param codec the PBES2 container codec
+     * @param rng the secure random source for salts and initialization vectors
+     * @param iterations the PBKDF2 iteration count
+     */
     public PrivateKeyStorageService(PBKDF2KeyDeriver keyDeriver, AESCBCCipher cipher, PBES2KeyCodec codec, SecureRandom rng, int iterations) {
         this.keyDeriver = keyDeriver;
         this.cipher = cipher;
@@ -38,7 +47,14 @@ public class PrivateKeyStorageService {
         this.iterations = iterations;
     }
 
-    /**Encrypts private key according to PBES2 format.  */
+    /**
+     * Encrypts private key according to PBES2 format.
+     *
+     * @param privateKey the private key to encrypt
+     * @param password the private-key password
+     * @return the encoded encrypted private-key container
+     * @throws GeneralSecurityException if key encryption or encoding fails
+     */
     public byte[] storeKey(PrivateKey privateKey, char[] password) throws GeneralSecurityException {
         byte[] pkcs8 = privateKey.getEncoded();
         try {
@@ -48,6 +64,15 @@ public class PrivateKeyStorageService {
         }
     }
 
+    /**
+     * Decrypts a stored container and reconstructs the private key using a registered
+     * algorithm.
+     *
+     * @param blob the encoded key container
+     * @param password the private-key password
+     * @return the reconstructed private key
+     * @throws GeneralSecurityException if decryption or key reconstruction fails
+     */
     public PrivateKey loadKey(byte[] blob, char[] password) throws GeneralSecurityException {
         byte[] pkcs8 = decryptPkcs8(blob, password);
         try {
@@ -67,7 +92,7 @@ public class PrivateKeyStorageService {
 
     // HELPER FUNCTIONS FOR ENCRYPTION AND DECRYPTION OF PRIV KEY
 
-    /** Takes encoded private key and password, encrypts using AES*/
+    /** Takes encoded private key and password, encrypts using AES */
     private byte[] encryptPkcs8(byte[] pkcs8, char[] password) throws GeneralSecurityException {
         byte[] salt = randomBytes(SALT_LEN);
         byte[] iv = randomBytes(cipher.ivLength());

@@ -15,6 +15,10 @@ import afirmado.audit.ActivityRecord;
 import afirmado.audit.ActivityStatus;
 import afirmado.audit.ActivityType;
 
+/**
+ * Tests SQLite storage and retrieval of audit records, including ordering,
+ * document filtering and nullable document IDs.
+ */
 class SqlActivityRepositoryTest {
 
     @TempDir

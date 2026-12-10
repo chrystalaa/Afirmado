@@ -12,17 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * ReportExportServiceTest: Tests the formatting and
- * exporting of verification reports as plain text files.
- *
- * Test Cases:
- * TC01 - Format a valid verification report.
- * TC02 - Format an invalid verification report.
- * TC03 - Format an error report with missing attributes.
- * TC04 - Export a report to a text file.
- * TC05 - Preserve the original verification timestamp.
- * TC06 - Reject an invalid export destination.
- * TC07 - Reject a null verification report.
+ * Tests plain-text verification report formatting and export, including
+ * incomplete metadata, timestamp preservation and invalid inputs or
+ * destinations.
  */
 public class ReportExportServiceTest {
 
@@ -62,7 +54,7 @@ public class ReportExportServiceTest {
                 .build();
     }
 
-    @Test // 01
+    @Test
     void testFormatValidReport() {
 
         VerificationReport report = createReport(
@@ -101,7 +93,7 @@ public class ReportExportServiceTest {
                 report.getDescription()));
     }
 
-    @Test // 02
+    @Test
     void testFormatInvalidReport() {
 
         VerificationReport report = createReport(
@@ -117,7 +109,7 @@ public class ReportExportServiceTest {
                 report.getDescription()));
     }
 
-    @Test // 03
+    @Test
     void testFormatErrorReportWithMissingAttributes() {
 
         // ERROR reports may have incomplete metadata
@@ -146,7 +138,7 @@ public class ReportExportServiceTest {
                 report.getDescription()));
     }
 
-    @Test // 04
+    @Test
     void testExportReportToTextFile() throws IOException {
 
         VerificationReport report = createReport(
@@ -168,7 +160,7 @@ public class ReportExportServiceTest {
                 Files.readString(outputPath));
     }
 
-    @Test // 05
+    @Test
     void testPreserveOriginalVerificationTimestamp()
             throws IOException {
 
@@ -193,7 +185,7 @@ public class ReportExportServiceTest {
                 historicalReport.getTimestamp());
     }
 
-    @Test // 06
+    @Test
     void testRejectInvalidExportDestination() {
 
         VerificationReport report = createReport(
@@ -213,7 +205,7 @@ public class ReportExportServiceTest {
         assertFalse(Files.exists(invalidPath));
     }
 
-    @Test // 07
+    @Test
     void testRejectNullReport() {
 
         NullPointerException exception = assertThrows(

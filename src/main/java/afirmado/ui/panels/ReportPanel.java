@@ -21,12 +21,9 @@ import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
- * ReportPanel: Displays verification report history
- * and detailed information about the selected report.
+ * Displays saved verification reports and details for the selected report.
  *
- * Retrieves previously generated reports through
- * ReportRepository and supports exporting the selected
- * report as a text file using ReportExportService.
+ * Delegates plain-text export to ReportExportService.
  */
 public class ReportPanel extends JPanel{
     private final JLabel resultLabel;
@@ -313,7 +310,7 @@ public class ReportPanel extends JPanel{
         fileChooser.setFileFilter(new FileNameExtensionFilter("Text Report (*.txt)", "txt"));
         fileChooser.setAcceptAllFileFilterUsed(false);
 
-        // stop if the user cancels the export
+        // Stop if the user cancels the export
         if (fileChooser.showSaveDialog(this)
                 != JFileChooser.APPROVE_OPTION) {
             return;
@@ -321,7 +318,7 @@ public class ReportPanel extends JPanel{
 
         File outputFile = fileChooser.getSelectedFile();
 
-        // enforce the .txt file extension
+        // Enforce the .txt file extension
         if (!outputFile.getName()
                 .toLowerCase(Locale.ROOT).endsWith(".txt")) {
 
@@ -329,7 +326,7 @@ public class ReportPanel extends JPanel{
                     outputFile.getPath() + ".txt");
         }
 
-        // confirm before overwriting an existing file
+        // Confirm before overwriting an existing file
         if (outputFile.exists()) {
             int choice = JOptionPane.showConfirmDialog(
                     this,
@@ -388,7 +385,7 @@ public class ReportPanel extends JPanel{
         reportTable.getTableHeader()
                 .setReorderingAllowed(false);
 
-        // display the selected report
+        // Display the selected report
         reportTable.getSelectionModel()
                 .addListSelectionListener(event -> {
 
@@ -454,7 +451,7 @@ public class ReportPanel extends JPanel{
 
             if (!reports.isEmpty()) {
 
-                // automatically select the latest saved report
+                // Automatically select the latest saved report
                 reportTable.setRowSelectionInterval(0, 0);
 
             } else {

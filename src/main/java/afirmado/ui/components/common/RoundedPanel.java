@@ -8,7 +8,9 @@ import java.awt.RenderingHints;
 import javax.swing.JPanel;
 import java.awt.geom.RoundRectangle2D;
 
-/** Rounded surface with an optional subtle drop shadow. */
+/**
+ * Draws a rounded panel with an optional drop shadow.
+ */
 public class RoundedPanel extends JPanel {
     private final int radius;
     private final Color bgColor;
@@ -24,7 +26,7 @@ public class RoundedPanel extends JPanel {
     }
 
     @Override
-    // draws the rounded card surface, border, and shadow
+    // Draws the rounded card surface, border, and shadow
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

@@ -22,6 +22,12 @@ import afirmado.audit.AuditLogger;
 import afirmado.events.EventPublisher;
 import afirmado.persistence.repository.SqlActivityRepository;
 
+/**
+ * Tests key management using temporary keystore paths, including key
+ * creation validation, audit records for generation and private-key access,
+ * RSA and EC key-pair deletion, password validation, unknown aliases, and
+ * invalid alias changes.
+ */
 public class KeyManagementServiceTest {
     private String originalDirectory;
     private static final String RSA = "RSA";

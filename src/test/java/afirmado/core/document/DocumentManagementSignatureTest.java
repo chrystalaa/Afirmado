@@ -14,6 +14,11 @@ import afirmado.core.signature.SignatureRecord;
 import afirmado.persistence.repository.DocumentRepository;
 import afirmado.persistence.repository.SignatureRepository;
 
+/**
+ * Tests signature management for stored documents, including signature
+ * storage, lookup, alias matching, duplicate-signing rules for aliases and
+ * document content, validation, and missing repository handling.
+ */
 class DocumentManagementSignatureTest {
 
     private DocumentManagement management;

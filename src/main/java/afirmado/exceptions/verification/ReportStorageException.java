@@ -1,7 +1,7 @@
 package afirmado.exceptions.verification;
 
 /**
- * Thrown when report storage or retrieval fails.
+ * Indicates a failure in verification report persistence.
  */
 public class ReportStorageException extends RuntimeException {
 

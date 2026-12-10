@@ -19,7 +19,10 @@ import java.nio.file.Path;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 
-/** Tests the verification form through its action buttons and visible status. */
+/**
+ * Tests the verification form through its action buttons and visible status,
+ * including initial state and signature file extension validation.
+ */
 class VerificationPanelTest {
     @TempDir 
     Path tempDirectory;

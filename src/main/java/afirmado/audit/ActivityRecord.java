@@ -2,6 +2,10 @@ package afirmado.audit;
 
 import java.time.LocalDateTime;
 
+/**
+ * Represents a recorded application activity, including its outcome, subject and
+ * timestamp.
+ */
 public record ActivityRecord(
     long id,
     Long documentId,   // null when there is no document

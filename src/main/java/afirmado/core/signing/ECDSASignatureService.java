@@ -5,6 +5,10 @@ import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.Signature;
 
+/**
+ * Implements the SignatureService strategy using SHA256withECDSA for signing and
+ * verification.
+ */
 public class ECDSASignatureService implements SignatureService{
     // algorithm used for ECDSA digital signing and verification
     private static final String SIGNATURE_ALGORITHM = "SHA256withECDSA";

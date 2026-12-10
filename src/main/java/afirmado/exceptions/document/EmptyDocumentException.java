@@ -1,6 +1,8 @@
 package afirmado.exceptions.document;
 
-// Thrown when a document has no content (null or zero bytes).
+/**
+ * Indicates that a document has no content.
+ */
 public class EmptyDocumentException extends RuntimeException {
 
     public EmptyDocumentException() {

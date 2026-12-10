@@ -9,6 +9,10 @@ import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.util.Arrays;
 
+/**
+ * Provides controls for renaming, changing the password of and deleting a selected key
+ * pair.
+ */
 public class ConfigPanel extends JPanel {
 
     private String keyId;

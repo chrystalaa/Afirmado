@@ -8,10 +8,21 @@ import afirmado.events.AppEventType;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
+/**
+ * Listens for application events and converts supported events into persisted audit
+ * records.
+ *
+ * Acts as a concrete observer in the Observer design pattern.
+ */
 public class AuditLogger implements AppEventListener {
 
     private final ActivityManagement activityManagement;
 
+    /**
+     * Creates an observer that records audit activities.
+     *
+     * @param activityManagement the service for recording audit activities
+     */
     public AuditLogger(ActivityManagement activityManagement) {
         this.activityManagement = activityManagement;
     }

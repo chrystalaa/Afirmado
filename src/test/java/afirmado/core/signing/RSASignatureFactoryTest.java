@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests creation of the RSA signature service through its concrete factory.
+ */
 public class RSASignatureFactoryTest {
     // tests whether the RSA factory creates an RSA signature service
     @Test 

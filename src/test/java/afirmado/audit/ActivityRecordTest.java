@@ -6,6 +6,10 @@ import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests activity record construction, required attributes, constructor
+ * compatibility and support for records without a document ID.
+ */
 class ActivityRecordTest {
 
     private final LocalDateTime timestamp =

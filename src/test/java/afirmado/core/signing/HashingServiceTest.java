@@ -9,6 +9,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests SHA-256 hash length, repeatability for identical documents and
+ * differences between distinct documents.
+ */
 public class HashingServiceTest {
 
     // tests whether SHA-256 generates a hash

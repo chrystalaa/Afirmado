@@ -3,7 +3,9 @@ package afirmado.core.signature;
 
 import java.time.LocalDateTime;
 
-// stores one signature belonging to a document
+/**
+ * stores one signature belonging to a document
+ */
 public record SignatureRecord(
     long documentId,
     byte[] signature,

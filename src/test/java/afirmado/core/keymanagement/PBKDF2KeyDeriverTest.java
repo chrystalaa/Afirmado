@@ -12,6 +12,11 @@ import java.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests derived key length, repeatability, sensitivity to derivation inputs,
+ * invalid parameters, password-array preservation and compatibility with AES
+ * encryption.
+ */
 class PBKDF2KeyDeriverTest {
 
     private static final SecureRandom RNG = new SecureRandom();

@@ -11,6 +11,10 @@ import java.security.spec.ECGenParameterSpec;
 
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests RSA private key reconstruction and rejection of incorrect passwords
+ * for RSA and EC keys.
+ */
 public class PrivateKeyStorageServiceTest {
  
     private static final int RSA_BITS = 2048;

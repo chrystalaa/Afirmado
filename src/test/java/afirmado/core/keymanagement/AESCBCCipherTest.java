@@ -10,6 +10,10 @@ import java.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests AES-CBC encryption and decryption of encoded RSA and EC private
+ * keys, including ciphertext comparison.
+ */
 class AESCBCCipherTest {
 
     private static final SecureRandom RNG = new SecureRandom();

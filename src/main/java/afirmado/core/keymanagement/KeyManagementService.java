@@ -38,6 +38,11 @@ public class KeyManagementService {
         this(new EventPublisher());
     }
 
+    /**
+     * Creates a key management service using the supplied event publisher.
+     *
+     * @param eventPublisher the publisher for application events
+     */
     public KeyManagementService(EventPublisher eventPublisher) {
         this.eventPublisher = Objects.requireNonNull(eventPublisher);
     }
@@ -49,13 +54,20 @@ public class KeyManagementService {
         eventPublisher.publish(new AppEvent(type, description, null, subject, description));
     }
 
-    /**Initiates asymmetric key creation by creating a key pair using
-     * the indicated algorithm. Receives an alias for keystore and password 
-     * for encryption.  
-     * 
+    /**
+     * Initiates asymmetric key creation by creating a key pair using
+     * the indicated algorithm. Receives an alias for keystore and password
+     * for encryption.
+     *
      * {@link KeyPairFactory} handles algorithm-specific
      * key pair creation. {@link PublicKeyStorageService} and {@link PrivateKeyStorageService} handle
      * plaintext and PBES2 encryption based on their given key types.
+     *
+     * @param alias the key alias in the local keystore
+     * @param password the private-key password
+     * @param algo the key generation algorithm name
+     * @throws GeneralSecurityException if key generation or encryption fails
+     * @throws IOException if the key files cannot be written
      */
     public void createPersistentKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
 
@@ -100,14 +112,29 @@ public class KeyManagementService {
                 "Local key pair generated.");
     }
 
-    /** Gets the {@link java.security.PublicKey} based on a given key alias. */
+    /**
+     * Gets the {@link java.security.PublicKey} based on a given key alias.
+     *
+     * @param alias the key alias in the local keystore
+     * @return the reconstructed public key
+     * @throws GeneralSecurityException if the public key cannot be reconstructed
+     * @throws IOException if the public key file cannot be read
+     */
     public PublicKey getPublicKey(String alias) throws GeneralSecurityException, IOException {
         byte[] blob = getByAlias(alias, "public");
         return pubStorage.loadKey(blob);
         // Query key using alias
     }
 
-     /** Gets the {@link java.security.PrivateKey} based on a given key alias. */
+    /**
+     * Gets the {@link java.security.PrivateKey} based on a given key alias.
+     *
+     * @param alias the key alias in the local keystore
+     * @param password the private-key password
+     * @return the decrypted private key
+     * @throws GeneralSecurityException if private-key decryption or reconstruction fails
+     * @throws IOException if the private key file cannot be read
+     */
     public PrivateKey getPrivateKey(String alias, char[] password) throws GeneralSecurityException, IOException {
         PrivateKey key;
         try {
@@ -124,7 +151,14 @@ public class KeyManagementService {
         return key;
     }
 
-     /** Authorized deletion of the keypair using alias and password. */
+    /**
+     * Authorized deletion of the keypair using alias and password.
+     *
+     * @param alias the key alias in the local keystore
+     * @param password the private-key password
+     * @throws GeneralSecurityException if the private key cannot be unlocked
+     * @throws IOException if the key files cannot be read or deleted
+     */
     public void deleteKey(String alias, char[] password) throws GeneralSecurityException, IOException {
         Path priv = privPath(alias), pub = pubPath(alias);
 
@@ -136,7 +170,13 @@ public class KeyManagementService {
         Files.deleteIfExists(pub);
     }
 
-    /** Changes names of the stored files given a new alias. */
+    /**
+     * Changes names of the stored files given a new alias.
+     *
+     * @param alias the key alias in the local keystore
+     * @param newAlias the new unused key alias
+     * @throws IOException if the key files cannot be renamed
+     */
     public void changeAlias(String alias, String newAlias) throws IOException {
         validateAlias(newAlias);
         if (alias.equals(newAlias)) throw new IllegalArgumentException("New name is the same as the old one.");
@@ -163,7 +203,15 @@ public class KeyManagementService {
         }
     }
 
-    /**Authorized change of password for a key. */
+    /**
+     * Authorized change of password for a key.
+     *
+     * @param alias the key alias in the local keystore
+     * @param oldPass the current private-key password
+     * @param newPass the new private-key password
+     * @throws GeneralSecurityException if private-key decryption or re-encryption fails
+     * @throws IOException if the private key file cannot be read or replaced
+     */
     public void changePassword(String alias, char[] oldPass, char[] newPass) throws GeneralSecurityException, IOException {
         if (newPass == null || newPass.length == 0) throw new IllegalArgumentException("Invalid password!");
 
@@ -190,7 +238,7 @@ public class KeyManagementService {
 
     // HELPER METHODS FOR STANDARD OPERATIONS
 
-    /**Query a key by alias. Returns the encrypted/processed key */
+    /** Query a key by alias. Returns the encrypted/processed key */
     private byte[] getByAlias(String alias, String keyType) throws IOException {
         String dir, ext;
         dir = keyType.equals("public") ? "public" : "private";
@@ -200,10 +248,10 @@ public class KeyManagementService {
         return Files.readAllBytes(file);
     }
 
-    /**Create a private path using given alias */
+    /** Create a private path using given alias */
     private Path privPath(String alias) { return Path.of(directory, "private", alias + ".key"); }
     
-    /**Create a public path using given alias */
+    /** Create a public path using given alias */
     private Path pubPath(String alias)  { return Path.of(directory, "public",  alias + ".pub"); }
 
     private void validateAlias(String alias) {

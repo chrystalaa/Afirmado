@@ -11,7 +11,10 @@ import javax.swing.table.AbstractTableModel;
 import java.util.ArrayList;
 import java.util.List;
 
-// provides the data displayed in the documents table
+/**
+ * Adapts stored documents for display in a filtered table, including signature-based
+ * status.
+ */
 public class DocumentTableModel extends AbstractTableModel {
 
     private static final String[] ALL_COLUMNS = {
@@ -36,12 +39,20 @@ public class DocumentTableModel extends AbstractTableModel {
     private DocumentToolbar.Filter currentFilter =
         DocumentToolbar.Filter.ALL;
 
-    // connects the table model to document management
+    /**
+     * Connects the table model to document management.
+     *
+     * @param documents the document management service
+     */
     public DocumentTableModel(DocumentManagement documents) {
         this.documents = documents;
     }
 
-    // updates the selected document filter
+    /**
+     * Updates the selected document filter.
+     *
+     * @param filter the document filter to apply
+     */
     public void setFilter(DocumentToolbar.Filter filter) {
         if (filter == null || filter == currentFilter) {
             return;
@@ -51,19 +62,33 @@ public class DocumentTableModel extends AbstractTableModel {
         fireTableStructureChanged();
     }
 
-    // replaces all rows and refreshes the table
+    /**
+     * Replaces all rows and refreshes the table.
+     *
+     * @param documents the stored documents to display
+     */
     public void setDocuments(List<StoredDocument> documents) {
 
         this.rows = new ArrayList<>(documents);
         fireTableDataChanged();
     }
 
-    // returns a document using its model row index
+    /**
+     * Returns a document using its model row index.
+     *
+     * @param modelRow the row index in the table model
+     * @return the document at the given model row
+     */
     public StoredDocument getDocumentAt(int modelRow) {
         return rows.get(modelRow);
     }
 
-    // returns the status based on stored signatures
+    /**
+     * Returns the status based on stored signatures.
+     *
+     * @param modelRow the row index in the table model
+     * @return the document's effective status
+     */
     public DocumentStatus getDocumentStatus(int modelRow) {
         StoredDocument stored = rows.get(modelRow);
 
@@ -78,7 +103,9 @@ public class DocumentTableModel extends AbstractTableModel {
             : DocumentStatus.READY_FOR_SIGNING;
     }
 
-    // returns the column names based on the selected filter
+    /**
+     * Returns the column names based on the selected filter.
+     */
     private String[] getColumns() {
 
         return switch (currentFilter) {
@@ -103,7 +130,9 @@ public class DocumentTableModel extends AbstractTableModel {
         return getColumns()[column];
     }
 
-    // defines the data type of each column
+    /**
+     * Defines the data type of each column.
+     */
     @Override
     public Class<?> getColumnClass(int column) {
         if (currentFilter == DocumentToolbar.Filter.ALL) {
@@ -119,7 +148,9 @@ public class DocumentTableModel extends AbstractTableModel {
         };
     }
 
-    // returns the value displayed in each table cell
+    /**
+     * Returns the value displayed in each table cell.
+     */
     @Override
     public Object getValueAt(int row, int column) {
         StoredDocument stored = rows.get(row);

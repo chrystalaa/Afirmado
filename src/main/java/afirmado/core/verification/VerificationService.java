@@ -14,18 +14,12 @@ import afirmado.events.AppEventType;
 import afirmado.events.EventPublisher;
 
 /**
- * VerificationService: Coordinates digital signature
- * verification and generates verification reports.
+ * Verifies digital signatures, builds verification reports and publishes verification
+ * outcomes.
  *
- * Reuses existing cryptographic services from the signing
- * module through the Strategy and Factory Method patterns.
- *
- * Uses the Builder pattern to construct verification reports
- * and the Observer pattern to notify registered listeners
- * of verification activities.
- * 
- * Supports optional persistent report storage through
- * the ReportRepository interface.
+ * Reuses the Strategy and Factory Method patterns for cryptographic operations, the
+ * Builder pattern for reports, and the Observer pattern for events. Report persistence
+ * is optional.
  */
 public class VerificationService {
 
@@ -48,10 +42,10 @@ public class VerificationService {
     }
 
     /**
-     * 
-     * 
-     * @param eventPublisher
-     * @param reportRepository
+     * Initializes verification with report persistence and default cryptographic services.
+     *
+     * @param eventPublisher the application event publisher
+     * @param reportRepository the report repository
      */
     public VerificationService(
             EventPublisher eventPublisher,
@@ -109,6 +103,15 @@ public class VerificationService {
      * Verifies a document without requiring a stored document ID.
      * Delegates to the overloaded verification method to avoid
      * duplicating cryptographic verification logic.
+     *
+     * @param documentName the document filename or display name
+     * @param documentData the document bytes
+     * @param signature the digital signature bytes
+     * @param publicKey the verification public key
+     * @param algorithm the signature algorithm name
+     * @param keyId the public key identifier
+     * @return the generated verification report
+     * @throws IllegalArgumentException if required verification inputs are missing or invalid
      */
     public VerificationReport verify(
             String documentName,
@@ -142,6 +145,7 @@ public class VerificationService {
      * @param algorithm the signature algorithm
      * @param keyId the identifier of the public key
      * @return the generated verification report
+     * @throws IllegalArgumentException if required verification inputs are missing or invalid
      */
     public VerificationReport verify(
             Long documentId,
@@ -152,7 +156,7 @@ public class VerificationService {
             String algorithm,
             String keyId) {
 
-        // validate verification inputs
+        // Validate verification inputs
         validateInputs(
                 documentName,
                 documentData,
@@ -166,14 +170,14 @@ public class VerificationService {
         String description;
 
         try {
-            // calculate hash and convert to a readable representation
+            // Calculate hash and convert to a readable representation
             byte[] hash = hashingService.hash(documentData);
             documentHash = HexFormat.of().formatHex(hash);
 
-            // obtain the appropriate signature service
+            // Obtain the appropriate signature service
             SignatureService signatureService = signatureServiceSelector.createService(algorithm);
 
-            // perform cryptographic verification
+            // Perform cryptographic verification
             boolean isValid = signatureService.verify(
                     documentData,
                     signature,
@@ -195,7 +199,7 @@ public class VerificationService {
             description = "Verification failed: " + e.getMessage();
         }
 
-        // construct verification report using Builder design pattern
+        // Build the report even if cryptographic verification fails.
         VerificationReport report = new VerificationReport.Builder()
                 .documentName(documentName)
                 .documentHash(documentHash)
@@ -205,12 +209,12 @@ public class VerificationService {
                 .description(description)
                 .build();
 
-        // persist the generated report when storage is configured
+        // Persist the generated report when storage is configured
         if (reportRepository != null) {
             reportRepository.save(report);
         }
 
-        // publish verification event using Observer design pattern
+        // Publish the outcome to registered observers.
         publishVerificationEvent(documentId, report);
 
         return report;
@@ -219,6 +223,12 @@ public class VerificationService {
     /**
      * Validates the required verification inputs.
      *
+     * @param documentName the document filename or display name
+     * @param documentData the document bytes
+     * @param signature the digital signature bytes
+     * @param publicKey the verification public key
+     * @param algorithm the signature algorithm name
+     * @param keyId the public key identifier
      * @throws IllegalArgumentException if a required input is missing or invalid
      */
     private void validateInputs(
@@ -286,6 +296,9 @@ public class VerificationService {
     /**
      * Resolves the registered signature algorithm
      * corresponding to the supplied public key.
+     *
+     * @param publicKey the verification public key
+     * @return the registered signature algorithm for the public key
      */
     public String resolveSignatureAlgorithm(PublicKey publicKey) {
         return signatureServiceSelector.resolveSignatureAlgorithm(publicKey);
@@ -294,6 +307,9 @@ public class VerificationService {
     /**
      * Checks whether the key algorithm is supported
      * for signature verification.
+     *
+     * @param keyAlgorithm the key algorithm name
+     * @return true if the key algorithm is supported
      */
     public boolean isSupportedKeyAlgorithm(String keyAlgorithm) {
         return signatureServiceSelector.isSupportedKeyAlgorithm(keyAlgorithm);

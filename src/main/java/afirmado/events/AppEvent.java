@@ -5,7 +5,8 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Represents an event that occurred within the application.
+ * Carries an application event type, description, timestamp and optional contextual
+ * information for listeners.
  */
 public class AppEvent {
 
@@ -18,11 +19,26 @@ public class AppEvent {
     private final String detail;
 
     // Keeps existing callers working.
+    /**
+     * Creates an event with its creation timestamp.
+     *
+     * @param type the application event type
+     * @param description the event description
+     */
     public AppEvent(AppEventType type, String description) {
         this(type, description, null, null, description);
     }
 
     // Extended constructor for audit information.
+    /**
+     * Creates an event with its creation timestamp and optional audit context.
+     *
+     * @param type the application event type
+     * @param description the event description
+     * @param documentId the stored document identifier, or null when the event is not associated with a document
+     * @param subject the optional event subject
+     * @param detail the optional event details
+     */
     public AppEvent(
             AppEventType type,
             String description,

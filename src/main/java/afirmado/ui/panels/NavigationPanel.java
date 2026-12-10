@@ -8,7 +8,8 @@ import javax.swing.*;
 import afirmado.ui.UITheme;
 
 /**
- * NavigationPanel: Provides sidebar navigation between the app's primary screens.
+ * Displays application branding and sidebar controls for navigating between primary
+ * screens.
  */
 public class NavigationPanel extends JPanel {
     
@@ -35,10 +36,9 @@ public class NavigationPanel extends JPanel {
             int originalWidth = originalLogo.getWidth(null);
             int originalHeight = originalLogo.getHeight(null);
 
-            // Desired display width
             int logoWidth = 200;
 
-            // Calculate height while preserving the original aspect ratio
+            // Preserve the original logo aspect ratio.
             int logoHeight = (int) Math.round(
                 (double) logoWidth * originalHeight / originalWidth
             );
@@ -58,7 +58,6 @@ public class NavigationPanel extends JPanel {
                         RenderingHints.VALUE_RENDER_QUALITY
                     );
 
-                    // Center the logo within the panel
                     int x = (getWidth() - logoWidth) / 2;
                     int y = (getHeight() - logoHeight) / 2;
 
@@ -76,7 +75,7 @@ public class NavigationPanel extends JPanel {
             add(Box.createVerticalStrut(12));
         }
 
-        // Application name
+        // Application subtitle.
         JLabel title = new JLabel("AFIRMADO");
         title.setFont(UITheme.TITLE_FONT);
         title.setForeground(Color.WHITE);

@@ -5,14 +5,21 @@ import afirmado.core.verification.VerificationReport;
 import java.util.List;
 
 /**
- * Defines the storage and retrieval operations
- * for verification reports.
+ * Defines storage and retrieval operations for verification reports.
  */
 public interface ReportRepository {
 
-    // stores a generated verification report
+    /**
+     * Stores a generated verification report.
+     *
+     * @param report the verification report
+     */
     void save(VerificationReport report);
 
-    // retrieves all verification reports, newest saved first
+    /**
+     * Retrieves all verification reports, newest saved first.
+     *
+     * @return verification reports, newest saved first
+     */
     List<VerificationReport> findAll();
 }

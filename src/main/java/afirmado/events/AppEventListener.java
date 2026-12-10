@@ -1,11 +1,9 @@
 package afirmado.events;
 
 /**
- * AppEventListener: Defines the contract for classes that listen to app events.
- * 
- * Serves as the Observer interface in Observer design pattern
+ * Defines the observer contract for receiving application events in the Observer
+ * pattern.
  */
-
 @FunctionalInterface
 public interface AppEventListener {
     /**

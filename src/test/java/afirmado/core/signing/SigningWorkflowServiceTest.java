@@ -35,6 +35,12 @@ import afirmado.core.signature.SignatureRecord;
 import afirmado.persistence.repository.DocumentRepository;
 import afirmado.persistence.repository.SignatureRepository;
 
+/**
+ * Tests the document signing workflow, including RSA and ECDSA signing,
+ * automatic algorithm selection, document hashing, signature persistence,
+ * preservation of original content, duplicate-signing rules, invalid
+ * requests, and audit records.
+ */
 public class SigningWorkflowServiceTest {
 
     // variables represent the objects that will reuse in tests

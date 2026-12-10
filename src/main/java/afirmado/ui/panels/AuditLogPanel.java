@@ -23,6 +23,9 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.util.List;
 
+/**
+ * Displays and refreshes the history of recorded application activities.
+ */
 public class AuditLogPanel extends JPanel {
 
     private final ActivityManagement activities;
@@ -84,7 +87,9 @@ public class AuditLogPanel extends JPanel {
         refresh();
     }
 
-    // Creates the Audit Logs toolbar.
+    /**
+     * Creates the Audit Logs toolbar.
+     */
     private JPanel createToolbar() {
 
         JPanel toolbar = new JPanel(new BorderLayout());
@@ -127,7 +132,9 @@ public class AuditLogPanel extends JPanel {
         return toolbar;
     }
 
-    // Applies consistent styling to the table.
+    /**
+     * Applies consistent styling to the table.
+     */
     private void styleTable() {
 
         table.setFillsViewportHeight(true);
@@ -199,7 +206,9 @@ public class AuditLogPanel extends JPanel {
         header.setDefaultRenderer(headerRenderer);
     }
 
-    // Styles the Refresh button.
+    /**
+     * Styles the Refresh button.
+     */
     private void styleRefreshButton(JButton button) {
 
         button.setFont(UITheme.BUTTON_FONT);
@@ -222,7 +231,9 @@ public class AuditLogPanel extends JPanel {
         );
     }
 
-    // Reloads activity records from ActivityManagement.
+    /**
+     * Reloads activity records from ActivityManagement.
+     */
     public void refresh() {
 
         try {

@@ -66,6 +66,10 @@ import afirmado.ui.components.common.StatusDot;
 import afirmado.ui.components.common.StepHeader;
 import afirmado.ui.components.signing.AlgorithmCard;
 
+/**
+ * Guides users through document selection, key selection or creation, signing and
+ * detached signature export.
+ */
 public class SigningPanel extends JPanel {
 
     private final SigningWorkflowService signingWorkflow;
@@ -132,7 +136,9 @@ public class SigningPanel extends JPanel {
         setupLayout();
     }
 
-    // creates the components used in the Signing Panel
+    /**
+     * creates the components used in the Signing Panel
+     */
     private void initializeComponents() {
         // header using UITheme font and text colors
         titleLabel = new JLabel("Sign a Document");
@@ -251,7 +257,9 @@ public class SigningPanel extends JPanel {
         signButton.setPreferredSize(new Dimension(225, 42));
     }
 
-    // connects user actions to handler methods
+    /**
+     * connects user actions to handler methods
+     */
     private void attachEventListeners() {
         // checks whether <alias>.key exists whenever the user types or edits the alias
         aliasField.getDocument().addDocumentListener(new DocumentListener() {
@@ -324,7 +332,9 @@ public class SigningPanel extends JPanel {
         signButton.addActionListener(e -> handleSignDocument());
     }
 
-    // clears the currently selected document
+    /**
+     * clears the currently selected document
+     */
     private void clearSelectedDocument() {
 
         // reset selected document references
@@ -353,7 +363,9 @@ public class SigningPanel extends JPanel {
         repaint();
     }
 
-    // checks if <alias>.key exists and adapts the UI automatically
+    /**
+     * checks if {@code <alias>}.key exists and adapts the UI automatically
+     */
     private void evaluateAliasState() {
         String rawAlias = aliasField.getText().trim();
 
@@ -395,22 +407,30 @@ public class SigningPanel extends JPanel {
         repaint();
     }
 
-    // returns the expected private key file path for a given alias (e.g., keys/gail_001.key)
+    /**
+     * returns the expected private key file path for a given alias (e.g., keys/gail_001.key)
+     */
     public File getPrivateKeyFile(String alias) {
         return new File(PRIVATE_KEY_STORAGE_DIR, sanitizeAlias(alias) + ".key");
     }
 
-    // returns the expected public key file path for a given alias (e.g., keys/gail_001.pub)
+    /**
+     * returns the expected public key file path for a given alias (e.g., keys/gail_001.pub)
+     */
     public File getPublicKeyFile(String alias) {
         return new File(PUBLIC_KEY_STORAGE_DIR, sanitizeAlias(alias) + ".pub");
     }
 
-    // keeps only safe filename characters for aliases (letters, numbers, underscore, hyphen)
+    /**
+     * keeps only safe filename characters for aliases (letters, numbers, underscore, hyphen)
+     */
     private String sanitizeAlias(String alias) {
         return alias.replaceAll("[^a-zA-Z0-9_-]", "");
     }
 
-    // synchronizes the selected algorithm with the backing dropdown and selection cards
+    /**
+     * synchronizes the selected algorithm with the backing dropdown and selection cards
+     */
     private void selectAlgorithm(String algo) {
         if (!algorithmCards.containsKey(algo)) { return; }
 
@@ -424,7 +444,9 @@ public class SigningPanel extends JPanel {
         );
     }
 
-    // opens the computer's file selection window
+    /**
+     * opens the computer's file selection window
+     */
     private void handleBrowseDocument() {
         JFileChooser fileChooser = new JFileChooser();                          // creates a file chooser
         fileChooser.setDialogTitle("Select Document to Sign");                  // title display
@@ -433,7 +455,9 @@ public class SigningPanel extends JPanel {
         }
     }
 
-    // Handles a selected document
+    /**
+     * Handles a selected document
+     */
     private void loadDocumentFile(File file) {
 
         // Validate file
@@ -487,7 +511,9 @@ public class SigningPanel extends JPanel {
         }
     }
 
-    // computes the document's SHA-256 hash in the background
+    /**
+     * computes the document's SHA-256 hash in the background
+     */
     private void computeFileDigestAsync(File file) {
 
         // show that hashing is in progress
@@ -536,7 +562,9 @@ public class SigningPanel extends JPanel {
     }
 
 
-    // Connected to sign button — executes either Existing Key Unlock or New Key Generation
+    /**
+     * Connected to sign button — executes either Existing Key Unlock or New Key Generation
+     */
     private void handleSignDocument() {
 
         // 1. Validate document
@@ -773,7 +801,9 @@ public class SigningPanel extends JPanel {
         statusLabel.setForeground(isError ? STATUS_ERROR : UITheme.TEXT_SECONDARY);
     }
 
-    // determines where the components appear on the screen
+    /**
+     * determines where the components appear on the screen
+     */
     private void setupLayout() {
         // configure main panel
         setLayout(new BorderLayout(0, 14));
@@ -925,7 +955,9 @@ public class SigningPanel extends JPanel {
                 () -> setStatus("Could not read dropped file.", STATUS_ERROR, true));
     }
 
-    // converts file size into a readable format
+    /**
+     * converts file size into a readable format
+     */
     private String formatFileSize(long bytes) {
         if (bytes < 1024) {
             return bytes + " B";

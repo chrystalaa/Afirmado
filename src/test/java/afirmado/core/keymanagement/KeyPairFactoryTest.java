@@ -11,6 +11,10 @@ import java.security.spec.NamedParameterSpec;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests RSA and EC key generation, algorithm lookup, registration and
+ * reconstruction with an additional algorithm.
+ */
 public class KeyPairFactoryTest {
 
     @Test

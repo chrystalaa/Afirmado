@@ -19,6 +19,11 @@ import afirmado.core.signing.SignatureServiceSelector;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests the end-to-end cryptographic workflow for RSA, ECDSA and an
+ * additional registered algorithm, including key reconstruction and tamper
+ * detection.
+ */
 public class AlgorithmIntegrationTest {
 
     private final SignatureServiceSelector selector = new SignatureServiceSelector();

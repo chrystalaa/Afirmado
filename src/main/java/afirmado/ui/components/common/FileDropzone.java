@@ -23,7 +23,11 @@ import java.util.function.Consumer;
 import javax.swing.JComponent;
 import javax.swing.border.EmptyBorder;
 
-/** Shared file-selection surface; callers supply content and handle selected files. */
+/**
+ * Provides a reusable file-selection surface for clicks and drag-and-drop.
+ *
+ * Callers supply the displayed content and handle selected files.
+ */
 public class FileDropzone extends JPanel {
     private boolean isDragging = false;
     private boolean hasFile = false;
@@ -65,7 +69,7 @@ public class FileDropzone extends JPanel {
         add(details, BorderLayout.CENTER);
         add(actions, BorderLayout.EAST);
 
-        // clicking the dropzone
+        // Clicking the dropzone
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -73,7 +77,7 @@ public class FileDropzone extends JPanel {
             }
         });
 
-        // drag and drop functionality
+        // Drag and drop functionality
         if (!GraphicsEnvironment.isHeadless()) {
             new DropTarget(this, new DropTargetAdapter() {
                 @Override
@@ -116,14 +120,14 @@ public class FileDropzone extends JPanel {
         }
     }
 
-    // updates whether a file is loaded
+    // Updates whether a file is loaded
     public void setHasFile(boolean hasFile) {
         this.hasFile = hasFile;
         repaint();
     }
 
     @Override
-    // controls how the dropzone itself looks
+    // Controls how the dropzone itself looks
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

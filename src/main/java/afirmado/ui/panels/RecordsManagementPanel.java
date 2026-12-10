@@ -13,6 +13,9 @@ import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 
+/**
+ * Groups the document, signature and audit history screens into a tabbed interface.
+ */
 public class RecordsManagementPanel extends JPanel {
 
     private final JTabbedPane tabbedPane;

@@ -14,6 +14,9 @@ import java.awt.Dimension;
 import java.awt.Insets;
 import java.util.function.Consumer;
 
+/**
+ * Provides document filtering, refresh and deletion controls.
+ */
 public class DocumentToolbar extends JToolBar {
 
     // Determines which group of documents the table displays.
@@ -111,7 +114,9 @@ public class DocumentToolbar extends JToolBar {
         add(deleteButton);
     }
 
-    // Styles the primary action button.
+    /**
+     * Styles the primary action button.
+     */
     private void stylePrimaryButton(JButton button) {
 
         button.setFont(UITheme.BUTTON_FONT);
@@ -129,7 +134,9 @@ public class DocumentToolbar extends JToolBar {
         button.setPreferredSize(new Dimension(105, 38));
     }
 
-    // Styles the destructive action button.
+    /**
+     * Styles the destructive action button.
+     */
     private void styleDeleteButton(JButton button) {
 
         button.setFont(UITheme.BUTTON_FONT);
@@ -151,7 +158,11 @@ public class DocumentToolbar extends JToolBar {
 
     }
 
-    // Enables or disables the Delete button.
+    /**
+     * Enables or disables the Delete button.
+     *
+     * @param enabled whether the action is enabled
+     */
     public void setDeleteEnabled(boolean enabled) {
         deleteButton.setEnabled(enabled);
     }

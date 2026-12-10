@@ -18,6 +18,12 @@ import afirmado.events.AppEvent;
 import afirmado.events.AppEventType;
 import afirmado.events.EventPublisher;
 
+/**
+ * Coordinates signing of stored documents, records detached signatures, and publishes
+ * signing outcomes.
+ *
+ * Delegates cryptographic operations to the registered SignatureService strategy.
+ */
 public class SigningWorkflowService {
 
     private final DocumentManagement documentManagement;
@@ -26,6 +32,13 @@ public class SigningWorkflowService {
     private final EventPublisher eventPublisher;
 
     // initializes the required services
+    /**
+     * Creates a signing workflow with a dedicated event publisher.
+     *
+     * @param documentManagement the service for stored documents and signatures
+     * @param hashingService the service for computing document hashes
+     * @param serviceSelector the registered signature service selector
+     */
     public SigningWorkflowService(
             DocumentManagement documentManagement,
             HashingService hashingService,
@@ -33,6 +46,14 @@ public class SigningWorkflowService {
         this(documentManagement, hashingService, serviceSelector, new EventPublisher());
     }
 
+    /**
+     * Creates a signing workflow with the supplied services.
+     *
+     * @param documentManagement the service for stored documents and signatures
+     * @param hashingService the service for computing document hashes
+     * @param serviceSelector the registered signature service selector
+     * @param eventPublisher the publisher for application events
+     */
     public SigningWorkflowService(
             DocumentManagement documentManagement,
             HashingService hashingService,
@@ -53,7 +74,19 @@ public class SigningWorkflowService {
         );
     }
 
-    // signs a stored document using the selected algorithm and key alias
+    /**
+     * signs a stored document using the selected algorithm and key alias
+     *
+     * @param documentId the stored document identifier
+     * @param keyAlias the alias of the signing or verification key
+     * @param algorithm the signature algorithm name
+     * @param privateKey the signing private key
+     * @return the document ID, algorithm, digest and detached signature
+     * @throws GeneralSecurityException if hashing or signature generation fails
+     * @throws IllegalArgumentException if the document or algorithm is not found, required signing information is blank,
+     *         or the alias has already signed identical content
+     * @throws IllegalStateException if the alias has already signed the document
+     */
     public SigningResult signDocument(
             long documentId,
             String keyAlias,
@@ -142,6 +175,15 @@ public class SigningWorkflowService {
     /**
      * Signs a stored document by automatically resolving
      * the signature algorithm from the supplied private key.
+     *
+     * @param documentId the stored document identifier
+     * @param keyAlias the alias of the signing or verification key
+     * @param privateKey the signing private key
+     * @return the document ID, algorithm, digest and detached signature
+     * @throws GeneralSecurityException if hashing or signature generation fails
+     * @throws IllegalArgumentException if the document or algorithm is not found, required signing information is blank,
+     *         or the alias has already signed identical content
+     * @throws IllegalStateException if the alias has already signed the document
      */
     public SigningResult signDocument(
             long documentId,
@@ -175,6 +217,9 @@ public class SigningWorkflowService {
     /**
      * Determines the key algorithm required for
      * the selected signature algorithm.
+     *
+     * @param signatureAlgorithm the signature algorithm name
+     * @return the key algorithm required by the signature algorithm
      */
     public String resolveKeyAlgorithm(String signatureAlgorithm) {
         return serviceSelector.resolveKeyAlgorithm(signatureAlgorithm);
@@ -183,6 +228,8 @@ public class SigningWorkflowService {
     /**
      * Returns signature algorithms that support
      * new key pair generation.
+     *
+     * @return signature algorithms available for key generation
      */
     public List<String> getSupportedSignatureAlgorithms() {
 
@@ -198,6 +245,9 @@ public class SigningWorkflowService {
 
     /**
      * Retrieves information about a signature algorithm.
+     *
+     * @param algorithm the signature algorithm name
+     * @return the registered algorithm metadata
      */
     public AlgorithmInfo getAlgorithmInfo(String algorithm) {
         return serviceSelector.getAlgorithmInfo(algorithm);

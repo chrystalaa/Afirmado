@@ -33,6 +33,10 @@ import javax.swing.SwingConstants;
 import javax.swing.ImageIcon;
 import java.net.URL;
 
+/**
+ * Hosts the main application window, initializes its screens and switches between them
+ * using card-based navigation.
+ */
 public class MainFrame extends JFrame {
 
     private final CardLayout cardLayout;

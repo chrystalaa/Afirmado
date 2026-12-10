@@ -2,10 +2,7 @@
 package afirmado.events;
 
 /**
- * AppEventType: Defines the application events that
- * can be published to registered event listeners.
- *
- * Supports the Observer design pattern.
+ * Defines the application event categories used by the Observer pattern.
  */
 public enum AppEventType {
 

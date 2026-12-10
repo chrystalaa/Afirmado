@@ -3,10 +3,10 @@ package afirmado.ui.components.common;
 import java.awt.Color;
 
 /**
- * Shared form colors that complement UITheme.
+ * Defines supplementary form colors that complement UITheme.
  */
 public final class FormStyle {
-    // supplementary accent & surface colors complementing UITheme
+    // Supplementary accent & surface colors complementing UITheme
     public static final Color CARD_SURFACE = Color.WHITE;
     public static final Color BORDER_SUBTLE = new Color(226, 232, 240);
     public static final Color TEAL_PRIMARY = new Color(15, 118, 110);

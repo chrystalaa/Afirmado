@@ -9,7 +9,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-// Provides the data displayed in the Audit Log table.
+/**
+ * Adapts activity records for display in the audit log table.
+ */
 public class AuditLogTableModel extends AbstractTableModel {
 
     private static final String[] COLUMNS = {

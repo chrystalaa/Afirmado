@@ -9,11 +9,19 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Implements SQLite persistence for detached signatures, including lookup by document
+ * and key alias.
+ */
 public class SqlSignatureRepository implements SignatureRepository {
 
     private final String url;
 
-    // connects to the given database file
+    /**
+     * connects to the given database file
+     *
+     * @param dbPath the path to the SQLite database
+     */
     public SqlSignatureRepository(String dbPath) {
         this.url = "jdbc:sqlite:" + dbPath;
         createTable();
@@ -23,7 +31,9 @@ public class SqlSignatureRepository implements SignatureRepository {
         return DriverManager.getConnection(url);
     }
 
-    // creates the table for multiple signatures per document
+    /**
+     * creates the table for multiple signatures per document
+     */
     private void createTable() {
         String sql = """
             CREATE TABLE IF NOT EXISTS signatures (
@@ -47,7 +57,9 @@ public class SqlSignatureRepository implements SignatureRepository {
         }
     }
 
-    // saves one signature without replacing another signature
+    /**
+     * saves one signature without replacing another signature
+     */
     @Override
     public void save(SignatureRecord record) {
         String sql = """
@@ -72,7 +84,9 @@ public class SqlSignatureRepository implements SignatureRepository {
         }
     }
 
-    // returns every signature belonging to one document
+    /**
+     * returns every signature belonging to one document
+     */
     @Override
     public List<SignatureRecord> findByDocumentId(long documentId) {
         String sql = """
@@ -101,7 +115,9 @@ public class SqlSignatureRepository implements SignatureRepository {
         }
     }
 
-    // returns all signatures, newest first
+    /**
+     * returns all signatures, newest first
+     */
     @Override
     public List<SignatureRecord> findAll() {
         String sql = """
@@ -126,7 +142,9 @@ public class SqlSignatureRepository implements SignatureRepository {
         }
     }
 
-    // checks whether this alias already signed this document
+    /**
+     * checks whether this alias already signed this document
+     */
     @Override
     public boolean existsByDocumentIdAndAlias(
             long documentId, String keyAlias) {
@@ -152,7 +170,9 @@ public class SqlSignatureRepository implements SignatureRepository {
         }
     }
 
-    // deletes all signatures belonging to one document
+    /**
+     * deletes all signatures belonging to one document
+     */
     @Override
     public boolean deleteByDocumentId(long documentId) {
         String sql = "DELETE FROM signatures WHERE document_id = ?";
@@ -168,7 +188,9 @@ public class SqlSignatureRepository implements SignatureRepository {
         }
     }
 
-    // converts database errors into clear storage messages
+    /**
+     * converts database errors into clear storage messages
+     */
     private SignatureStorageException storageError(
             String message, SQLException e) {
 
@@ -181,7 +203,9 @@ public class SqlSignatureRepository implements SignatureRepository {
         return new SignatureStorageException(message, e);
     }
 
-    // converts one database row into a signature record
+    /**
+     * converts one database row into a signature record
+     */
     private SignatureRecord fromRow(ResultSet rs) throws SQLException {
         return new SignatureRecord(
             rs.getLong("document_id"),

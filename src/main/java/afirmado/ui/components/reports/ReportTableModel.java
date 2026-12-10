@@ -10,8 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * ReportTableModel: Provides the data displayed
- * in the verification report history table.
+ * Adapts verification reports for display in the report history table.
  */
 public class ReportTableModel extends AbstractTableModel {
 
@@ -70,7 +69,11 @@ public class ReportTableModel extends AbstractTableModel {
         };
     }
 
-    // replaces the displayed reports and refreshes the table
+    /**
+     * Replaces the displayed reports and refreshes the table.
+     *
+     * @param reports the reports to display
+     */
     public void setReports(List<VerificationReport> reports) {
 
         this.reports = new ArrayList<>(reports);
@@ -78,7 +81,12 @@ public class ReportTableModel extends AbstractTableModel {
         fireTableDataChanged();
     }
 
-    // retrieves the report at the specified model row
+    /**
+     * Retrieves the report at the specified model row.
+     *
+     * @param row the row index in the table model
+     * @return the report at the given model row
+     */
     public VerificationReport getReportAt(int row) {
         return reports.get(row);
     }

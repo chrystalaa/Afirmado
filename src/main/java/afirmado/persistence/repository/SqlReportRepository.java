@@ -12,14 +12,17 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Handles persistent storage and retrieval
- * of verification reports using SQLite.
+ * Implements persistent storage and retrieval of verification reports in SQLite.
  */
 public class SqlReportRepository implements ReportRepository {
 
     private final String url;
 
-    // connects to the given SQLite database
+    /**
+     * Connects to the given SQLite database.
+     *
+     * @param dbPath the path to the SQLite database
+     */
     public SqlReportRepository(String dbPath) {
         this.url = "jdbc:sqlite:" + dbPath;
         createTable();
@@ -29,7 +32,9 @@ public class SqlReportRepository implements ReportRepository {
         return DriverManager.getConnection(url);
     }
 
-    // creates the verification reports table
+    /**
+     * Creates the verification reports table.
+     */
     private void createTable() {
 
         String sql = """
@@ -57,7 +62,9 @@ public class SqlReportRepository implements ReportRepository {
         }
     }
 
-    // stores a generated verification report
+    /**
+     * Stores a generated verification report.
+     */
     @Override
     public void save(VerificationReport report) {
 
@@ -90,7 +97,9 @@ public class SqlReportRepository implements ReportRepository {
         }
     }
 
-    // retrieves all reports, newest saved first
+    /**
+     * Retrieves all reports, newest saved first.
+     */
     @Override
     public List<VerificationReport> findAll() {
 
@@ -119,7 +128,9 @@ public class SqlReportRepository implements ReportRepository {
         }
     }
 
-    // reconstructs a verification report from a database row
+    /**
+     * Reconstructs a verification report from a database row.
+     */
     private VerificationReport fromRow(ResultSet rs)
             throws SQLException {
 

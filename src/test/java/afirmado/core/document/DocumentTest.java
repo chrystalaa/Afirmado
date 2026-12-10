@@ -9,6 +9,10 @@ import org.junit.jupiter.api.Test;
 
 import afirmado.exceptions.document.EmptyDocumentException;
 
+/**
+ * Tests document construction, signature status, input validation and
+ * defensive copying of byte arrays.
+ */
 class DocumentTest {
 
     private final byte[] content = "Test document".getBytes();

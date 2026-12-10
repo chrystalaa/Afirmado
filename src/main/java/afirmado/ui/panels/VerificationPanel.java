@@ -26,8 +26,10 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
- * VerificationPanel: Selects a document, detached signature and key alias,
- * then delegates verification to the shared workflow service.
+ * Guides users through document and detached signature selection, local key selection
+ * and verification.
+ *
+ * Delegates verification to the shared workflow service.
  */
 public class VerificationPanel extends JPanel {
 
