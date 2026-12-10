@@ -101,7 +101,7 @@ public class DocumentManagement {
 
     public boolean storeSigned(long id, Document signed) {
 
-        if (!signed.isSigned()) {
+        if (signed == null || !signed.isSigned()) {
             throw new IllegalArgumentException("Document is not signed");
         }
 
