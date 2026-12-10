@@ -1,10 +1,11 @@
 package afirmado.ui.panels;
 
-import afirmado.ui.UITheme;
-
 import java.awt.*;
+import java.net.URL;
 import java.util.function.Consumer;
 import javax.swing.*;
+
+import afirmado.ui.UITheme;
 
 /**
  * NavigationPanel: Provides sidebar navigation between the app's primary screens.
@@ -24,19 +25,74 @@ public class NavigationPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(
                 24, 16, 24, 16));
 
+        // Application logo
+        URL logoUrl = getClass().getResource("/images/afirmado-lettering.png");
+
+        if (logoUrl != null) {
+
+            Image originalLogo = new ImageIcon(logoUrl).getImage();
+
+            int originalWidth = originalLogo.getWidth(null);
+            int originalHeight = originalLogo.getHeight(null);
+
+            // Desired display width
+            int logoWidth = 200;
+
+            // Calculate height while preserving the original aspect ratio
+            int logoHeight = (int) Math.round(
+                (double) logoWidth * originalHeight / originalWidth
+            );
+
+            JPanel logoPanel = new JPanel() {
+
+                @Override
+                protected void paintComponent(Graphics g) {
+                    super.paintComponent(g);
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(
+                        RenderingHints.KEY_INTERPOLATION,
+                        RenderingHints.VALUE_INTERPOLATION_BICUBIC
+                    );
+                    g2.setRenderingHint(
+                        RenderingHints.KEY_RENDERING,
+                        RenderingHints.VALUE_RENDER_QUALITY
+                    );
+
+                    // Center the logo within the panel
+                    int x = (getWidth() - logoWidth) / 2;
+                    int y = (getHeight() - logoHeight) / 2;
+
+                    g2.drawImage(originalLogo, x, y, logoWidth, logoHeight, this);
+                    g2.dispose();
+                }
+            };
+
+            logoPanel.setOpaque(false);
+            logoPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            logoPanel.setPreferredSize(new Dimension(logoWidth, logoHeight));
+            logoPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, logoHeight));
+
+            add(logoPanel);
+            add(Box.createVerticalStrut(12));
+        }
+
         // Application name
         JLabel title = new JLabel("AFIRMADO");
         title.setFont(UITheme.TITLE_FONT);
         title.setForeground(Color.WHITE);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        add(title);
+        JLabel subtitleLabel = new JLabel("Digital Signature System");
+        subtitleLabel.setFont(new Font("Segoe UI Semibold", Font.PLAIN, 13));
+        subtitleLabel.setForeground(UITheme.TEXT_SECONDARY);
 
-        JLabel subtitle = new JLabel("Digital Signature System");
-        subtitle.setForeground(UITheme.TEXT_LIGHT);
-        subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+        subtitleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        subtitleLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        subtitleLabel.setMaximumSize(
+            new Dimension(Integer.MAX_VALUE, subtitleLabel.getPreferredSize().height)
+        );
 
-        add(subtitle);
+        add(subtitleLabel);
         add(Box.createVerticalStrut(32));
 
         // Navigation buttons

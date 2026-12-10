@@ -30,6 +30,8 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
+import javax.swing.ImageIcon;
+import java.net.URL;
 
 public class MainFrame extends JFrame {
 
@@ -84,6 +86,12 @@ public class MainFrame extends JFrame {
         );
 
         setTitle("Afirmado");
+        // Set the application window icon.
+        URL logoUrl = getClass().getResource("/images/afirmado-logo.png");
+
+        if (logoUrl != null) {
+            setIconImage(new ImageIcon(logoUrl).getImage());
+        }
         setSize(1200, 800);
         setMinimumSize(new Dimension(900, 600));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
