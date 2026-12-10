@@ -6,12 +6,16 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.security.Signature;
 import java.security.GeneralSecurityException;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import afirmado.exceptions.keymanagement.KeyTypeMismatchException;
 
 public class KeyManagementServiceTest {
     private String originalDirectory;

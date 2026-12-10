@@ -316,7 +316,7 @@ public class VerificationPanel extends JPanel {
         keyAliasBox.removeAllItems();
         try {
             for (KeyStoreScanner.KeyMetadata key : keyStoreScanner.scan()) {
-                if ("RSA".equals(key.algorithm()) || "EC".equals(key.algorithm())) {
+                if (workflowService.isSupportedKeyAlgorithm(key.algorithm())) {
                     keyAliasBox.addItem(key.keyId());
                 }
             }
@@ -331,6 +331,7 @@ public class VerificationPanel extends JPanel {
             setStatus("Could not load key aliases: " + e.getMessage(), UITheme.ERROR);
         }
     }
+    
 
     private void selectFile(JTextField field, boolean signatureOnly) {
         // Dropzone clicks must not bypass the disabled Browse buttons.

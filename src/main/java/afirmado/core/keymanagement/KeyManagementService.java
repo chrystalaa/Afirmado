@@ -77,6 +77,7 @@ public class KeyManagementService {
 
     /** Gets the {@link java.security.PublicKey} based on a given key alias. */
     public PublicKey getPublicKey(String alias) throws GeneralSecurityException, IOException {
+        validateAlias(alias);
         byte[] blob = getByAlias(alias, "public");
         return pubStorage.loadKey(blob);
         // Query key using alias
@@ -84,6 +85,7 @@ public class KeyManagementService {
 
      /** Gets the {@link java.security.PrivateKey} based on a given key alias. */
     public PrivateKey getPrivateKey(String alias, char[] password) throws GeneralSecurityException, IOException {
+        validateAlias(alias);
         byte[] blob = getByAlias(alias, "private");
         return privStorage.loadKey(blob, password);
     }

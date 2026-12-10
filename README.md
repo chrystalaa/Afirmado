@@ -1,203 +1,102 @@
-
 # Afirmado
 
-A Digital Signature and Document Verification System built with Java, Swing, Maven, and SQLite.
+**A Digital Signature and Document Verification System**
 
-## Project Structure
+Afirmado is a local desktop application developed for CMSC 22 using Java, Swing, Maven, and SQLite. It supports digital document signing, signature and document-integrity verification, local key management, verification reports, and document, signature, and activity records.
 
-```text
-Afirmado/
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── afirmado/
-│   │   │       ├── Main.java
-│   │   │       │
-│   │   │       ├── core/
-│   │   │       │   ├── keymanagement/
-│   │   │       │   │   ├── KeyManagementService.java
-│   │   │       │   │   ├── PrivateKeyStorageService.java
-│   │   │       │   │   └── PublicKeyStorageService.java
-│   │   │       │   │
-│   │   │       │   ├── signing/
-│   │   │       │   │   ├── ECDSASignatureFactory.java
-│   │   │       │   │   ├── ECDSASignatureService.java
-│   │   │       │   │   ├── HashingService.java
-│   │   │       │   │   ├── RSASignatureFactory.java
-│   │   │       │   │   ├── RSASignatureService.java
-│   │   │       │   │   ├── SignatureFactory.java
-│   │   │       │   │   ├── SignatureService.java
-│   │   │       │   │   └── SignatureServiceSelector.java
-│   │   │       │   │
-│   │   │       │   ├── verification/
-│   │   │       │   │   ├── VerificationReport.java
-│   │   │       │   │   ├── VerificationResult.java
-│   │   │       │   │   └── VerificationService.java
-│   │   │       │   │
-│   │   │       │   └── document/
-│   │   │       │       ├── Document.java
-│   │   │       │       ├── DocumentManagement.java
-│   │   │       │       ├── DocumentStatus.java
-│   │   │       │       └── StoredDocument.java
-│   │   │       │
-│   │   │       ├── persistence/
-│   │   │       │   ├── keystore/
-│   │   │       │   │
-│   │   │       │   └── repository/
-│   │   │       │       ├── DocumentRepository.java
-│   │   │       │       └── SqlDocumentRepository.java
-│   │   │       │
-│   │   │       ├── audit/
-│   │   │       │
-│   │   │       ├── events/
-│   │   │       │   ├── AppEvent.java
-│   │   │       │   ├── AppEventListener.java
-│   │   │       │   ├── AppEventType.java
-│   │   │       │   └── EventPublisher.java
-│   │   │       │
-│   │   │       ├── exceptions/
-│   │   │       │   ├── KeyDecryptionException.java
-│   │   │       │   ├── KeyTypeMismatchException.java
-│   │   │       │   │
-│   │   │       │   └── document/
-│   │   │       │       ├── DocumentStorageException.java
-│   │   │       │       ├── EmptyDocumentException.java
-│   │   │       │       └── UnsignedDocumentException.java
-│   │   │       │
-│   │   │       ├── util/
-│   │   │       │
-│   │   │       └── ui/
-│   │   │           ├── MainFrame.java
-│   │   │           ├── UITheme.java
-│   │   │           │
-│   │   │           ├── panels/
-│   │   │           │   ├── NavigationPanel.java
-│   │   │           │   ├── ReportPanel.java
-│   │   │           │   ├── SigningPanel.java
-│   │   │           │   └── VerificationPanel.java
-│   │   │           │
-│   │   │           └── components/
-│   │   │
-│   │   └── resources/
-│   │
-│   └── test/
-│       └── java/
-│           └── afirmado/
-│               └── core/
-│                   └── signing/
-│                       ├── HashingServiceTest.java
-│                       └── SignatureServiceTest.java
-│
-├── .gitignore
-├── pom.xml
-└── README.md
+## Features
+
+- Generate RSA and EC key pairs and store both halves in the local keystore.
+- Encrypt private keys using password-based encryption; unlock them internally for signing and protected key-management operations.
+- Import documents, sign their original bytes, and export detached `.sig` files.
+- Verify a selected document and detached signature against a locally stored public key; verification does not require private key decryption.
+- Store multiple signatures for a document under different aliases, subject to duplicate-signing checks.
+- Generate, persist, view, and export verification reports as text files.
+- View document and signature records and audit activities for implemented event publishers.
+
+## Requirements and execution
+
+- JDK 25
+- Apache Maven
+- A desktop environment supporting Java Swing
+- SQLite JDBC 3.45.1.0 (managed by Maven)
+- JUnit Jupiter 5.14.1 (test dependency)
+
+From the project root:
+
+```bash
+mvn clean test
+mvn clean compile exec:java -Dexec.mainClass=afirmado.Main
 ```
 
-## Cryptographic Services
+The database is created locally as `afirmado.db`. The application stores key files under `src/main/java/afirmado/persistence/keystore/`, with separate `private/` and `public/` subdirectories. Run from the project root because these paths are relative. Runtime data and key files are excluded from version control.
 
-Afirmado supports digital document signing using RSA and ECDSA cryptographic algorithms. The signing implementation is organized around reusable services, factory classes, and a signing workflow.
+## Cryptographic design
 
-### 1. SignatureService
+| Signature algorithm | Java signature scheme | Key generation |
+|---|---|---|
+| RSA | SHA256withRSA | RSA, 2048 bits |
+| ECDSA | SHA256withECDSA | EC, secp256r1 (P-256) |
 
-`SignatureService` is an interface that defines the common operations for digital signatures:
+`HashingService` computes SHA-256 document hashes. The signature strategies sign original document bytes, using their own internal hashing as specified by their respective Java signature algorithms. Public keys are encoded in X.509 SubjectPublicKeyInfo format. Private keys are encoded as PKCS#8 and encrypted using PBKDF2-HMAC-SHA256 (600,000 iterations, 256-bit derived key, random salt) and AES-CBC with PKCS5 padding and a random IV, with PBES2 encoding.
 
-- `sign()` – Generates a digital signature using the document data and a private key.
-- `verify()` – Checks a digital signature using the document data, signature bytes, and a public key.
+The application uses a local-only key management model. It does not provide key import/export controls or support cross-device verification through its intended workflow. Both key files are stored locally; private key access requires a password. Documents, signatures, and verification reports may be exported or selected without transferring keys. A local-only workflow is not hardware-enforced device binding: copying the underlying key files is technically possible for a person with filesystem access.
 
-This interface allows different signature algorithms to follow the same service contract.
+## Architecture
 
-### 2. Supported Signature Algorithms
+```text
+src/main/java/afirmado/
+├── Main.java                  Application initialization and dependency wiring
+├── core/
+│   ├── document/              Document model and management
+│   ├── keymanagement/         Key generation, storage, encryption, and management
+│   ├── signature/             Signature records
+│   ├── signing/               Signature strategies, factories, registry, and workflow
+│   └── verification/          Verification workflow, reports, and report export
+├── persistence/
+│   ├── database/              Database connectivity
+│   ├── repository/            Repository contracts and SQLite implementations
+│   └── keystore/              Local runtime key files (not committed)
+├── events/                    Application event publisher and listener contract
+├── audit/                     Activity management and audit listener
+├── exceptions/                Domain-specific exceptions
+└── ui/                        Swing frame, panels, and reusable components
+src/test/java/afirmado/         Automated tests
+```
 
-Afirmado currently supports two signature algorithms:
+### Object-oriented design
 
-| Algorithm | Signature Scheme |
+- **Encapsulation:** `Document` and `SignatureRecord` defensively copy mutable byte arrays; `VerificationReport` has final fields and a private constructor.
+- **Abstraction:** `SignatureService`, `SignatureFactory`, `AppEventListener`, and repository interfaces define contracts independently of concrete implementations.
+- **Inheritance:** RSA and ECDSA factories extend `SignatureFactory`; custom Swing panels extend Swing components.
+- **Polymorphism:** signing and verification invoke the common `SignatureService` contract; repositories and event listeners can be substituted through their interfaces.
+
+### Design patterns
+
+| Pattern | Implementation |
 |---|---|
-| RSA | SHA256withRSA |
-| ECDSA | SHA256withECDSA |
+| Strategy | `SignatureService` and its RSA/ECDSA implementations; registered key generator initializers also act as strategies. |
+| Factory Method | `SignatureFactory`, `RSASignatureFactory`, and `ECDSASignatureFactory` create signature strategies. |
+| Observer | `EventPublisher` dispatches application events to `AppEventListener` implementations such as `AuditLogger`. |
+| Builder | `VerificationReport.Builder` constructs and validates reports. |
 
-Both implementations use Java's `java.security.Signature` API.
+### Algorithm extensibility
 
-- **RSASignatureService** handles signing and verification using RSA.
-- **ECDSASignatureService** handles signing and verification using ECDSA.
+`SignatureServiceSelector` registers signature factories, key mappings, aliases, and display metadata. `KeyPairFactory` registers key generation initializers; the public and private key storage services reuse its registered algorithm list. `Main` shares a selector between the signing and verification workflows. The signing panel creates its algorithm cards dynamically from algorithms supported by both registries.
 
-Both use a private key for signing and a public key for verification.
+An additional signature algorithm requires a compatible key generator, signature strategy, factory, and registration metadata. The integration suite demonstrates this with a test-only Ed25519 extension; Ed25519 is not a production-supported option. The current registry assumes one default signature scheme per key type and registration before GUI construction.
 
-### 3. Factory Method Design Pattern
+## Testing
 
-The project uses the Factory Method design pattern to create signature services.
+Run `mvn clean test` to execute the automated suite. The recorded regression run on December 10, 2026 passed 132 tests with zero failures, errors, or skips. These results include signing, verification, key management, report persistence/export, Observer events, GUI component tests, and RSA/ECDSA/Ed25519 cryptographic integration. The document management test class is currently empty; document behavior is exercised indirectly by workflow and component tests. Full manual GUI integration testing was deferred.
 
-- `SignatureFactory` declares the `createSignatureService()` method.
-- `RSASignatureFactory` creates an `RSASignatureService`.
-- `ECDSASignatureFactory` creates an `ECDSASignatureService`.
+## Scope and limitations
 
-This separates service creation from the code that uses the services.
-
-### 4. SignatureServiceSelector
-
-`SignatureServiceSelector` selects the appropriate signature service based on the requested algorithm.
-
-It accepts:
-
-- `RSA` or `SHA256withRSA`
-- `ECDSA` or `SHA256withECDSA`
-
-Algorithm selection is case-insensitive. Unsupported or null algorithm values result in an `IllegalArgumentException`.
-
-### 5. HashingService
-
-`HashingService` uses Java's `MessageDigest` with the `SHA-256` algorithm to generate a document hash.
-
-- Produces a 256-bit (32-byte) hash.
-- Provides a consistent digest for document content.
-- The hash is included in the `SigningResult`.
-
-The signing algorithms also perform SHA-256 hashing internally as part of their respective signature schemes.
-
-### 6. SigningWorkflowService
-
-`SigningWorkflowService` coordinates the document-signing process:
-
-1. Validates the selected algorithm, key alias, and private key.
-2. Retrieves the selected document.
-3. Checks whether the key alias has already signed identical document content.
-4. Retrieves the document's original content.
-5. Generates its SHA-256 hash using `HashingService`.
-6. Selects the appropriate signature service.
-7. Signs the document content using the private key.
-8. Creates a `SignatureRecord` containing the document ID, signature, key alias, algorithm, and timestamp.
-9. Saves the signature record through `DocumentManagement`.
-10. Returns a `SigningResult` containing the document ID, algorithm, hash, and generated signature.
-
-The original document content is not modified during signing.
-
-### 7. Error Handling
-
-The signing workflow handles invalid or missing inputs, including:
-
-- Missing document.
-- Missing private key.
-- Invalid or unsupported algorithm.
-- Duplicate signing attempts using the same key alias and identical document content.
-
-Cryptographic errors are handled through Java's `GeneralSecurityException`.
-
-### 8. Related Source Files
-
-The cryptographic signing implementation is located in:
-
-`src/main/java/afirmado/core/signing/`
-
-- `SignatureService.java`
-- `RSASignatureService.java`
-- `ECDSASignatureService.java`
-- `SignatureFactory.java`
-- `RSASignatureFactory.java`
-- `ECDSASignatureFactory.java`
-- `SignatureServiceSelector.java`
-- `HashingService.java`
-- `SigningResult.java`
-- `SigningWorkflowService.java`
-
-The `SignatureRecord` class is located in:
-
-`src/main/java/afirmado/core/signature/SignatureRecord.java`
+- RSA and ECDSA are the supported production signature algorithms. Ed25519 is a test-only extension.
+- The application is local-only by design, not a device-bound or distributed PKI system. It does not establish signer identity through certificates or a trust chain.
+- AES-CBC private-key encryption does not independently authenticate ciphertext. Authenticated encryption and a compatible storage migration are possible future improvements.
+- Key aliases are used as stored signature identifiers. Renaming or deleting a key may affect verification of historical signatures; a stable key identifier and retention policy would improve this behavior.
+- Audit coverage is limited to events actually published by the implemented workflows; the event enum includes reserved events that are not yet emitted.
+- File-based key storage relies on host filesystem security and is not hardware-backed.
+- Algorithm support depends on both registries and provider-compatible key identifiers. Runtime algorithm registration does not automatically rebuild existing GUI components.
+- Automated tests do not establish production-grade security or complete end-to-end GUI correctness.
