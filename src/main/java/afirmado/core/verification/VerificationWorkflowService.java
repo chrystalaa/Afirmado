@@ -196,6 +196,14 @@ public class VerificationWorkflowService {
     }
 
     /**
+     * Checks whether a key algorithm can be used
+     * in the verification workflow.
+     */
+    public boolean isSupportedKeyAlgorithm(String keyAlgorithm) {
+        return verificationService.isSupportedKeyAlgorithm(keyAlgorithm);
+    }
+
+    /**
      * Retrieves the public key associated with the selected alias.
      */
     private PublicKey retrievePublicKey(String keyAlias)

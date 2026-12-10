@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 import org.junit.jupiter.api.Test;
 import java.security.KeyPairGenerator;
 import java.util.List;
@@ -96,6 +98,7 @@ public class SignatureServiceSelectorTest {
             selector.getSupportedSignatureAlgorithms()
                     .contains("TEST-SIGNATURE")
         );
+        assertTrue(selector.isSupportedKeyAlgorithm("TEST-KEY"));
     }
 
     @Test
@@ -171,5 +174,26 @@ public class SignatureServiceSelectorTest {
             selector.getAlgorithmInfo("RSA"),
             selector.getAlgorithmInfo("SHA256withRSA")
         );
+    }
+
+    @Test
+    void testSupportedKeyAlgorithms() {
+        SignatureServiceSelector selector =
+                new SignatureServiceSelector();
+
+        assertTrue(selector.isSupportedKeyAlgorithm("RSA"));
+        assertTrue(selector.isSupportedKeyAlgorithm("EC"));
+        assertTrue(selector.isSupportedKeyAlgorithm("rsa"));
+    }
+
+    @Test
+    void testUnsupportedKeyAlgorithms() {
+        SignatureServiceSelector selector =
+                new SignatureServiceSelector();
+
+        assertFalse(selector.isSupportedKeyAlgorithm("Unknown"));
+        assertFalse(selector.isSupportedKeyAlgorithm("Unsupported"));
+        assertFalse(selector.isSupportedKeyAlgorithm(""));
+        assertFalse(selector.isSupportedKeyAlgorithm(null));
     }
 }

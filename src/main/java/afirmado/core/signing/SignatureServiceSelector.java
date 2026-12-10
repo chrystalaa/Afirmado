@@ -181,6 +181,18 @@ public class SignatureServiceSelector {
     }
 
     /**
+     * Checks whether a key algorithm has a registered
+     * signature algorithm.
+     */
+    public boolean isSupportedKeyAlgorithm(String keyAlgorithm) {
+        if (keyAlgorithm == null || keyAlgorithm.isBlank()) {
+            return false;
+        }
+
+        return keyAlgorithms.containsKey(normalize(keyAlgorithm));
+    }
+
+    /**
      * Returns registered canonical signature algorithm names
      * in registration order.
      */
