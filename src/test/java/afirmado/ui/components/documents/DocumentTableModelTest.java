@@ -1,5 +1,5 @@
 
-package afirmado.ui.components;
+package afirmado.ui.components.documents;
 
 import afirmado.core.document.DocumentStatus;
 
@@ -9,7 +9,6 @@ import afirmado.core.document.StoredDocument;
 import afirmado.core.signature.SignatureRecord;
 import afirmado.persistence.repository.DocumentRepository;
 import afirmado.persistence.repository.SignatureRepository;
-import afirmado.ui.components.documents.DocumentTableModel;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

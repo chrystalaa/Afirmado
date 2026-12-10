@@ -1,5 +1,5 @@
 
-package afirmado;
+package afirmado.integration;
 
 import afirmado.audit.ActivityManagement;
 import afirmado.audit.ActivityRecord;
