@@ -20,7 +20,8 @@ public class KeyManagementService {
 
     public void createPersistentKey(String alias, char[] password, String algo) 
         throws GeneralSecurityException, IOException {
-
+        
+        validateAlias(alias);
         KeyPair pair = KeyPairFactory.generateKeyPair(algo);
 
         // Load keys
@@ -49,12 +50,14 @@ public class KeyManagementService {
     }
 
     public PublicKey getPublicKey(String alias) throws GeneralSecurityException, IOException {
+        validateAlias(alias);
         byte[] blob = getByAlias(alias, "public");
         return pubStorage.loadKey(blob);
         // Query key using alias
     }
 
     public PrivateKey getPrivateKey(String alias, char[] password) throws GeneralSecurityException, IOException {
+        validateAlias(alias);
         byte[] blob = getByAlias(alias, "private");
         return privStorage.loadKey(blob, password);
     }
@@ -74,6 +77,8 @@ public class KeyManagementService {
     /** Deletes both halves of the pair. Password is verified first. */
     public void deleteKey(String alias, char[] password)
             throws GeneralSecurityException, IOException {
+        
+        validateAlias(alias);
         Path priv = privPath(alias), pub = pubPath(alias);
 
         if (!Files.exists(priv)) throw new IOException("Key not found: " + alias);
@@ -87,6 +92,8 @@ public class KeyManagementService {
     }
 
     public void changeAlias(String alias, String newAlias) throws IOException {
+        validateAlias(alias);
+        validateAlias(newAlias);
         if (alias.equals(newAlias)) throw new IllegalArgumentException("New name is the same as the old one.");
 
         Path oldPriv = privPath(alias),  newPriv = privPath(newAlias);
@@ -108,6 +115,8 @@ public class KeyManagementService {
 
     public void changePassword(String alias, char[] oldPass, char[] newPass)
             throws GeneralSecurityException, IOException {
+        
+        validateAlias(alias);
         if (newPass == null || newPass.length == 0) throw new IllegalArgumentException("Invalid password!");
 
         Path priv = privPath(alias);
@@ -125,6 +134,16 @@ public class KeyManagementService {
         } finally {
             Files.deleteIfExists(tmp);  
             Arrays.fill(blob, (byte) 0);
+        }
+    }
+
+    /**Ensures that key aliases contain only permitted filename characters and cannot specify external paths. */
+    private static void validateAlias(String alias) {
+        if (alias == null || !alias.matches("[a-zA-Z0-9_-]+")) {
+            throw new IllegalArgumentException(
+                "Invalid key alias. Use only letters, numbers, "
+                + "underscores, and hyphens."
+            );
         }
     }
 }

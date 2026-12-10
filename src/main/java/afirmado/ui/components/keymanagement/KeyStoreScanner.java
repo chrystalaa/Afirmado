@@ -1,6 +1,5 @@
 package afirmado.ui.components.keymanagement;
 
-import afirmado.core.keymanagement.PublicKeyStorageService;
 import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -17,7 +16,7 @@ public class KeyStoreScanner {
     private static final DateTimeFormatter DATE_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
 
-    private final PublicKeyStorageService publicKeyStorage = new PublicKeyStorageService();
+    private static final String[] ALGORITHMS = {"RSA", "EC"};
 
     public record KeyMetadata(String keyId, String algorithm, String fingerprint,
                               String created, String privateModified) {
@@ -70,11 +69,13 @@ public class KeyStoreScanner {
     }
 
     private String detectAlgorithm(byte[] der) {
-        try {
-            return publicKeyStorage.loadKey(der).getAlgorithm();
-        } catch (GeneralSecurityException ignored) {
-            return "Unknown";
+        for (String alg : ALGORITHMS) {
+            try {
+                return KeyFactory.getInstance(alg)
+                        .generatePublic(new X509EncodedKeySpec(der)).getAlgorithm();
+            } catch (GeneralSecurityException ignored) { }
         }
+        return "Unknown";
     }
 
     // Maps alias to corresponding file extension

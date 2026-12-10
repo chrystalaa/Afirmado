@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.security.Signature;
 import java.security.GeneralSecurityException;
 import java.security.KeyPairGenerator;
 import java.security.PrivateKey;
@@ -111,4 +113,169 @@ public class KeyManagementServiceTest {
             "Private key retrieval must reject an incorrect password."
         );
     }
+    @Test
+    void testPersistentKeyPairStorage() throws Exception {
+
+        String alias = "local_test";
+
+        keyMang.createPersistentKey(alias, pw(), RSA);
+
+        Path privateFile = Path.of(
+            KeyManagementService.directory,
+            "private",
+            alias + ".key"
+        );
+
+        Path publicFile = Path.of(
+            KeyManagementService.directory,
+            "public",
+            alias + ".pub"
+        );
+
+        assertTrue(Files.exists(privateFile));
+        assertTrue(Files.exists(publicFile));
+
+        PrivateKey privateKey = keyMang.getPrivateKey(alias, pw());
+        PublicKey publicKey = keyMang.getPublicKey(alias);
+
+        // Ensure the stored private key is not raw PKCS#8 data.
+        assertFalse(java.util.Arrays.equals(
+            privateKey.getEncoded(),
+            Files.readAllBytes(privateFile)
+        ));
+
+        assertArrayEquals(
+            publicKey.getEncoded(),
+            Files.readAllBytes(publicFile)
+        );
+    }
+
+    @Test
+    void testRejectUnauthorizedKeyDeletion() throws Exception {
+
+        String alias = "protected_key";
+
+        keyMang.createPersistentKey(alias, pw(), RSA);
+
+        Exception exception = assertThrows(
+            Exception.class,
+            () -> keyMang.deleteKey(
+                alias,
+                "wrongPassword".toCharArray()
+            )
+        );
+
+        assertTrue(
+            exception instanceof BadPaddingException
+            || exception instanceof KeyTypeMismatchException
+        );
+
+        // Both keys must remain accessible using authorized operations.
+        assertNotNull(keyMang.getPrivateKey(alias, pw()));
+        assertNotNull(keyMang.getPublicKey(alias));
+    }
+
+    @Test
+    void testPasswordChangePreservesKeyPair() throws Exception {
+
+        String alias = "password_change";
+
+        keyMang.createPersistentKey(alias, pw(), RSA);
+
+        PublicKey originalPublicKey = keyMang.getPublicKey(alias);
+
+        keyMang.changePassword(
+            alias,
+            pw(),
+            "newPassword123".toCharArray()
+        );
+
+        PrivateKey privateKey = keyMang.getPrivateKey(
+            alias,
+            "newPassword123".toCharArray()
+        );
+
+        PublicKey publicKey = keyMang.getPublicKey(alias);
+
+        assertArrayEquals(
+            originalPublicKey.getEncoded(),
+            publicKey.getEncoded()
+        );
+
+        // Confirm that the recovered private key still matches
+        // the original public key.
+        byte[] data = "Password change test".getBytes(
+            java.nio.charset.StandardCharsets.UTF_8
+        );
+
+        Signature signer = Signature.getInstance("SHA256withRSA");
+        signer.initSign(privateKey);
+        signer.update(data);
+        byte[] signature = signer.sign();
+
+        Signature verifier = Signature.getInstance("SHA256withRSA");
+        verifier.initVerify(publicKey);
+        verifier.update(data);
+
+        assertTrue(verifier.verify(signature));
+    }
+
+    @Test
+    void testRejectInvalidAliasGeneration() {
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> keyMang.createPersistentKey(
+                "../invalid",
+                pw(),
+                RSA
+            )
+        );
+    }
+
+    @Test
+    void testRejectInvalidAliasRetrieval() {
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> keyMang.getPublicKey("../invalid")
+        );
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> keyMang.getPrivateKey("../invalid", pw())
+        );
+    }
+
+    @Test
+    void testRejectInvalidAliasModification() throws Exception {
+
+        String alias = "valid_key";
+
+        keyMang.createPersistentKey(alias, pw(), RSA);
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> keyMang.changeAlias(alias, "../invalid")
+        );
+
+        // Ensure the original key pair remains intact.
+        assertNotNull(keyMang.getPublicKey(alias));
+        assertNotNull(keyMang.getPrivateKey(alias, pw()));
+    }
+
+    @Test
+    void testRejectEmptyAndNullAliases() {
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> keyMang.createPersistentKey("", pw(), RSA)
+        );
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> keyMang.createPersistentKey(null, pw(), RSA)
+        );
+    }
+    
 }
