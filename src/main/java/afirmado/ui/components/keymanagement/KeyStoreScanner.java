@@ -1,15 +1,20 @@
 package afirmado.ui.components.keymanagement;
-import afirmado.core.keymanagement.PublicKeyStorageService;
 import java.io.IOException;
-import java.nio.file.*;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.GeneralSecurityException;
-import java.security.KeyFactory;
 import java.security.MessageDigest;
-import java.security.spec.X509EncodedKeySpec;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import afirmado.core.keymanagement.PublicKeyStorageService;
 
 public class KeyStoreScanner {
 
