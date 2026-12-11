@@ -79,7 +79,7 @@ public class MainFrame extends JFrame {
         this.activities = activities;
         this.verificationWorkflow = verificationWorkflow;
         this.keyMang = keyMang;
-        this.reportPanel = new ReportPanel(reportRepository);
+        this.reportPanel = new ReportPanel(reportRepository, eventPublisher);
 
         // Create the signing workflow and its dependencies.
         this.signingWorkflow = new SigningWorkflowService(

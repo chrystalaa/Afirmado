@@ -18,7 +18,9 @@ public class AuditLogTableModel extends AbstractTableModel {
         "Date",
         "Activity",
         "Status",
-        "Document ID"
+        "Document ID",
+        "Subject",
+        "Details"
     };
 
     private static final DateTimeFormatter FORMATTER =
@@ -63,6 +65,10 @@ public class AuditLogTableModel extends AbstractTableModel {
                 ? "N/A"
                 : String.valueOf(record.documentId());
 
+            case 4 -> record.subject() == null ? "N/A" : record.subject();
+
+            case 5 -> record.detail() == null ? "N/A" : record.detail();
+
             default -> throw new IllegalArgumentException(
                 "Unknown column: " + columnIndex
             );
@@ -70,7 +76,7 @@ public class AuditLogTableModel extends AbstractTableModel {
     }
 
     private String formatActivity(ActivityRecord record) {
-        return record.activity().toString();
+        return record.activity().displayName();
     }
 
     private String formatStatus(ActivityRecord record) {

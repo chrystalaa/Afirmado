@@ -212,6 +212,9 @@ public class VerificationService {
         // Persist the generated report when storage is configured
         if (reportRepository != null) {
             reportRepository.save(report);
+            eventPublisher.publish(new AppEvent(AppEventType.REPORT_GENERATED,
+                    "Report generated", documentId, report.getDocumentName(),
+                    "Verification report stored"));
         }
 
         // Publish the outcome to registered observers.

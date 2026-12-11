@@ -32,11 +32,6 @@ public class AuditLogger implements AppEventListener {
 
         ActivityType activity = mapActivity(event.getType());
 
-        // Ignore events not currently handled by the audit system.
-        if (activity == null) {
-            return;
-        }
-
         ActivityStatus status = mapStatus(event.getType());
 
         // Preserve the timestamp when the event was created.
@@ -93,8 +88,10 @@ public class AuditLogger implements AppEventListener {
             case PRIVATE_KEY_UNLOCKED, PRIVATE_KEY_ACCESS_DENIED ->
                 ActivityType.KEY_ACCESS;
 
-            // Ignore unsupported events for now.
-            default -> null;
+            case SIGNATURE_EXPORTED -> ActivityType.SIGNATURE_EXPORT;
+            case SIGNATURE_IMPORTED -> ActivityType.SIGNATURE_IMPORT;
+            case REPORT_GENERATED -> ActivityType.REPORT_GENERATION;
+            case REPORT_EXPORTED -> ActivityType.REPORT_EXPORT;
         };
     }
 

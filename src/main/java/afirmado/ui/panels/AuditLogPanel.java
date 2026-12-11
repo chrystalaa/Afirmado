@@ -158,6 +158,7 @@ public class AuditLogPanel extends JPanel {
         DefaultTableCellRenderer centerRenderer =
             new DefaultTableCellRenderer();
 
+        centerRenderer.putClientProperty("html.disable", Boolean.TRUE);
         centerRenderer.setHorizontalAlignment(
             SwingConstants.CENTER
         );

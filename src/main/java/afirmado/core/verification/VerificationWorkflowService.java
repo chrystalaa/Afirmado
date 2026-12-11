@@ -1,6 +1,9 @@
 package afirmado.core.verification;
 
 import afirmado.core.document.Document;
+import afirmado.events.AppEvent;
+import afirmado.events.AppEventType;
+import afirmado.events.EventPublisher;
 import afirmado.core.document.DocumentManagement;
 import afirmado.core.document.StoredDocument;
 
@@ -31,6 +34,7 @@ public class VerificationWorkflowService {
     private final PublicKeyLoader publicKeyLoader;
     private final DocumentManagement documentManagement;
     private final VerificationService verificationService;
+    private final EventPublisher eventPublisher;
 
     /**
      * Creates a verification workflow with the supplied services.
@@ -43,7 +47,13 @@ public class VerificationWorkflowService {
             DocumentManagement documentManagement,
             VerificationService verificationService,
             PublicKeyLoader publicKeyLoader) {
+        this(documentManagement, verificationService, publicKeyLoader, new EventPublisher());
+    }
 
+    public VerificationWorkflowService(DocumentManagement documentManagement,
+            VerificationService verificationService, PublicKeyLoader publicKeyLoader,
+            EventPublisher eventPublisher) {
+        this.eventPublisher = Objects.requireNonNull(eventPublisher);
         this.documentManagement = Objects.requireNonNull(
                 documentManagement,
                 "Document management is required.");
@@ -169,6 +179,9 @@ public class VerificationWorkflowService {
         // Retrieve document content and digital signature
         byte[] documentData = readFile(documentPath, "Document");
         byte[] signature = readFile(signaturePath, "Signature");
+        eventPublisher.publish(new AppEvent(AppEventType.SIGNATURE_IMPORTED,
+                "Signature imported", null, signaturePath.getFileName().toString(),
+                "Detached signature read for verification"));
 
         // Retrieve the corresponding public key
         PublicKey publicKey = retrievePublicKey(keyAlias);
