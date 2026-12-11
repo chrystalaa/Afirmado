@@ -3,15 +3,17 @@ package afirmado.events;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.logging.Logger;
 
 /**
- * EventPublisher: Manages application event listeners
- * and distributes events to registered listeners.
- * 
- * Serves as the subject in the Observer design pattern.
+ * Registers and notifies application event listeners as the subject in the Observer
+ * pattern.
+ *
+ * Isolates listener runtime failures from the publishing operation.
  */
 public class EventPublisher {
     
+    private static final Logger LOGGER = Logger.getLogger(EventPublisher.class.getName());
     private final List<AppEventListener> listeners;
 
     public EventPublisher(){
@@ -49,7 +51,14 @@ public class EventPublisher {
         Objects.requireNonNull(event);
 
         for (AppEventListener listener : List.copyOf(listeners)) {
-            listener.onEvent(event);
+            try {
+                listener.onEvent(event);
+            } catch (RuntimeException e) {
+                // An observer failure must not change the result of a completed operation.
+                // Warn without logging event data or potentially sensitive exception messages.
+                LOGGER.warning("Observer failed for " + event.getType()
+                        + " (" + e.getClass().getSimpleName() + ").");
+            }
         }
     }
 }

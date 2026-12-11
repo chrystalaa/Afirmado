@@ -17,6 +17,9 @@ import java.awt.Dimension;
 import java.util.Optional;
 import java.util.function.Consumer;
 
+/**
+ * Displays stored documents with custom renderers and selection handling.
+ */
 public class DocumentTable extends JTable {
 
     private final DocumentTableModel model;

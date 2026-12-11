@@ -14,15 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * SqlReportRepositoryTest: Tests persistent storage
- * and retrieval of verification reports using SQLite.
- *
- * TC01 - Retrieve an empty report history.
- * TC02 - Preserve all stored report attributes.
- * TC03 - Retrieve reports newest saved first.
- * TC04 - Store repeated verification attempts separately.
- * TC05 - Preserve reports after reopening the repository.
- * TC06 - Store an error report with incomplete metadata.
+ * Tests persistent storage and retrieval of verification reports using
+ * SQLite, including ordering, repeated attempts, incomplete metadata and
+ * persistence after reopening.
  */
 class SqlReportRepositoryTest {
 
@@ -66,13 +60,13 @@ class SqlReportRepositoryTest {
                 .build();
     }
 
-    @Test // 01
+    @Test
     void testRetrieveEmptyReportHistory() {
 
         assertTrue(repository.findAll().isEmpty());
     }
 
-    @Test // 02
+    @Test
     void testSaveAndRetrieveReport() {
 
         VerificationReport original =
@@ -119,7 +113,7 @@ class SqlReportRepositoryTest {
                 retrieved.getTimestamp());
     }
 
-    @Test // 03
+    @Test
     void testRetrieveReportsNewestFirst() {
 
         repository.save(createReport(
@@ -144,7 +138,7 @@ class SqlReportRepositoryTest {
                 reports.get(1).getDocumentName());
     }
 
-    @Test // 04
+    @Test
     void testStoreRepeatedVerificationAttempts() {
 
         VerificationReport report =
@@ -159,7 +153,7 @@ class SqlReportRepositoryTest {
         assertEquals(2, repository.findAll().size());
     }
 
-    @Test // 05
+    @Test
     void testReportsPersistAfterReopeningRepository() {
 
         repository.save(createReport(
@@ -184,7 +178,7 @@ class SqlReportRepositoryTest {
                 reports.get(0).getTimestamp());
     }
 
-    @Test // 06
+    @Test
     void testStoreErrorReportWithIncompleteMetadata() {
 
         VerificationReport errorReport =

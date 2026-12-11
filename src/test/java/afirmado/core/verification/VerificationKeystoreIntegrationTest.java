@@ -23,15 +23,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * VerificationKeystoreIntegrationTest: Tests the integration
- * between actual key management and verification services.
+ * Tests the integration between actual key management and verification
+ * services for RSA and EC keys.
  *
- * Uses the default public key retrieval mechanism instead
- * of an injected test public key loader.
- *
- * Test Cases:
- * TC01 - Verify using an internally stored RSA key.
- * TC02 - Verify using an internally stored EC key.
+ * Uses the default public key retrieval mechanism instead of an injected
+ * test public key loader.
  */
 public class VerificationKeystoreIntegrationTest {
 
@@ -165,7 +161,7 @@ public class VerificationKeystoreIntegrationTest {
         }
     }
 
-    @Test // 01
+    @Test
     void testActualRSAKeystoreIntegration() throws Exception {
 
         testActualKeystoreIntegration(
@@ -175,7 +171,7 @@ public class VerificationKeystoreIntegrationTest {
         );
     }
 
-    @Test // 02
+    @Test
     void testActualECKeystoreIntegration() throws Exception {
 
         testActualKeystoreIntegration(

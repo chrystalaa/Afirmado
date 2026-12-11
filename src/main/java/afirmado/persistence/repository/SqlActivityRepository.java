@@ -11,10 +11,19 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Implements activity persistence in SQLite, including initialization and migration of
+ * the audit table.
+ */
 public class SqlActivityRepository implements ActivityRepository {
 
     private final String url;
 
+    /**
+     * Initializes activity storage in the specified SQLite database.
+     *
+     * @param dbPath the path to the SQLite database
+     */
     public SqlActivityRepository(String dbPath) {
         this.url = "jdbc:sqlite:" + dbPath;
         initializeTable();
@@ -24,7 +33,9 @@ public class SqlActivityRepository implements ActivityRepository {
         return DriverManager.getConnection(url);
     }
 
-    // Creates the table or upgrades an older version.
+    /**
+     * Creates the table or upgrades an older version.
+     */
     private void initializeTable() {
 
         try (Connection conn = connect()) {
@@ -63,7 +74,9 @@ public class SqlActivityRepository implements ActivityRepository {
         }
     }
 
-    // Checks whether the activity history table exists.
+    /**
+     * Checks whether the activity history table exists.
+     */
     private boolean tableExists(Statement st) throws SQLException {
 
         try (ResultSet rs = st.executeQuery("""
@@ -77,7 +90,9 @@ public class SqlActivityRepository implements ActivityRepository {
         }
     }
 
-    // Checks whether a column exists.
+    /**
+     * Checks whether a column exists.
+     */
     private boolean hasColumn(
             Statement st,
             String column) throws SQLException {
@@ -96,7 +111,9 @@ public class SqlActivityRepository implements ActivityRepository {
         }
     }
 
-    // Creates the activity history table.
+    /**
+     * Creates the activity history table.
+     */
     private void createTable(
             Statement st,
             String tableName) throws SQLException {
@@ -114,7 +131,9 @@ public class SqlActivityRepository implements ActivityRepository {
             """.formatted(tableName));
     }
 
-    // Migrates an older activity history table.
+    /**
+     * Migrates an older activity history table.
+     */
     private void migrate(Statement st) throws SQLException {
 
         createTable(st, "activity_history_new");
@@ -217,7 +236,9 @@ public class SqlActivityRepository implements ActivityRepository {
         }
     }
 
-    // Reads all query results.
+    /**
+     * Reads all query results.
+     */
     private List<ActivityRecord> readAll(
             PreparedStatement ps) throws SQLException {
 
@@ -233,7 +254,9 @@ public class SqlActivityRepository implements ActivityRepository {
         return records;
     }
 
-    // Converts a database row into an ActivityRecord.
+    /**
+     * Converts a database row into an ActivityRecord.
+     */
     private ActivityRecord fromRow(ResultSet rs) throws SQLException {
 
         long rawDocumentId = rs.getLong("document_id");

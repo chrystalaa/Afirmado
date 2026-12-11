@@ -21,9 +21,10 @@ import java.util.Objects;
 import java.util.List;
 
 /**
- * VerificationWorkflowService: Coordinates document retrieval,
- * public key retrieval, automatic signature algorithm determination,
- * and cryptographic verification of stored and external documents.
+ * Coordinates document and signature retrieval, public-key lookup and algorithm
+ * resolution for stored and external documents.
+ *
+ * Delegates cryptographic verification to VerificationService.
  */
 public class VerificationWorkflowService {
 
@@ -31,6 +32,13 @@ public class VerificationWorkflowService {
     private final DocumentManagement documentManagement;
     private final VerificationService verificationService;
 
+    /**
+     * Creates a verification workflow with the supplied services.
+     *
+     * @param documentManagement the service for stored documents and signatures
+     * @param verificationService the cryptographic verification service
+     * @param publicKeyLoader the loader for public keys by alias
+     */
     public VerificationWorkflowService(
             DocumentManagement documentManagement,
             VerificationService verificationService,
@@ -49,6 +57,12 @@ public class VerificationWorkflowService {
                 "Public key loader is required.");
     }
 
+    /**
+     * Creates a verification workflow using the local keystore.
+     *
+     * @param documentManagement the service for stored documents and signatures
+     * @param verificationService the cryptographic verification service
+     */
     public VerificationWorkflowService(
             DocumentManagement documentManagement,
             VerificationService verificationService) {
@@ -62,6 +76,14 @@ public class VerificationWorkflowService {
 
     @FunctionalInterface
     public interface PublicKeyLoader {
+        /**
+         * Loads a public key from its local alias.
+         *
+         * @param alias the key alias in the local keystore
+         * @return the public key associated with the alias
+         * @throws GeneralSecurityException if the key cannot be reconstructed
+         * @throws IOException if the stored key cannot be read
+         */
         PublicKey load(String alias)
                 throws GeneralSecurityException, IOException;
     }
@@ -72,18 +94,20 @@ public class VerificationWorkflowService {
      * @param documentId the stored document identifier
      * @param keyAlias the alias of the selected key
      * @return the generated verification report
+     * @throws VerificationException if signature or public-key retrieval or algorithm resolution fails
+     * @throws IllegalArgumentException if the alias is blank or the document is not found
      */
     public VerificationReport verifyDocument(
             long documentId,
             String keyAlias)
             throws VerificationException {
 
-        // validate key information
+        // Validate key information
         if (keyAlias == null || keyAlias.isBlank()) {
             throw new IllegalArgumentException("Key alias is required.");
         }
 
-        // retrieve the stored document
+        // Retrieve the stored document
         StoredDocument stored = documentManagement
                 .getDocument(documentId)
                 .orElseThrow(() ->
@@ -91,20 +115,20 @@ public class VerificationWorkflowService {
         
         Document document = stored.document();
 
-        // retrieve the signature associated with the selected key alias
+        // Retrieve the signature associated with the selected key alias
         byte[] signature = retrieveStoredSignature(
                 documentId, document, keyAlias);
 
-        // retrieve the original document content
+        // Retrieve the original document content
         byte[] documentData = document.getContent();
 
-        // retrieve the corresponding public key
+        // Retrieve the corresponding public key
         PublicKey publicKey = retrievePublicKey(keyAlias);
 
-        // determine the signature algorithm from the public key
+        // Determine the signature algorithm from the public key
         String algorithm = resolveSignatureAlgorithm(publicKey);
 
-        // perform cryptographic verification
+        // Perform cryptographic verification
         // VerificationService publishes the resulting event
         return verificationService.verify(
                 documentId,
@@ -125,6 +149,8 @@ public class VerificationWorkflowService {
      * @param signaturePath the path of the selected signature
      * @param keyAlias the alias of the selected key
      * @return the generated verification report
+     * @throws VerificationException if reading the files, loading the key or resolving the algorithm fails
+     * @throws IllegalArgumentException if the key alias is blank
      */
     public VerificationReport verifyFile(
             Path documentPath,
@@ -132,7 +158,7 @@ public class VerificationWorkflowService {
             String keyAlias)
             throws VerificationException {
 
-        // validate required inputs
+        // Validate required inputs
         Objects.requireNonNull(documentPath);
         Objects.requireNonNull(signaturePath);
 
@@ -140,17 +166,17 @@ public class VerificationWorkflowService {
             throw new IllegalArgumentException("Key alias is required.");
         }
 
-        // retrieve document content and digital signature
+        // Retrieve document content and digital signature
         byte[] documentData = readFile(documentPath, "Document");
         byte[] signature = readFile(signaturePath, "Signature");
 
-        // retrieve the corresponding public key
+        // Retrieve the corresponding public key
         PublicKey publicKey = retrievePublicKey(keyAlias);
 
-        // determine the signature algorithm
+        // Determine the signature algorithm
         String algorithm = resolveSignatureAlgorithm(publicKey);
 
-        // perform cryptographic verification
+        // Perform cryptographic verification
         return verificationService.verify(
                 documentPath.getFileName().toString(),
                 documentData,
@@ -196,6 +222,17 @@ public class VerificationWorkflowService {
     }
 
     /**
+     * Checks whether a key algorithm can be used
+     * in the verification workflow.
+     *
+     * @param keyAlgorithm the key algorithm name
+     * @return true if the key algorithm is supported
+     */
+    public boolean isSupportedKeyAlgorithm(String keyAlgorithm) {
+        return verificationService.isSupportedKeyAlgorithm(keyAlgorithm);
+    }
+
+    /**
      * Retrieves the public key associated with the selected alias.
      */
     private PublicKey retrievePublicKey(String keyAlias)
@@ -232,14 +269,14 @@ public class VerificationWorkflowService {
         List<SignatureRecord> signatures =
                 documentManagement.getSignatures(documentId);
 
-        // maintain compatibility with legacy signed documents
+        // Maintain compatibility with legacy signed documents
         if (signatures.isEmpty()) {
             return document.getSignature()
                     .orElseThrow(() ->
                         new IllegalStateException(
                             "Document is not signed."));
         }
-        // retrieve the signature belonging to the selected alias
+        // Retrieve the signature belonging to the selected alias
         return signatures.stream()
                 .filter(record -> record.keyAlias().equals(keyAlias))
                 .findFirst()

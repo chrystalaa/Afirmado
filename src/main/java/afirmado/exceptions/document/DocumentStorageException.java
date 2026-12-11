@@ -1,7 +1,8 @@
 package afirmado.exceptions.document;
 
-// Thrown when the storage layer fails.
-// Carries a message (what failed) and a cause (the original error).
+/**
+ * Indicates a failure in document persistence.
+ */
 public class DocumentStorageException extends RuntimeException {
 
     public DocumentStorageException(String message) {

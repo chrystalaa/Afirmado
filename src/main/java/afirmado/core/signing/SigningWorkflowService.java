@@ -5,24 +5,62 @@ import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.List;
+
 
 import afirmado.core.document.Document;
 import afirmado.core.document.DocumentManagement;
 import afirmado.core.document.StoredDocument;
+import afirmado.core.keymanagement.KeyPairFactory;
+import afirmado.core.signing.SignatureServiceSelector.AlgorithmInfo;
 import afirmado.core.signature.SignatureRecord;
+import afirmado.events.AppEvent;
+import afirmado.events.AppEventType;
+import afirmado.events.EventPublisher;
 
+/**
+ * Coordinates signing of stored documents, records detached signatures, and publishes
+ * signing outcomes.
+ *
+ * Delegates cryptographic operations to the registered SignatureService strategy.
+ */
 public class SigningWorkflowService {
 
     private final DocumentManagement documentManagement;
     private final HashingService hashingService;
     private final SignatureServiceSelector serviceSelector;
+    private final EventPublisher eventPublisher;
 
     // initializes the required services
+    /**
+     * Creates a signing workflow with a dedicated event publisher.
+     *
+     * @param documentManagement the service for stored documents and signatures
+     * @param hashingService the service for computing document hashes
+     * @param serviceSelector the registered signature service selector
+     */
     public SigningWorkflowService(
             DocumentManagement documentManagement,
             HashingService hashingService,
             SignatureServiceSelector serviceSelector) {
+        this(documentManagement, hashingService, serviceSelector, new EventPublisher());
+    }
 
+    /**
+     * Creates a signing workflow with the supplied services.
+     *
+     * @param documentManagement the service for stored documents and signatures
+     * @param hashingService the service for computing document hashes
+     * @param serviceSelector the registered signature service selector
+     * @param eventPublisher the publisher for application events
+     */
+    public SigningWorkflowService(
+            DocumentManagement documentManagement,
+            HashingService hashingService,
+            SignatureServiceSelector serviceSelector,
+            EventPublisher eventPublisher) {
+
+        this.eventPublisher = Objects.requireNonNull(eventPublisher);
         this.documentManagement = Objects.requireNonNull(
             documentManagement, "Document management is required."
         );
@@ -36,12 +74,41 @@ public class SigningWorkflowService {
         );
     }
 
-    // signs a stored document using the selected algorithm and key alias
+    /**
+     * signs a stored document using the selected algorithm and key alias
+     *
+     * @param documentId the stored document identifier
+     * @param keyAlias the alias of the signing or verification key
+     * @param algorithm the signature algorithm name
+     * @param privateKey the signing private key
+     * @return the document ID, algorithm, digest and detached signature
+     * @throws GeneralSecurityException if hashing or signature generation fails
+     * @throws IllegalArgumentException if the document or algorithm is not found, required signing information is blank,
+     *         or the alias has already signed identical content
+     * @throws IllegalStateException if the alias has already signed the document
+     */
     public SigningResult signDocument(
             long documentId,
             String keyAlias,
             String algorithm,
             PrivateKey privateKey
+    ) throws GeneralSecurityException {
+        SigningResult result;
+        try {
+            result = signAndStore(documentId, keyAlias, algorithm, privateKey);
+        } catch (GeneralSecurityException | RuntimeException e) {
+            publishSigningEvent(AppEventType.SIGNING_FAILED, documentId, keyAlias,
+                    "Document signing failed.");
+            throw e;
+        }
+        // Publish only after the signature has been stored successfully.
+        publishSigningEvent(AppEventType.DOCUMENT_SIGNED, documentId, keyAlias,
+                "Document signed and signature stored.");
+        return result;
+    }
+
+    private SigningResult signAndStore(
+            long documentId, String keyAlias, String algorithm, PrivateKey privateKey
     ) throws GeneralSecurityException {
 
         if (algorithm == null || algorithm.isBlank()) {
@@ -108,6 +175,15 @@ public class SigningWorkflowService {
     /**
      * Signs a stored document by automatically resolving
      * the signature algorithm from the supplied private key.
+     *
+     * @param documentId the stored document identifier
+     * @param keyAlias the alias of the signing or verification key
+     * @param privateKey the signing private key
+     * @return the document ID, algorithm, digest and detached signature
+     * @throws GeneralSecurityException if hashing or signature generation fails
+     * @throws IllegalArgumentException if the document or algorithm is not found, required signing information is blank,
+     *         or the alias has already signed identical content
+     * @throws IllegalStateException if the alias has already signed the document
      */
     public SigningResult signDocument(
             long documentId,
@@ -115,7 +191,14 @@ public class SigningWorkflowService {
             PrivateKey privateKey
     ) throws GeneralSecurityException {
 
-        String algorithm = serviceSelector.resolveSignatureAlgorithm(privateKey);
+        String algorithm;
+        try {
+            algorithm = serviceSelector.resolveSignatureAlgorithm(privateKey);
+        } catch (RuntimeException e) {
+            publishSigningEvent(AppEventType.SIGNING_FAILED, documentId, keyAlias,
+                    "Signature algorithm could not be resolved.");
+            throw e;
+        }
 
         return signDocument(
                 documentId,
@@ -123,5 +206,50 @@ public class SigningWorkflowService {
                 algorithm,
                 privateKey
         );
+    }
+
+    private void publishSigningEvent(AppEventType type, long documentId,
+            String keyAlias, String description) {
+        eventPublisher.publish(new AppEvent(type, description, documentId,
+                keyAlias, description));
+    }
+
+    /**
+     * Determines the key algorithm required for
+     * the selected signature algorithm.
+     *
+     * @param signatureAlgorithm the signature algorithm name
+     * @return the key algorithm required by the signature algorithm
+     */
+    public String resolveKeyAlgorithm(String signatureAlgorithm) {
+        return serviceSelector.resolveKeyAlgorithm(signatureAlgorithm);
+    }
+
+    /**
+     * Returns signature algorithms that support
+     * new key pair generation.
+     *
+     * @return signature algorithms available for key generation
+     */
+    public List<String> getSupportedSignatureAlgorithms() {
+
+        List<String> supportedKeys =
+                KeyPairFactory.getSupportedAlgorithms();
+
+        return serviceSelector.getSupportedSignatureAlgorithms()
+                .stream()
+                .filter(algorithm -> supportedKeys.contains(
+                        serviceSelector.resolveKeyAlgorithm(algorithm)))
+                .toList();
+    }
+
+    /**
+     * Retrieves information about a signature algorithm.
+     *
+     * @param algorithm the signature algorithm name
+     * @return the registered algorithm metadata
+     */
+    public AlgorithmInfo getAlgorithmInfo(String algorithm) {
+        return serviceSelector.getAlgorithmInfo(algorithm);
     }
 }

@@ -8,7 +8,9 @@ import java.awt.RenderingHints;
 import javax.swing.JPanel;
 import static afirmado.ui.components.common.FormStyle.*;
 
-/** Rounded border and focus feedback for input containers. */
+/**
+ * Draws a rounded input border and displays focus feedback.
+ */
 public class RoundedInputWrapper extends JPanel {
     private final int radius;
     private boolean focused = false;
@@ -18,14 +20,14 @@ public class RoundedInputWrapper extends JPanel {
         setOpaque(false);
     }
 
-    // updating focus state
+    // Updating focus state
     public void setFocused(boolean focused) {
         this.focused = focused;
         repaint();
     }
 
     @Override
-    // drawing the rounded background
+    // Drawing the rounded background
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

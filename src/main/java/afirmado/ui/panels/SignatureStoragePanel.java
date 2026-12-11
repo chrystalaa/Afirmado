@@ -25,6 +25,9 @@ import java.awt.FlowLayout;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+/**
+ * Displays persisted detached signatures and allows selected records to be deleted.
+ */
 public class SignatureStoragePanel extends JPanel {
 
     private final SignatureRepository signatures;
@@ -107,7 +110,9 @@ public class SignatureStoragePanel extends JPanel {
         refresh();
     }
 
-    // Creates the Signature Storage toolbar.
+    /**
+     * Creates the Signature Storage toolbar.
+     */
     private JPanel createToolbar() {
 
         JPanel toolbar = new JPanel(new BorderLayout());
@@ -156,7 +161,9 @@ public class SignatureStoragePanel extends JPanel {
         return toolbar;
     }
 
-    // Applies consistent table styling.
+    /**
+     * Applies consistent table styling.
+     */
     private void styleTable() {
 
         table.setFillsViewportHeight(true);
@@ -233,7 +240,9 @@ public class SignatureStoragePanel extends JPanel {
         header.setDefaultRenderer(headerRenderer);
     }
 
-    // Styles toolbar buttons.
+    /**
+     * Styles toolbar buttons.
+     */
     private void styleButton(
             JButton button,
             boolean primary) {
@@ -269,7 +278,9 @@ public class SignatureStoragePanel extends JPanel {
         }
     }
 
-    // Reloads signature records.
+    /**
+     * Reloads signature records.
+     */
     public void refresh() {
 
         try {
@@ -303,7 +314,9 @@ public class SignatureStoragePanel extends JPanel {
         }
     }
 
-    // Deletes the selected signature record.
+    /**
+     * Deletes the selected signature record.
+     */
     private void deleteSelected() {
 
         int selectedRow = table.getSelectedRow();

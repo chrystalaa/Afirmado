@@ -9,9 +9,21 @@ import javax.crypto.EncryptedPrivateKeyInfo;
 import javax.crypto.spec.IvParameterSpec;
 
 
+/**
+ * Encodes and decodes PBES2 encrypted private-key containers using the JCA/JCE
+ * EncryptedPrivateKeyInfo format.
+ */
 public class PBES2KeyCodec {
     private static final String PBES2_ALGO = "PBEWithHmacSHA256AndAES_256";
 
+    /**
+     * Encodes encryption parameters and ciphertext as an EncryptedPrivateKeyInfo
+     * container.
+     *
+     * @param d the encryption parameters and ciphertext
+     * @return the encoded encrypted private-key container
+     * @throws GeneralSecurityException if the encryption parameters or container cannot be encoded
+     */
     public byte[] encode(EncryptedKeyData d) throws GeneralSecurityException {
         try {
             AlgorithmParameters pbe = AlgorithmParameters.getInstance(PBES2_ALGO);
@@ -24,6 +36,13 @@ public class PBES2KeyCodec {
         }
     }
 
+    /**
+     * Extracts the encryption parameters and ciphertext from a stored container.
+     *
+     * @param blob the encoded key container
+     * @return the decoded salt, iteration count, IV and ciphertext
+     * @throws GeneralSecurityException if the container or encryption parameters cannot be decoded
+     */
     public EncryptedKeyData decode(byte[] blob) throws GeneralSecurityException {
         try {
             EncryptedPrivateKeyInfo epki = new EncryptedPrivateKeyInfo(blob);

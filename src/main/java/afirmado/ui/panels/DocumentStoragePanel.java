@@ -30,7 +30,10 @@ import java.util.Optional;
 
 import javax.swing.SwingUtilities;
 
-// Displays and manages stored documents.
+/**
+ * Displays stored documents and provides filtering, metadata viewing and deletion
+ * controls.
+ */
 public class DocumentStoragePanel extends JPanel {
 
     private final DocumentManagement documents;
@@ -96,7 +99,7 @@ public class DocumentStoragePanel extends JPanel {
             .setBackground(UITheme.SURFACE);
 
         // Open document details when the Open column is clicked
-        // or when a table row is double-clicked.
+        // Or when a table row is double-clicked.
         table.addMouseListener(new MouseAdapter() {
 
             @Override
@@ -136,7 +139,9 @@ public class DocumentStoragePanel extends JPanel {
         refresh();
     }
 
-    // Reloads documents according to the selected filter.
+    /**
+     * Reloads documents according to the selected filter.
+     */
     public void refresh() {
 
         try {
@@ -162,7 +167,9 @@ public class DocumentStoragePanel extends JPanel {
         }
     }
 
-    // Opens the metadata dialog for the selected document.
+    /**
+     * Opens the metadata dialog for the selected document.
+     */
     private void openSelectedDocument() {
 
         Optional<StoredDocument> selected =
@@ -171,7 +178,9 @@ public class DocumentStoragePanel extends JPanel {
         selected.ifPresent(this::showDocumentDetails);
     }
 
-    // Displays document information in a floating dialog.
+    /**
+     * Displays document information in a floating dialog.
+     */
     private void showDocumentDetails(StoredDocument stored) {
 
         Window owner = SwingUtilities.getWindowAncestor(this);
@@ -223,7 +232,9 @@ public class DocumentStoragePanel extends JPanel {
         dialog.setVisible(true);
     }
 
-    // Deletes the currently selected document.
+    /**
+     * Deletes the currently selected document.
+     */
     private void deleteSelected() {
 
         table.getSelectedDocument().ifPresent(stored -> {
@@ -245,7 +256,9 @@ public class DocumentStoragePanel extends JPanel {
         });
     }
 
-    // Displays a custom deletion confirmation dialog.
+    /**
+     * Displays a custom deletion confirmation dialog.
+     */
     private boolean confirmDelete(StoredDocument stored) {
 
         Window owner = SwingUtilities.getWindowAncestor(this);
@@ -338,7 +351,9 @@ public class DocumentStoragePanel extends JPanel {
         return confirmed[0];
     }
 
-    // Applies consistent styling to dialog buttons.
+    /**
+     * Applies consistent styling to dialog buttons.
+     */
     private void styleDialogButton(
             JButton button,
             boolean primary) {
@@ -374,7 +389,9 @@ public class DocumentStoragePanel extends JPanel {
         }
     }
 
-    // Displays an error message.
+    /**
+     * Displays an error message.
+     */
     private void showError(String message, Exception e) {
 
         javax.swing.JOptionPane.showMessageDialog(

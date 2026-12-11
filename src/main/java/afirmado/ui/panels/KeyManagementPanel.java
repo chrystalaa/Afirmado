@@ -13,6 +13,9 @@ import java.awt.event.*;
 import javax.swing.*;
 import javax.swing.border.Border;
 
+/**
+ * Displays and filters local key pairs and opens controls for managing a selected key.
+ */
 public class KeyManagementPanel extends JPanel {
 
     private final String keystoreDir = "src/main/java/afirmado/persistence/keystore/";

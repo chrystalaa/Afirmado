@@ -5,6 +5,10 @@ import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.Signature;
 
+/**
+ * Implements the SignatureService strategy using SHA256withRSA for signing and
+ * verification.
+ */
 public class RSASignatureService implements SignatureService{
     // algorithm used for RSA digital signing and verification
     private static final String SIGNATURE_ALGORITHM = "SHA256withRSA";

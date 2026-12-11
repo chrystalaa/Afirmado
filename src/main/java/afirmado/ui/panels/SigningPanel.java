@@ -1,20 +1,12 @@
 package afirmado.ui.panels;
 
-import afirmado.core.document.DocumentManagement;
-import afirmado.core.document.StoredDocument;
-import afirmado.core.keymanagement.KeyManagementService;
-import afirmado.core.signing.HashingService;
-import afirmado.core.signing.SigningResult;
-import afirmado.core.signing.SigningWorkflowService;
-import afirmado.ui.UITheme;
-import afirmado.ui.components.common.FileDropzone;
-import afirmado.ui.components.common.ModernButton;
-import afirmado.ui.components.common.RoundedInputWrapper;
-import afirmado.ui.components.common.RoundedPanel;
-import afirmado.ui.components.common.StatusDot;
-import afirmado.ui.components.common.StepHeader;
-import afirmado.ui.components.signing.AlgorithmCard;
-import static afirmado.ui.components.common.FormStyle.*;
+import static afirmado.ui.components.common.FormStyle.AMBER_TEXT;
+import static afirmado.ui.components.common.FormStyle.BORDER_SUBTLE;
+import static afirmado.ui.components.common.FormStyle.CARD_SURFACE;
+import static afirmado.ui.components.common.FormStyle.STATUS_ERROR;
+import static afirmado.ui.components.common.FormStyle.STATUS_READY;
+import static afirmado.ui.components.common.FormStyle.TEAL_HOVER;
+import static afirmado.ui.components.common.FormStyle.TEAL_PRIMARY;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -37,6 +29,8 @@ import java.nio.file.Files;
 import java.security.PrivateKey;
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -54,8 +48,27 @@ import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
+import afirmado.core.document.DocumentManagement;
+import afirmado.core.document.StoredDocument;
+import afirmado.core.keymanagement.KeyManagementService;
+import afirmado.core.signing.HashingService;
+import afirmado.core.signing.SignatureServiceSelector.AlgorithmInfo;
+import afirmado.core.signing.SigningResult;
+import afirmado.core.signing.SigningWorkflowService;
+import afirmado.ui.UITheme;
+import afirmado.ui.components.common.FileDropzone;
+import afirmado.ui.components.common.ModernButton;
+import afirmado.ui.components.common.RoundedInputWrapper;
+import afirmado.ui.components.common.RoundedPanel;
+import afirmado.ui.components.common.StatusDot;
+import afirmado.ui.components.common.StepHeader;
+import afirmado.ui.components.signing.AlgorithmCard;
+
+/**
+ * Guides users through document selection, key selection or creation, signing and
+ * detached signature export.
+ */
 public class SigningPanel extends JPanel {
 
     private final SigningWorkflowService signingWorkflow;
@@ -63,9 +76,11 @@ public class SigningPanel extends JPanel {
     private final KeyManagementService keyMang;
 
     private long selectedDocumentId = -1;
+    
     // directory where <alias>.key and <alias>.pub files are stored
-    private static final String KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/private";
-
+    private static final String PRIVATE_KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/private";
+    private static final String PUBLIC_KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/public";
+    
     // core UI components
     private JLabel titleLabel;                          // displays the main heading
     private JLabel subtitleLabel;                       // displays short description
@@ -93,8 +108,8 @@ public class SigningPanel extends JPanel {
 
     // step 3: conditional algorithm cards (shown only when alias does NOT have an existing key)
     private JPanel algorithmSectionPanel;               // wrapper panel toggled based on alias existence
-    private AlgorithmCard rsaCard;                      // selectable card for RSA key generation
-    private AlgorithmCard ecdsaCard;                    // selectable card for ECDSA key generation
+    private final Map<String, AlgorithmCard> 
+            algorithmCards = new LinkedHashMap<>();    // selectable card for registered algos
 
     // footer & CTA
     private StatusDot statusDot;                        // colored indicator dot for current status
@@ -120,7 +135,9 @@ public class SigningPanel extends JPanel {
         setupLayout();
     }
 
-    // creates the components used in the Signing Panel
+    /**
+     * creates the components used in the Signing Panel
+     */
     private void initializeComponents() {
         // header using UITheme font and text colors
         titleLabel = new JLabel("Sign a Document");
@@ -135,7 +152,9 @@ public class SigningPanel extends JPanel {
         // backing controls for existing service integration
         documentField = new JTextField();
         documentField.setEditable(false);                                                   // prevents manually editing its contents
-        algorithmComboBox = new JComboBox<String>(new String[]{"RSA", "ECDSA"});            // creates dropdown containing 2 options
+        algorithmComboBox = new JComboBox<>(
+            signingWorkflow.getSupportedSignatureAlgorithms().toArray(String[]::new)          // creates dropdown for registered algorithms
+        );
 
         // step 1: dropzone elements with provided information about document selection
         dropTitleLabel = new JLabel("Drag & drop your document here, or click to browse");
@@ -210,21 +229,20 @@ public class SigningPanel extends JPanel {
         passwordContainer.add(togglePasswordButton, BorderLayout.EAST);
 
         // step 3: side-by-side algorithm cards (shown only when alias has NO existing key)
-        // creates the RSA selection card
-        rsaCard = new AlgorithmCard(
-                "RSA",
-                "RSA / SHA-256",
-                "2048-bit",
-                "Generate new RSA key pair for broad PKI compatibility"
-        );
-        // creates the ECDSA selection card
-        ecdsaCard = new AlgorithmCard(
-                "ECDSA",
-                "ECDSA / SHA-256",
-                "P-256 Curve",
-                "Generate new ECDSA key pair with compact signatures"
-        );
-        rsaCard.setSelected(true);      // default selected algorithm
+        // dynamically create a card for each supported algorithm
+        for (int i = 0; i < algorithmComboBox.getItemCount(); i++) {
+            String algorithm = algorithmComboBox.getItemAt(i);
+            AlgorithmInfo info = signingWorkflow.getAlgorithmInfo(algorithm);
+            AlgorithmCard card = new AlgorithmCard(
+                algorithm,
+                info.title(),
+                info.parameters(),
+                info.description()
+            );
+
+            card.setSelected(i == 0);
+            algorithmCards.put(algorithm, card);
+        }
 
         // footer & primary CTA button
         statusDot = new StatusDot(STATUS_READY);
@@ -238,7 +256,9 @@ public class SigningPanel extends JPanel {
         signButton.setPreferredSize(new Dimension(225, 42));
     }
 
-    // connects user actions to handler methods
+    /**
+     * connects user actions to handler methods
+     */
     private void attachEventListeners() {
         // checks whether <alias>.key exists whenever the user types or edits the alias
         aliasField.getDocument().addDocumentListener(new DocumentListener() {
@@ -271,20 +291,16 @@ public class SigningPanel extends JPanel {
             }
         });
 
-        // makes the RSA card respond to mouse interaction
-        rsaCard.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent e) {
-                selectAlgorithm("RSA");
-            }
-        });
+        // attach selection behavior to every algorithm card
+        algorithmCards.forEach((algorithm, card) -> {
 
-        // makes the ECDSA card respond to mouse interaction
-        ecdsaCard.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mousePressed(MouseEvent e) {
-                selectAlgorithm("ECDSA");
-            }
+            card.addMouseListener(new MouseAdapter() {
+
+                @Override
+                public void mousePressed(MouseEvent e) {
+                    selectAlgorithm(algorithm);
+                }
+            });
         });
 
         // connect buttons to their respective methods
@@ -315,7 +331,9 @@ public class SigningPanel extends JPanel {
         signButton.addActionListener(e -> handleSignDocument());
     }
 
-    // clears the currently selected document
+    /**
+     * clears the currently selected document
+     */
     private void clearSelectedDocument() {
 
         // reset selected document references
@@ -344,7 +362,9 @@ public class SigningPanel extends JPanel {
         repaint();
     }
 
-    // checks if <alias>.key exists and adapts the UI automatically
+    /**
+     * checks if {@code <alias>}.key exists and adapts the UI automatically
+     */
     private void evaluateAliasState() {
         String rawAlias = aliasField.getText().trim();
 
@@ -386,30 +406,46 @@ public class SigningPanel extends JPanel {
         repaint();
     }
 
-    // returns the expected private key file path for a given alias (e.g., keys/gail_001.key)
+    /**
+     * returns the expected private key file path for a given alias (e.g., keys/gail_001.key)
+     */
     public File getPrivateKeyFile(String alias) {
-        return new File(KEY_STORAGE_DIR, sanitizeAlias(alias) + ".key");
+        return new File(PRIVATE_KEY_STORAGE_DIR, sanitizeAlias(alias) + ".key");
     }
 
-    // returns the expected public key file path for a given alias (e.g., keys/gail_001.pub)
+    /**
+     * returns the expected public key file path for a given alias (e.g., keys/gail_001.pub)
+     */
     public File getPublicKeyFile(String alias) {
-        return new File(KEY_STORAGE_DIR, sanitizeAlias(alias) + ".pub");
+        return new File(PUBLIC_KEY_STORAGE_DIR, sanitizeAlias(alias) + ".pub");
     }
 
-    // keeps only safe filename characters for aliases (letters, numbers, underscore, hyphen)
+    /**
+     * keeps only safe filename characters for aliases (letters, numbers, underscore, hyphen)
+     */
     private String sanitizeAlias(String alias) {
         return alias.replaceAll("[^a-zA-Z0-9_-]", "");
     }
 
-    // synchronizes the algorithm selection across the gui
+    /**
+     * synchronizes the selected algorithm with the backing dropdown and selection cards
+     */
     private void selectAlgorithm(String algo) {
-        algorithmComboBox.setSelectedItem(algo);                        // updates the dropdown to match the selected card
-        rsaCard.setSelected("RSA".equals(algo));
-        ecdsaCard.setSelected("ECDSA".equals(algo));
-        setStatus("New key pair algorithm set to " + algo + ".", STATUS_READY, false);
+        if (!algorithmCards.containsKey(algo)) { return; }
+
+        algorithmComboBox.setSelectedItem(algo);
+        algorithmCards.forEach((algorithm, card) -> card.setSelected(algorithm.equals(algo)));
+
+        setStatus(
+            "New key pair algorithm set to " + algo + ".",
+            STATUS_READY,
+            false
+        );
     }
 
-    // opens the computer's file selection window
+    /**
+     * opens the computer's file selection window
+     */
     private void handleBrowseDocument() {
         JFileChooser fileChooser = new JFileChooser();                          // creates a file chooser
         fileChooser.setDialogTitle("Select Document to Sign");                  // title display
@@ -418,7 +454,9 @@ public class SigningPanel extends JPanel {
         }
     }
 
-    // Handles a selected document
+    /**
+     * Handles a selected document
+     */
     private void loadDocumentFile(File file) {
 
         // Validate file
@@ -472,7 +510,9 @@ public class SigningPanel extends JPanel {
         }
     }
 
-    // computes the document's SHA-256 hash in the background
+    /**
+     * computes the document's SHA-256 hash in the background
+     */
     private void computeFileDigestAsync(File file) {
 
         // show that hashing is in progress
@@ -521,7 +561,9 @@ public class SigningPanel extends JPanel {
     }
 
 
-    // Connected to sign button — executes either Existing Key Unlock or New Key Generation
+    /**
+     * Connected to sign button — executes either Existing Key Unlock or New Key Generation
+     */
     private void handleSignDocument() {
 
         // 1. Validate document
@@ -595,9 +637,7 @@ public class SigningPanel extends JPanel {
                     return;
                 }
 
-                String keyAlgorithm = chosenAlgo.equalsIgnoreCase("ECDSA")
-                    ? "EC"
-                    : "RSA";
+                String keyAlgorithm = signingWorkflow.resolveKeyAlgorithm(chosenAlgo);
 
                 System.out.println("STEP 1: Generating keys...");
 
@@ -681,37 +721,71 @@ public class SigningPanel extends JPanel {
 
 
 
-    private boolean exportSignature(SigningResult result) {
+    /**
+     * Lets the user choose a destination and base filename while keeping the
+     * signature extension fixed. Returns null when export is cancelled.
+     */
+    private File chooseSignatureExportFile() {
+        JTextField filenameField = new JTextField(selectedFile.getName(), 24);
+        JLabel extensionLabel = new JLabel(".sig");
+        JPanel filenameRow = new JPanel(new BorderLayout(6, 0));
+        filenameRow.add(filenameField, BorderLayout.CENTER);
+        filenameRow.add(extensionLabel, BorderLayout.EAST);
 
-        JFileChooser fileChooser = new JFileChooser();
+        JTextField folderField = new JTextField(
+                selectedFile.getAbsoluteFile().getParent(), 24);
+        folderField.setEditable(false);
+        JButton browseFolder = new JButton("Browse...");
+        browseFolder.addActionListener(e -> {
+            JFileChooser folderChooser = new JFileChooser(new File(folderField.getText()));
+            folderChooser.setDialogTitle("Select Export Folder");
+            folderChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            if (folderChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+                folderField.setText(folderChooser.getSelectedFile().getAbsolutePath());
+            }
+        });
 
-        // Suggest a filename based on the original document.
-        File defaultFile = new File(
-            selectedFile.getParentFile(),
-            selectedFile.getName() + ".sig"
-        );
+        JPanel folderRow = new JPanel(new BorderLayout(6, 0));
+        folderRow.add(folderField, BorderLayout.CENTER);
+        folderRow.add(browseFolder, BorderLayout.EAST);
 
-        fileChooser.setSelectedFile(defaultFile);
-        fileChooser.setDialogTitle("Export Digital Signature");
-        fileChooser.setFileFilter(new FileNameExtensionFilter(
-                "Digital Signature (*.sig)", "sig"));
-        fileChooser.setAcceptAllFileFilterUsed(false);
+        JPanel form = new JPanel(new GridLayout(0, 1, 0, 6));
+        form.add(new JLabel("File name"));
+        form.add(filenameRow);
+        form.add(new JLabel("Save to folder"));
+        form.add(folderRow);
 
-        int choice = fileChooser.showSaveDialog(this);
+        Object[] options = {"Save", "Cancel"};
+        while (JOptionPane.showOptionDialog(
+                this, form, "Export Digital Signature",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                null, options, options[0]) == 0) {
+            String filename = filenameField.getText().trim();
+            if (filename.isEmpty() || filename.equals(".") || filename.equals("..")
+                    || filename.chars().anyMatch(c -> c < 32 || "<>:\"/\\|?*".indexOf(c) >= 0)) {
+                JOptionPane.showMessageDialog(this,
+                        "Enter a valid file name without path separators.",
+                        "Invalid File Name", JOptionPane.WARNING_MESSAGE);
+                continue;
+            }
 
-        // User cancelled the export.
-        if (choice != JFileChooser.APPROVE_OPTION) {
-            return false;
+            File folder = new File(folderField.getText());
+            if (!folder.isDirectory()) {
+                JOptionPane.showMessageDialog(this,
+                        "Select an existing destination folder.",
+                        "Invalid Folder", JOptionPane.WARNING_MESSAGE);
+                continue;
+            }
+
+            return new File(folder, filename + ".sig");
         }
+        return null;
+    }
 
-        File outputFile = fileChooser.getSelectedFile();
-
-        // Enforce the .sig file extension.
-        if (!outputFile.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".sig")) {
-            outputFile = new File(
-                outputFile.getParentFile(),
-                outputFile.getName() + ".sig"
-            );
+    private boolean exportSignature(SigningResult result) {
+        File outputFile = chooseSignatureExportFile();
+        if (outputFile == null) {
+            return false;
         }
 
         // Ask before overwriting an existing file.
@@ -773,7 +847,9 @@ public class SigningPanel extends JPanel {
         statusLabel.setForeground(isError ? STATUS_ERROR : UITheme.TEXT_SECONDARY);
     }
 
-    // determines where the components appear on the screen
+    /**
+     * determines where the components appear on the screen
+     */
     private void setupLayout() {
         // configure main panel
         setLayout(new BorderLayout(0, 14));
@@ -854,13 +930,16 @@ public class SigningPanel extends JPanel {
         algorithmSectionPanel.setOpaque(false);
         algorithmSectionPanel.add(new StepHeader("3", "Choose a Signature Algorithm for New Key Pair"), BorderLayout.NORTH);
 
-        rsaCard.setBorder(new EmptyBorder(12, 16, 12, 16));
-        ecdsaCard.setBorder(new EmptyBorder(12, 16, 12, 16));
-
-        JPanel algoGrid = new JPanel(new GridLayout(1, 2, 14, 0));
+        // dynamically arrange algorithm cards in two columns
+        JPanel algoGrid = new JPanel(
+            new GridLayout(0, 2, 14, 10)
+        );
         algoGrid.setOpaque(false);
-        algoGrid.add(rsaCard);
-        algoGrid.add(ecdsaCard);
+        for (AlgorithmCard card : algorithmCards.values()) {
+            card.setBorder(new EmptyBorder(12, 16, 12, 16));
+            algoGrid.add(card);
+        }
+
         algorithmSectionPanel.add(algoGrid, BorderLayout.CENTER);
         algorithmSectionPanel.setVisible(false);        // hidden until a new/unknown alias is typed
 
@@ -922,7 +1001,9 @@ public class SigningPanel extends JPanel {
                 () -> setStatus("Could not read dropped file.", STATUS_ERROR, true));
     }
 
-    // converts file size into a readable format
+    /**
+     * converts file size into a readable format
+     */
     private String formatFileSize(long bytes) {
         if (bytes < 1024) {
             return bytes + " B";

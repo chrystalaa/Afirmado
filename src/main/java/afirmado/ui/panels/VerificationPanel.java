@@ -26,8 +26,10 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
- * VerificationPanel: Selects a document, detached signature and key alias,
- * then delegates verification to the shared workflow service.
+ * Guides users through document and detached signature selection, local key selection
+ * and verification.
+ *
+ * Delegates verification to the shared workflow service.
  */
 public class VerificationPanel extends JPanel {
 
@@ -316,7 +318,7 @@ public class VerificationPanel extends JPanel {
         keyAliasBox.removeAllItems();
         try {
             for (KeyStoreScanner.KeyMetadata key : keyStoreScanner.scan()) {
-                if ("RSA".equals(key.algorithm()) || "EC".equals(key.algorithm())) {
+                if (workflowService.isSupportedKeyAlgorithm(key.algorithm())) {
                     keyAliasBox.addItem(key.keyId());
                 }
             }
@@ -331,6 +333,7 @@ public class VerificationPanel extends JPanel {
             setStatus("Could not load key aliases: " + e.getMessage(), UITheme.ERROR);
         }
     }
+    
 
     private void selectFile(JTextField field, boolean signatureOnly) {
         // Dropzone clicks must not bypass the disabled Browse buttons.

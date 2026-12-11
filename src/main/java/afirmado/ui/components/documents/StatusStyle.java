@@ -7,7 +7,9 @@ import afirmado.ui.UITheme;
 import java.awt.Color;
 import java.time.format.DateTimeFormatter;
 
-// Handles document status labels, colors, and date formatting.
+/**
+ * Defines display labels, colors and date formatting for document statuses.
+ */
 final class StatusStyle {
 
     static final DateTimeFormatter DATE_TIME =
@@ -17,7 +19,12 @@ final class StatusStyle {
         // Prevent instantiation.
     }
 
-    // Returns the display label for a document status.
+    /**
+     * Returns the display label for a document status.
+     *
+     * @param status the document status to match or display
+     * @return the display label for the status
+     */
     static String label(DocumentStatus status) {
 
         return switch (status) {
@@ -26,7 +33,12 @@ final class StatusStyle {
         };
     }
 
-    // Returns the corresponding status color.
+    /**
+     * Returns the corresponding status color.
+     *
+     * @param status the document status to match or display
+     * @return the color associated with the status
+     */
     static Color color(DocumentStatus status) {
 
         return switch (status) {

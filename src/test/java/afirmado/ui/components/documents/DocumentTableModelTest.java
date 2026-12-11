@@ -1,5 +1,5 @@
 
-package afirmado.ui.components;
+package afirmado.ui.components.documents;
 
 import afirmado.core.document.DocumentStatus;
 
@@ -9,7 +9,6 @@ import afirmado.core.document.StoredDocument;
 import afirmado.core.signature.SignatureRecord;
 import afirmado.persistence.repository.DocumentRepository;
 import afirmado.persistence.repository.SignatureRepository;
-import afirmado.ui.components.documents.DocumentTableModel;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +23,10 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+/**
+ * Tests document table rows, displayed attributes, model replacement and
+ * document lookup by row.
+ */
 class DocumentTableModelTest {
 
     private static final LocalDateTime CREATED =

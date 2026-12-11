@@ -1,5 +1,11 @@
 package afirmado.core.signing;
 
+/**
+ * Holds the document identifier, algorithm, document digest and signature produced by
+ * signing.
+ *
+ * Copies byte arrays on construction and access.
+ */
 public record SigningResult(
     long documentId, 
     String algorithm,

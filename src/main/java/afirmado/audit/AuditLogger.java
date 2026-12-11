@@ -8,10 +8,21 @@ import afirmado.events.AppEventType;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
+/**
+ * Listens for application events and converts supported events into persisted audit
+ * records.
+ *
+ * Acts as a concrete observer in the Observer design pattern.
+ */
 public class AuditLogger implements AppEventListener {
 
     private final ActivityManagement activityManagement;
 
+    /**
+     * Creates an observer that records audit activities.
+     *
+     * @param activityManagement the service for recording audit activities
+     */
     public AuditLogger(ActivityManagement activityManagement) {
         this.activityManagement = activityManagement;
     }
@@ -79,6 +90,9 @@ public class AuditLogger implements AppEventListener {
             case KEY_PAIR_GENERATED ->
                 ActivityType.KEY_GENERATION;
 
+            case PRIVATE_KEY_UNLOCKED, PRIVATE_KEY_ACCESS_DENIED ->
+                ActivityType.KEY_ACCESS;
+
             // Ignore unsupported events for now.
             default -> null;
         };
@@ -89,7 +103,7 @@ public class AuditLogger implements AppEventListener {
 
         return switch (type) {
 
-            case SIGNING_FAILED, VERIFICATION_FAILED ->
+            case SIGNING_FAILED, VERIFICATION_FAILED, PRIVATE_KEY_ACCESS_DENIED ->
                 ActivityStatus.FAILURE;
 
             default ->

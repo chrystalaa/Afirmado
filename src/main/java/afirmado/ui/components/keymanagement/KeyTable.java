@@ -21,6 +21,10 @@ import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableRowSorter;
 
 
+/**
+ * Displays local key-pair metadata, supports filtering by alias and exposes the
+ * selected key.
+ */
 public class KeyTable extends JPanel {
 
     private static final String[] COLUMNS = {"Key ID", "Algorithm", "Fingerprint", "Created", "Last Change"};
@@ -76,7 +80,9 @@ public class KeyTable extends JPanel {
         refresh();
     }
 
-    // Re-scan the keystore and repopulate the table
+    /**
+     * Re-scan the keystore and repopulate the table
+     */
     public void refresh() {
         model.setRowCount(0);
 
@@ -92,7 +98,11 @@ public class KeyTable extends JPanel {
         }
     }
 
-    // Filter rows by Key ID (column 0); also clears the current selection
+    /**
+     * Filter rows by Key ID (column 0); also clears the current selection
+     *
+     * @param text the key ID search text
+     */
     public void filterByKeyId(String text) {
         table.clearSelection();
 
@@ -103,7 +113,11 @@ public class KeyTable extends JPanel {
         }
     }
 
-    // Returns {keyId, algorithm} of the selected row, or null if none selected
+    /**
+     * Returns {keyId, algorithm} of the selected row, or null if none selected
+     *
+     * @return the selected key ID and algorithm, or null if no row is selected
+     */
     public String[] getSelectedKey() {
         int viewRow = table.getSelectedRow();
         

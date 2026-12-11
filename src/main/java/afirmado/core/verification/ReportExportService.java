@@ -6,13 +6,15 @@ import java.nio.file.Path;
 import java.util.Objects;
 
 /**
- * ReportExportService: Formats and exports
- * verification reports as plain text files.
+ * Formats verification reports as readable plain text and exports them to files.
  */
 public class ReportExportService {
 
     /**
      * Converts a verification report into readable text.
+     *
+     * @param report the verification report
+     * @return the plain-text verification report
      */
     public String format(VerificationReport report) {
 
@@ -46,6 +48,10 @@ public class ReportExportService {
 
     /**
      * Writes the formatted report to the selected file.
+     *
+     * @param report the verification report
+     * @param path the destination file path
+     * @throws IOException if the report cannot be written
      */
     public void export(VerificationReport report, Path path)
             throws IOException {

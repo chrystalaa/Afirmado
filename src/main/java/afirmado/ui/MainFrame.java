@@ -12,6 +12,7 @@ import afirmado.core.signing.SignatureServiceSelector;
 import afirmado.core.signing.SigningWorkflowService;
 
 import afirmado.core.verification.VerificationWorkflowService;
+import afirmado.events.EventPublisher;
 
 import afirmado.ui.panels.KeyManagementPanel;
 import afirmado.ui.panels.NavigationPanel;
@@ -29,7 +30,13 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
+import javax.swing.ImageIcon;
+import java.net.URL;
 
+/**
+ * Hosts the main application window, initializes its screens and switches between them
+ * using card-based navigation.
+ */
 public class MainFrame extends JFrame {
 
     private final CardLayout cardLayout;
@@ -63,7 +70,8 @@ public class MainFrame extends JFrame {
             VerificationWorkflowService verificationWorkflow,
             KeyManagementService keyMang,
             ReportRepository reportRepository,
-            SignatureServiceSelector signatureServiceSelector
+            SignatureServiceSelector signatureServiceSelector,
+            EventPublisher eventPublisher
         ) {
 
         this.documents = documents;
@@ -77,10 +85,17 @@ public class MainFrame extends JFrame {
         this.signingWorkflow = new SigningWorkflowService(
             documents,
             new HashingService(),
-            signatureServiceSelector
+            signatureServiceSelector,
+            eventPublisher
         );
 
         setTitle("Afirmado");
+        // Set the application window icon.
+        URL logoUrl = getClass().getResource("/images/afirmado-logo.png");
+
+        if (logoUrl != null) {
+            setIconImage(new ImageIcon(logoUrl).getImage());
+        }
         setSize(1200, 800);
         setMinimumSize(new Dimension(900, 600));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

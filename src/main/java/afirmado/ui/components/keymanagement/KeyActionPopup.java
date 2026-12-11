@@ -24,6 +24,8 @@ public class KeyActionPopup {
 
     /**
      * Displays or swaps the content panel inside the popup and centers it over the owner.
+     *
+     * @param content the component to display in the popup
      */
     public void showContent(JComponent content) {
         wrapper.removeAll();

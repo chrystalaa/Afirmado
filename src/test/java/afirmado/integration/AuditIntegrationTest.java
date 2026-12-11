@@ -1,5 +1,5 @@
 
-package afirmado;
+package afirmado.integration;
 
 import afirmado.audit.ActivityManagement;
 import afirmado.audit.ActivityRecord;
@@ -13,6 +13,14 @@ import afirmado.persistence.repository.SqlDocumentRepository;
 
 import java.util.List;
 
+/**
+ * Manually exercises document storage and audit logging through the shared
+ * event publisher and SQLite repositories.
+ *
+ * Run the {@code main} method to display recorded activities; this is not an
+ * automated JUnit test. The demonstration writes to {@code
+ * afirmado-test.db}.
+ */
 public class AuditIntegrationTest {
 
     public static void main(String[] args) {

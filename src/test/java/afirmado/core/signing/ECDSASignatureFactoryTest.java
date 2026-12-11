@@ -3,6 +3,10 @@ package afirmado.core.signing;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests creation of the ECDSA signature service through its concrete
+ * factory.
+ */
 public class ECDSASignatureFactoryTest {
     @Test 
     public void testCreateSignatureService(){

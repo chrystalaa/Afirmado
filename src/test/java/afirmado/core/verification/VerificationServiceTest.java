@@ -22,21 +22,10 @@ import afirmado.events.AppEventType;
 import afirmado.events.EventPublisher;
 
 /**
- * VerificationServiceTest: Tests cryptographic verification,
- * verification report generation, and event publishing.
- *
- * Test Cases:
- * TC01 - Reject a null event publisher.
- * TC02 - Verify a valid RSA signature.
- * TC03 - Verify a valid ECDSA signature.
- * TC04 - Reject a modified document.
- * TC05 - Reject an incorrect public key.
- * TC06 - Reject a modified signature.
- * TC07 - Confirm the document name in the report.
- * TC08 - Publish an event for valid verification.
- * TC09 - Publish an event for invalid verification.
- * TC10 - Publish an event for a cryptographic error.
- * TC11 - Confirm verification event metadata.
+ * Tests cryptographic verification, verification report generation, and
+ * event publishing, including valid RSA and ECDSA signatures, modified
+ * documents and signatures, incorrect public keys, report metadata, event
+ * publisher validation, and verification outcomes.
  */
 
 public class VerificationServiceTest {
@@ -110,13 +99,13 @@ public class VerificationServiceTest {
         return signer.sign();
     }
     
-    @Test // 01
+    @Test
     void testRejectNullEventPublisher() {   // must pass because constructor implements it
         assertThrows(NullPointerException.class,
                 () -> new VerificationService(null));
     }
 
-    @Test  // 02
+    @Test
     void testVerifyValidRsaSignature() {
         VerificationReport report = verificationService.verify(
                 DOCUMENT_NAME,
@@ -134,7 +123,7 @@ public class VerificationServiceTest {
                 report.getResult());
     }
 
-    @Test // 03
+    @Test
     void testVerifyValidEcdsaSignature() {
         VerificationReport report = verificationService.verify(
                 DOCUMENT_NAME,
@@ -150,7 +139,7 @@ public class VerificationServiceTest {
                 report.getResult());
     }
 
-    @Test // 04
+    @Test
     void testRejectModifiedDocument() {
         byte[] modifiedDocument =
                 "Modified document content".getBytes(
@@ -170,7 +159,7 @@ public class VerificationServiceTest {
                 report.getResult());
     }
 
-    @Test // 05
+    @Test
     void testRejectIncorrectPublicKey() throws GeneralSecurityException {
 
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
@@ -192,7 +181,7 @@ public class VerificationServiceTest {
                 report.getResult());
     }
 
-    @Test // 06
+    @Test
     void testRejectModifiedSignature() {
 
         byte[] modifiedSignature = rsaSignature.clone();   // ensures original remains unchanged
@@ -213,7 +202,7 @@ public class VerificationServiceTest {
                 report.getResult());
     }
 
-    @Test // 07
+    @Test
     void testDocumentNameInReport() {
 
         VerificationReport report = verificationService.verify(
@@ -230,7 +219,7 @@ public class VerificationServiceTest {
                 report.getDocumentName());
     }
 
-    @Test // 08
+    @Test
     void testPublishValidVerificationEvent() {
         verificationService.verify(
                 DOCUMENT_NAME,
@@ -247,7 +236,7 @@ public class VerificationServiceTest {
                 receivedEvents.get(0).getType());
     }
 
-    @Test // 09
+    @Test
     void testPublishInvalidVerificationEvent() {
 
         byte[] modifiedDocument = "Modified document content"
@@ -273,7 +262,7 @@ public class VerificationServiceTest {
                 receivedEvents.get(0).getDetail());
     }
 
-    @Test // 10
+    @Test
     void testPublishVerificationErrorEvent() {
 
         // use an EC public key for an RSA signature
@@ -301,7 +290,7 @@ public class VerificationServiceTest {
                 receivedEvents.get(0).getDetail());
     }
 
-    @Test // 11
+    @Test
     void testVerificationEventMetadata() {
 
         Long documentId = 1L;

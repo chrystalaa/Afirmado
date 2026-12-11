@@ -22,8 +22,17 @@ import afirmado.persistence.repository.SqlSignatureRepository;
 import afirmado.ui.MainFrame;
 import afirmado.ui.UITheme;
 
+/**
+ * Starts Afirmado, initializes shared services and repositories, and opens the Swing
+ * interface.
+ */
 public class Main {
 
+    /**
+     * Initializes and launches the desktop application.
+     *
+     * @param args command-line arguments (not used)
+     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             UITheme.apply();
@@ -76,7 +85,7 @@ public class Main {
                             verificationService
                     );
 
-            KeyManagementService keyMang = new KeyManagementService();
+            KeyManagementService keyMang = new KeyManagementService(eventPublisher);
 
             MainFrame mainFrame = new MainFrame(
                     documentManagement,
@@ -85,7 +94,8 @@ public class Main {
                     verificationWorkflowService,
                     keyMang,
                     reportRepository,
-                    signatureServiceSelector
+                    signatureServiceSelector,
+                    eventPublisher
             );
 
             mainFrame.setVisible(true);

@@ -11,7 +11,9 @@ import java.awt.Font;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
-/** Rounded button with hover and press feedback. */
+/**
+ * Provides a rounded button with hover and press feedback.
+ */
 public class ModernButton extends JButton {
     private final Color normalBg;
     private final Color hoverBg;
@@ -31,7 +33,7 @@ public class ModernButton extends JButton {
         setBorderPainted(false);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        // mouse hover detection
+        // Mouse hover detection
         addMouseListener(new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent e) {
@@ -48,7 +50,7 @@ public class ModernButton extends JButton {
     }
 
     @Override
-    // paints rounded button background and border
+    // Paints rounded button background and border
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

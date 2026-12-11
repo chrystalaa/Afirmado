@@ -1,22 +1,34 @@
 package afirmado.ui.components.keymanagement;
-
 import java.io.IOException;
-import java.nio.file.*;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.GeneralSecurityException;
-import java.security.KeyFactory;
 import java.security.MessageDigest;
-import java.security.spec.X509EncodedKeySpec;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
+import afirmado.core.keymanagement.PublicKeyStorageService;
+
+/**
+ * Scans local public and private key files by alias and prepares metadata for the key
+ * table.
+ *
+ * Reads public-key bytes and private-key file timestamps without decrypting private
+ * keys.
+ */
 public class KeyStoreScanner {
 
     private static final DateTimeFormatter DATE_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
 
-    private static final String[] ALGORITHMS = {"RSA", "EC"};
+    private final PublicKeyStorageService publicKeyStorage = new PublicKeyStorageService();
 
     public record KeyMetadata(String keyId, String algorithm, String fingerprint,
                               String created, String privateModified) {
@@ -33,7 +45,12 @@ public class KeyStoreScanner {
         this.privateDir = privateDir;
     }
 
-    /** Pairs public and private keys by alias and returns metadata for each valid pair. */
+    /**
+     * Pairs public and private keys by alias and returns metadata for each valid pair.
+     *
+     * @return metadata for matched public and private key files
+     * @throws IOException if the keystore directories cannot be read
+     */
     public List<KeyMetadata> scan() throws IOException {
         Map<String, Path> pubs = index(publicDir, ".pub");
         Map<String, Path> privs = index(privateDir, ".key");
@@ -69,16 +86,16 @@ public class KeyStoreScanner {
     }
 
     private String detectAlgorithm(byte[] der) {
-        for (String alg : ALGORITHMS) {
-            try {
-                return KeyFactory.getInstance(alg)
-                        .generatePublic(new X509EncodedKeySpec(der)).getAlgorithm();
-            } catch (GeneralSecurityException ignored) { }
+        try {
+            return publicKeyStorage.loadKey(der).getAlgorithm();
+        } catch (GeneralSecurityException e) {
+            return "Unknown";
         }
-        return "Unknown";
     }
 
-    // Maps alias to corresponding file extension
+    /**
+     * Maps alias to corresponding file extension
+     */
     private Map<String, Path> index(Path dir, String extension) throws IOException {
         Map<String, Path> map = new TreeMap<>();
 

@@ -14,6 +14,9 @@ import java.awt.BorderLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 
+/**
+ * Displays metadata and status for a selected stored document.
+ */
 public class DocumentDetailsPanel extends JPanel {
 
     private static final String EMPTY = "-";

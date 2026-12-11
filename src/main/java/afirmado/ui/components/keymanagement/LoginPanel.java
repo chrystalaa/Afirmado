@@ -10,6 +10,10 @@ import java.security.GeneralSecurityException;
 import java.util.Arrays;
 import java.util.function.Consumer;
 
+/**
+ * Prompts for a key password and verifies private-key access before continuing with
+ * key-management actions.
+ */
 public class LoginPanel extends JPanel {
 
     public record LoginResult(String username, String algo, char[] password) {}
