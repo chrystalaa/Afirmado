@@ -149,6 +149,18 @@ public class DocumentManagement {
                 path.getFileName().toString());
     }
 
+    /** Persists the original document and its first signature in one transaction. */
+    public long storeNewSignedDocument(Document document, byte[] signature,
+            String keyAlias, String algorithm, LocalDateTime signedAt) {
+        if (signatureRepository == null) {
+            throw new IllegalStateException("Signature repository is not configured");
+        }
+        long id = repository.saveWithSignature(document, signature, keyAlias, algorithm, signedAt);
+        publishEvent(AppEventType.DOCUMENT_IMPORTED, "Document imported", id,
+                document.getOriginalName().orElse(null), "Signed document stored successfully");
+        return id;
+    }
+
     /**
      * Updates the legacy signed representation only when the original bytes match the
      * stored document.

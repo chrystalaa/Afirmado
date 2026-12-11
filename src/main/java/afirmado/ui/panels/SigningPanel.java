@@ -24,8 +24,8 @@ import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Files;
+import java.io.IOException;
 import java.security.PrivateKey;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -50,7 +50,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import afirmado.core.document.DocumentManagement;
-import afirmado.core.document.StoredDocument;
+import afirmado.core.document.Document;
 import afirmado.core.keymanagement.KeyManagementService;
 import afirmado.core.signing.HashingService;
 import afirmado.core.signing.SignatureServiceSelector.AlgorithmInfo;
@@ -76,6 +76,7 @@ public class SigningPanel extends JPanel {
     private final KeyManagementService keyMang;
 
     private long selectedDocumentId = -1;
+    private Document pendingDocument;
     
     // directory where <alias>.key and <alias>.pub files are stored
     private static final String PRIVATE_KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/private";
@@ -124,7 +125,6 @@ public class SigningPanel extends JPanel {
             DocumentManagement documentManagement,
             KeyManagementService keyMang
         ) {
-
         this.signingWorkflow = signingWorkflow;
         this.documentManagement = documentManagement;
         this.keyMang = keyMang;
@@ -339,6 +339,7 @@ public class SigningPanel extends JPanel {
         // reset selected document references
         selectedFile = null;
         selectedDocumentId = -1;
+        pendingDocument = null;
 
         // clear document field
         documentField.setText("");
@@ -466,12 +467,9 @@ public class SigningPanel extends JPanel {
         }
 
         try {
-            // Import the document into the application's document storage
-            StoredDocument storedDocument =
-                documentManagement.importFile(file.toPath());
-
-            // Save its generated database ID
-            selectedDocumentId = storedDocument.id();
+            // Keep a snapshot in memory until signing succeeds.
+            pendingDocument = documentManagement.prepareFile(file.toPath());
+            selectedDocumentId = -1;
 
             // Store the selected file
             selectedFile = file;
@@ -486,12 +484,12 @@ public class SigningPanel extends JPanel {
                 : "";
 
             dropMetaLabel.setText(
-                formatFileSize(file.length()) + "  •  " + parentPath
+                formatFileSize(pendingDocument.getContent().length) + "  •  " + parentPath
             );
 
             clearFileButton.setVisible(true);
 
-            computeFileDigestAsync(file);
+            computeFileDigestAsync(pendingDocument);
 
             setStatus(
                 "Document ready: " + file.getName(),
@@ -500,7 +498,7 @@ public class SigningPanel extends JPanel {
             );
 
         } catch (Exception e) {
-            selectedDocumentId = -1;
+            clearSelectedDocument();
 
             setStatus(
                 "Could not import document: " + e.getMessage(),
@@ -513,7 +511,7 @@ public class SigningPanel extends JPanel {
     /**
      * computes the document's SHA-256 hash in the background
      */
-    private void computeFileDigestAsync(File file) {
+    private void computeFileDigestAsync(Document document) {
 
         // show that hashing is in progress
         hashPreviewLabel.setText("SHA-256: Computing...");
@@ -525,7 +523,7 @@ public class SigningPanel extends JPanel {
             protected String doInBackground() throws Exception {
 
                 // read the document's original bytes
-                byte[] documentData = Files.readAllBytes(file.toPath());
+                byte[] documentData = document.getContent();
 
                 // generate its SHA-256 hash
                 HashingService hashingService = new HashingService();
@@ -537,6 +535,7 @@ public class SigningPanel extends JPanel {
 
             @Override
             protected void done() {
+                if (pendingDocument != document) return;
                 try {
                     String hash = get();
 
@@ -567,7 +566,7 @@ public class SigningPanel extends JPanel {
     private void handleSignDocument() {
 
         // 1. Validate document
-        if (selectedFile == null || !selectedFile.exists()) {
+        if (selectedFile == null || pendingDocument == null) {
             setStatus("Please select a document.", STATUS_ERROR, true);
             return;
         }
@@ -601,9 +600,7 @@ public class SigningPanel extends JPanel {
                     safeAlias, password
                 );
 
-                SigningResult result = signingWorkflow.signDocument(
-                    selectedDocumentId, safeAlias, privateKey
-                );
+                SigningResult result = signSelectedDocument(safeAlias, privateKey);
 
                 boolean exported = exportSignature(result);
 
@@ -662,9 +659,7 @@ public class SigningPanel extends JPanel {
 
                 System.out.println("STEP 3: Signing document...");
 
-                SigningResult result = signingWorkflow.signDocument(
-                    selectedDocumentId, safeAlias, privateKey
-                );
+                SigningResult result = signSelectedDocument(safeAlias, privateKey);
 
                 System.out.println("STEP 3 SUCCESS");
 
@@ -707,6 +702,15 @@ public class SigningPanel extends JPanel {
     }
 
 
+
+    private SigningResult signSelectedDocument(String alias, PrivateKey privateKey)
+            throws java.security.GeneralSecurityException {
+        SigningResult result = selectedDocumentId < 0
+                ? signingWorkflow.signNewDocument(pendingDocument, alias, privateKey)
+                : signingWorkflow.signDocument(selectedDocumentId, alias, privateKey);
+        selectedDocumentId = result.documentId();
+        return result;
+    }
 
     /**
      * Lets the user choose a destination and base filename while keeping the

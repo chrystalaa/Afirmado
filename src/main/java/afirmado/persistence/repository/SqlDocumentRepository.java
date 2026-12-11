@@ -4,6 +4,7 @@ package afirmado.persistence.repository;
 import afirmado.core.document.Document;
 import afirmado.core.document.DocumentStatus;
 import afirmado.core.document.StoredDocument;
+import afirmado.core.signature.SignatureRecord;
 import afirmado.exceptions.document.DocumentStorageException;
 
 import java.sql.*;
@@ -193,6 +194,56 @@ public class SqlDocumentRepository implements DocumentRepository {
             try (Statement st = conn.createStatement()) {
                 st.executeUpdate("ALTER TABLE documents ADD COLUMN original_name TEXT");
             }
+        }
+    }
+
+    @Override
+    public long saveWithSignature(Document document, byte[] signature,
+            String keyAlias, String algorithm, LocalDateTime signedAt) {
+        try {
+            return inTransaction(conn -> {
+                // Check duplicates before writing either record.
+                try (PreparedStatement ps = conn.prepareStatement("""
+                        SELECT 1 FROM documents d JOIN signatures s ON d.id = s.document_id
+                        WHERE d.content = ? AND s.key_alias = ? LIMIT 1
+                        """)) {
+                    ps.setBytes(1, document.getContent());
+                    ps.setString(2, keyAlias);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            throw new IllegalArgumentException(
+                                    "This key alias has already signed this document");
+                        }
+                    }
+                }
+                long id = nextId(conn);
+                SignatureRecord record = new SignatureRecord(id, signature, keyAlias,
+                        algorithm, signedAt);
+                try (PreparedStatement ps = conn.prepareStatement("""
+                        INSERT INTO documents (id, content, created_at, original_name)
+                        VALUES (?, ?, ?, ?)
+                        """)) {
+                    ps.setLong(1, id);
+                    ps.setBytes(2, document.getContent());
+                    ps.setString(3, document.getCreatedAt().toString());
+                    ps.setString(4, document.getOriginalName().orElse(null));
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("""
+                        INSERT INTO signatures (document_id, key_alias, algorithm, signature, signed_at)
+                        VALUES (?, ?, ?, ?, ?)
+                        """)) {
+                    ps.setLong(1, id);
+                    ps.setString(2, record.keyAlias());
+                    ps.setString(3, record.algorithm());
+                    ps.setBytes(4, record.signature());
+                    ps.setString(5, record.signedAt().toString());
+                    ps.executeUpdate();
+                }
+                return id;
+            });
+        } catch (SQLException e) {
+            throw storageError("Could not store signed document", e);
         }
     }
 
