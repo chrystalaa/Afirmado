@@ -25,7 +25,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.security.PrivateKey;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -50,7 +49,9 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import afirmado.core.document.DocumentManagement;
-import afirmado.core.document.StoredDocument;
+import afirmado.core.document.Document;
+import afirmado.events.EventPublisher;
+import afirmado.ui.components.signing.SignatureExportDialog;
 import afirmado.core.keymanagement.KeyManagementService;
 import afirmado.core.signing.HashingService;
 import afirmado.core.signing.SignatureServiceSelector.AlgorithmInfo;
@@ -76,6 +77,8 @@ public class SigningPanel extends JPanel {
     private final KeyManagementService keyMang;
 
     private long selectedDocumentId = -1;
+    private Document pendingDocument;
+    private final EventPublisher eventPublisher;
     
     // directory where <alias>.key and <alias>.pub files are stored
     private static final String PRIVATE_KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/private";
@@ -124,7 +127,13 @@ public class SigningPanel extends JPanel {
             DocumentManagement documentManagement,
             KeyManagementService keyMang
         ) {
+        this(signingWorkflow, documentManagement, keyMang, new EventPublisher());
+    }
 
+    public SigningPanel(SigningWorkflowService signingWorkflow,
+            DocumentManagement documentManagement, KeyManagementService keyMang,
+            EventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
         this.signingWorkflow = signingWorkflow;
         this.documentManagement = documentManagement;
         this.keyMang = keyMang;
@@ -339,6 +348,7 @@ public class SigningPanel extends JPanel {
         // reset selected document references
         selectedFile = null;
         selectedDocumentId = -1;
+        pendingDocument = null;
 
         // clear document field
         documentField.setText("");
@@ -466,12 +476,9 @@ public class SigningPanel extends JPanel {
         }
 
         try {
-            // Import the document into the application's document storage
-            StoredDocument storedDocument =
-                documentManagement.importFile(file.toPath());
-
-            // Save its generated database ID
-            selectedDocumentId = storedDocument.id();
+            // Keep a snapshot in memory until signing succeeds.
+            pendingDocument = documentManagement.prepareFile(file.toPath());
+            selectedDocumentId = -1;
 
             // Store the selected file
             selectedFile = file;
@@ -486,12 +493,12 @@ public class SigningPanel extends JPanel {
                 : "";
 
             dropMetaLabel.setText(
-                formatFileSize(file.length()) + "  •  " + parentPath
+                formatFileSize(pendingDocument.getContent().length) + "  •  " + parentPath
             );
 
             clearFileButton.setVisible(true);
 
-            computeFileDigestAsync(file);
+            computeFileDigestAsync(pendingDocument);
 
             setStatus(
                 "Document ready: " + file.getName(),
@@ -500,7 +507,7 @@ public class SigningPanel extends JPanel {
             );
 
         } catch (Exception e) {
-            selectedDocumentId = -1;
+            clearSelectedDocument();
 
             setStatus(
                 "Could not import document: " + e.getMessage(),
@@ -513,7 +520,7 @@ public class SigningPanel extends JPanel {
     /**
      * computes the document's SHA-256 hash in the background
      */
-    private void computeFileDigestAsync(File file) {
+    private void computeFileDigestAsync(Document document) {
 
         // show that hashing is in progress
         hashPreviewLabel.setText("SHA-256: Computing...");
@@ -525,7 +532,7 @@ public class SigningPanel extends JPanel {
             protected String doInBackground() throws Exception {
 
                 // read the document's original bytes
-                byte[] documentData = Files.readAllBytes(file.toPath());
+                byte[] documentData = document.getContent();
 
                 // generate its SHA-256 hash
                 HashingService hashingService = new HashingService();
@@ -537,6 +544,7 @@ public class SigningPanel extends JPanel {
 
             @Override
             protected void done() {
+                if (pendingDocument != document) return;
                 try {
                     String hash = get();
 
@@ -567,7 +575,7 @@ public class SigningPanel extends JPanel {
     private void handleSignDocument() {
 
         // 1. Validate document
-        if (selectedFile == null || !selectedFile.exists()) {
+        if (selectedFile == null || pendingDocument == null) {
             setStatus("Please select a document.", STATUS_ERROR, true);
             return;
         }
@@ -601,9 +609,7 @@ public class SigningPanel extends JPanel {
                     safeAlias, password
                 );
 
-                SigningResult result = signingWorkflow.signDocument(
-                    selectedDocumentId, safeAlias, privateKey
-                );
+                SigningResult result = signSelectedDocument(safeAlias, privateKey);
 
                 boolean exported = exportSignature(result);
 
@@ -662,9 +668,7 @@ public class SigningPanel extends JPanel {
 
                 System.out.println("STEP 3: Signing document...");
 
-                SigningResult result = signingWorkflow.signDocument(
-                    selectedDocumentId, safeAlias, privateKey
-                );
+                SigningResult result = signSelectedDocument(safeAlias, privateKey);
 
                 System.out.println("STEP 3 SUCCESS");
 
@@ -721,104 +725,24 @@ public class SigningPanel extends JPanel {
 
 
 
-    /**
-     * Lets the user choose a destination and base filename while keeping the
-     * signature extension fixed. Returns null when export is cancelled.
-     */
-    private File chooseSignatureExportFile() {
-        JTextField filenameField = new JTextField(selectedFile.getName(), 24);
-        JLabel extensionLabel = new JLabel(".sig");
-        JPanel filenameRow = new JPanel(new BorderLayout(6, 0));
-        filenameRow.add(filenameField, BorderLayout.CENTER);
-        filenameRow.add(extensionLabel, BorderLayout.EAST);
-
-        JTextField folderField = new JTextField(
-                selectedFile.getAbsoluteFile().getParent(), 24);
-        folderField.setEditable(false);
-        JButton browseFolder = new JButton("Browse...");
-        browseFolder.addActionListener(e -> {
-            JFileChooser folderChooser = new JFileChooser(new File(folderField.getText()));
-            folderChooser.setDialogTitle("Select Export Folder");
-            folderChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-            if (folderChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-                folderField.setText(folderChooser.getSelectedFile().getAbsolutePath());
-            }
-        });
-
-        JPanel folderRow = new JPanel(new BorderLayout(6, 0));
-        folderRow.add(folderField, BorderLayout.CENTER);
-        folderRow.add(browseFolder, BorderLayout.EAST);
-
-        JPanel form = new JPanel(new GridLayout(0, 1, 0, 6));
-        form.add(new JLabel("File name"));
-        form.add(filenameRow);
-        form.add(new JLabel("Save to folder"));
-        form.add(folderRow);
-
-        Object[] options = {"Save", "Cancel"};
-        while (JOptionPane.showOptionDialog(
-                this, form, "Export Digital Signature",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
-                null, options, options[0]) == 0) {
-            String filename = filenameField.getText().trim();
-            if (filename.isEmpty() || filename.equals(".") || filename.equals("..")
-                    || filename.chars().anyMatch(c -> c < 32 || "<>:\"/\\|?*".indexOf(c) >= 0)) {
-                JOptionPane.showMessageDialog(this,
-                        "Enter a valid file name without path separators.",
-                        "Invalid File Name", JOptionPane.WARNING_MESSAGE);
-                continue;
-            }
-
-            File folder = new File(folderField.getText());
-            if (!folder.isDirectory()) {
-                JOptionPane.showMessageDialog(this,
-                        "Select an existing destination folder.",
-                        "Invalid Folder", JOptionPane.WARNING_MESSAGE);
-                continue;
-            }
-
-            return new File(folder, filename + ".sig");
-        }
-        return null;
+    private SigningResult signSelectedDocument(String alias, PrivateKey privateKey)
+            throws java.security.GeneralSecurityException {
+        SigningResult result = selectedDocumentId < 0
+                ? signingWorkflow.signNewDocument(pendingDocument, alias, privateKey)
+                : signingWorkflow.signDocument(selectedDocumentId, alias, privateKey);
+        selectedDocumentId = result.documentId();
+        return result;
     }
 
     private boolean exportSignature(SigningResult result) {
-        File outputFile = chooseSignatureExportFile();
-        if (outputFile == null) {
-            return false;
-        }
-
-        // Ask before overwriting an existing file.
-        if (outputFile.exists()) {
-            int overwrite = JOptionPane.showConfirmDialog(
-                this,
-                "This file already exists. Do you want to replace it?",
-                "Confirm Overwrite",
-                JOptionPane.YES_NO_OPTION
-            );
-
-            if (overwrite != JOptionPane.YES_OPTION) {
-                return false;
-            }
-        }
-
         try {
-            Files.write(
-                outputFile.toPath(),
-                result.signature(),
-                java.nio.file.StandardOpenOption.CREATE,
-                java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
-            );
-
-            return true;
-
+            return SignatureExportDialog.export(this, selectedFile.getName(),
+                    selectedFile.getAbsoluteFile().getParentFile(), result.signature(),
+                    result.documentId(), eventPublisher);
         } catch (IOException ex) {
-            setStatus(
-                "Signature was created, but export failed: " + ex.getMessage(),
-                STATUS_ERROR,
-                true
-            );
-
+            JOptionPane.showMessageDialog(this,
+                    "Document was signed, but export failed: " + ex.getMessage(),
+                    "Export Failed", JOptionPane.ERROR_MESSAGE);
             return false;
         }
     }

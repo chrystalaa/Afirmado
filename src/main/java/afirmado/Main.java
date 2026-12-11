@@ -79,13 +79,15 @@ public class Main {
                             reportRepository
                     );
 
+            KeyManagementService keyMang = new KeyManagementService(eventPublisher);
+
             VerificationWorkflowService verificationWorkflowService =
                     new VerificationWorkflowService(
                             documentManagement,
-                            verificationService
+                            verificationService,
+                            keyMang::getPublicKey,
+                            eventPublisher
                     );
-
-            KeyManagementService keyMang = new KeyManagementService(eventPublisher);
 
             MainFrame mainFrame = new MainFrame(
                     documentManagement,

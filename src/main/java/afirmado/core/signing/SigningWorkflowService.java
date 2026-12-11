@@ -208,7 +208,34 @@ public class SigningWorkflowService {
         );
     }
 
-    private void publishSigningEvent(AppEventType type, long documentId,
+    /** Signs an in-memory document before atomically persisting its first signature. */
+    public SigningResult signNewDocument(Document document, String keyAlias,
+            PrivateKey privateKey) throws GeneralSecurityException {
+        SigningResult result;
+        try {
+            Objects.requireNonNull(document, "Document is required.");
+            if (keyAlias == null || keyAlias.isBlank()) {
+                throw new IllegalArgumentException("Key alias is required.");
+            }
+            String algorithm = serviceSelector.resolveSignatureAlgorithm(privateKey);
+            byte[] data = document.getContent();
+            byte[] digest = hashingService.hash(data);
+            byte[] signature = serviceSelector.createService(algorithm).sign(data, privateKey);
+            long id = documentManagement.storeNewSignedDocument(document, signature,
+                    keyAlias, algorithm, LocalDateTime.now());
+            result = new SigningResult(id, algorithm.toUpperCase(java.util.Locale.ROOT),
+                    digest, signature);
+        } catch (GeneralSecurityException | RuntimeException e) {
+            publishSigningEvent(AppEventType.SIGNING_FAILED, null, keyAlias,
+                    "Document signing failed.");
+            throw e;
+        }
+        publishSigningEvent(AppEventType.DOCUMENT_SIGNED, result.documentId(), keyAlias,
+                "Document signed and signature stored.");
+        return result;
+    }
+
+    private void publishSigningEvent(AppEventType type, Long documentId,
             String keyAlias, String description) {
         eventPublisher.publish(new AppEvent(type, description, documentId,
                 keyAlias, description));

@@ -88,6 +88,7 @@ public class DocumentTable extends JTable {
         DefaultTableCellRenderer centerRenderer =
                 new DefaultTableCellRenderer();
 
+        centerRenderer.putClientProperty("html.disable", Boolean.TRUE);
         centerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
         centerRenderer.setBorder(
                 BorderFactory.createEmptyBorder(0, 10, 0, 10)

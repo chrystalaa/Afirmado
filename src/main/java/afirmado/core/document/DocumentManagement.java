@@ -128,13 +128,7 @@ public class DocumentManagement {
      */
     public StoredDocument importFile(Path path) throws IOException {
 
-        byte[] content = Files.readAllBytes(path);
-
-        Document document = new Document(
-            content,
-            null,
-            LocalDateTime.now()
-        );
+        Document document = prepareFile(path);
 
         long id = repository.save(document);
 
@@ -147,6 +141,24 @@ public class DocumentManagement {
         );
 
         return new StoredDocument(id, document);
+    }
+
+    /** Reads a document for signing without adding a database record. */
+    public Document prepareFile(Path path) throws IOException {
+        return new Document(Files.readAllBytes(path), null, LocalDateTime.now(),
+                path.getFileName().toString());
+    }
+
+    /** Persists the original document and its first signature in one transaction. */
+    public long storeNewSignedDocument(Document document, byte[] signature,
+            String keyAlias, String algorithm, LocalDateTime signedAt) {
+        if (signatureRepository == null) {
+            throw new IllegalStateException("Signature repository is not configured");
+        }
+        long id = repository.saveWithSignature(document, signature, keyAlias, algorithm, signedAt);
+        publishEvent(AppEventType.DOCUMENT_IMPORTED, "Document imported", id,
+                document.getOriginalName().orElse(null), "Signed document stored successfully");
+        return id;
     }
 
     /**

@@ -32,11 +32,6 @@ public class AuditLogger implements AppEventListener {
 
         ActivityType activity = mapActivity(event.getType());
 
-        // Ignore events not currently handled by the audit system.
-        if (activity == null) {
-            return;
-        }
-
         ActivityStatus status = mapStatus(event.getType());
 
         // Preserve the timestamp when the event was created.
@@ -87,14 +82,20 @@ public class AuditLogger implements AppEventListener {
                 ActivityType.VERIFICATION;
 
             // Key management activities
-            case KEY_PAIR_GENERATED ->
+            case KEY_PAIR_GENERATED, KEY_PAIR_GENERATION_FAILED ->
                 ActivityType.KEY_GENERATION;
 
             case PRIVATE_KEY_UNLOCKED, PRIVATE_KEY_ACCESS_DENIED ->
                 ActivityType.KEY_ACCESS;
 
-            // Ignore unsupported events for now.
-            default -> null;
+            case KEY_ALIAS_CHANGED, KEY_ALIAS_CHANGE_FAILED -> ActivityType.KEY_ALIAS_CHANGE;
+            case KEY_PASSWORD_CHANGED, KEY_PASSWORD_CHANGE_FAILED -> ActivityType.KEY_PASSWORD_CHANGE;
+            case KEY_PAIR_DELETED, KEY_PAIR_DELETION_FAILED -> ActivityType.KEY_DELETION;
+
+            case SIGNATURE_EXPORTED -> ActivityType.SIGNATURE_EXPORT;
+            case SIGNATURE_IMPORTED -> ActivityType.SIGNATURE_IMPORT;
+            case REPORT_GENERATED -> ActivityType.REPORT_GENERATION;
+            case REPORT_EXPORTED -> ActivityType.REPORT_EXPORT;
         };
     }
 
@@ -103,7 +104,9 @@ public class AuditLogger implements AppEventListener {
 
         return switch (type) {
 
-            case SIGNING_FAILED, VERIFICATION_FAILED, PRIVATE_KEY_ACCESS_DENIED ->
+            case SIGNING_FAILED, VERIFICATION_FAILED, PRIVATE_KEY_ACCESS_DENIED,
+                 KEY_PAIR_GENERATION_FAILED, KEY_ALIAS_CHANGE_FAILED,
+                 KEY_PASSWORD_CHANGE_FAILED, KEY_PAIR_DELETION_FAILED ->
                 ActivityStatus.FAILURE;
 
             default ->

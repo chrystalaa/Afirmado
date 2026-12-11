@@ -18,6 +18,12 @@ public interface DocumentRepository {
      * @return the assigned document identifier
      */
     long save(Document document);
+
+    /** Stores a document and its first detached signature atomically. */
+    default long saveWithSignature(Document document, byte[] signature,
+            String keyAlias, String algorithm, java.time.LocalDateTime signedAt) {
+        throw new UnsupportedOperationException("Atomic signed document storage is not supported");
+    }
     /**
      * Updates the document associated with the supplied identifier.
      *

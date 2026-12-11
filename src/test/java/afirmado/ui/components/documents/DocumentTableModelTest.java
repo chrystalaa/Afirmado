@@ -109,6 +109,17 @@ class DocumentTableModelTest {
     }
 
     @Test
+    void showsOriginalFileNameAndFallback() {
+        Document named = new Document(new byte[]{1}, null, CREATED, "approval.txt");
+        StoredDocument stored = new StoredDocument(21, named);
+        documentRepository.put(21, stored);
+        model.setDocuments(List.of(stored, unsigned(1)));
+        assertEquals("Original File Name", model.getColumnName(4));
+        assertEquals("approval.txt", model.getValueAt(0, 4));
+        assertEquals("Name unavailable", model.getValueAt(1, 4));
+    }
+
+    @Test
     void replacesRowsWhenDocumentsChange() {
         model.setDocuments(List.of(unsigned(1), unsigned(2)));
         model.setDocuments(List.of(signed(3)));

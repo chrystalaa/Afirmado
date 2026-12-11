@@ -2,6 +2,7 @@
 package afirmado.ui.panels;
 
 import afirmado.audit.ActivityManagement;
+import afirmado.events.EventPublisher;
 import afirmado.core.document.DocumentManagement;
 import afirmado.persistence.repository.SignatureRepository;
 import afirmado.ui.UITheme;
@@ -24,7 +25,11 @@ public class RecordsManagementPanel extends JPanel {
             DocumentManagement documents,
             SignatureRepository signatures,
             ActivityManagement activities) {
+        this(documents, signatures, activities, new EventPublisher());
+    }
 
+    public RecordsManagementPanel(DocumentManagement documents, SignatureRepository signatures,
+            ActivityManagement activities, EventPublisher events) {
         setLayout(new BorderLayout());
 
         setBackground(UITheme.BACKGROUND);
@@ -39,7 +44,7 @@ public class RecordsManagementPanel extends JPanel {
 
         tabbedPane.addTab(
             "Signature Storage",
-            new SignatureStoragePanel(signatures)
+            new SignatureStoragePanel(signatures, documents, events)
         );
 
         tabbedPane.addTab(
@@ -51,6 +56,14 @@ public class RecordsManagementPanel extends JPanel {
         styleTabs();
 
         add(tabbedPane, BorderLayout.CENTER);
+    }
+
+    /** Refreshes the visible records when navigating to or within this page. */
+    public void refreshCurrentTab() {
+        java.awt.Component selected = tabbedPane.getSelectedComponent();
+        if (selected instanceof DocumentStoragePanel panel) panel.refresh();
+        else if (selected instanceof SignatureStoragePanel panel) panel.refresh();
+        else if (selected instanceof AuditLogPanel panel) panel.refresh();
     }
 
     // Applies consistent styling to the navigation tabs.
@@ -80,6 +93,7 @@ public class RecordsManagementPanel extends JPanel {
         tabbedPane.addChangeListener(e -> {
 
             tabbedPane.repaint();
+            refreshCurrentTab();
         });
     }
 }

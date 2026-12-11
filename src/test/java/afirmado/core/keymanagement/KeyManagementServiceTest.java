@@ -83,6 +83,28 @@ public class KeyManagementServiceTest {
                 && record.status() == ActivityStatus.FAILURE).count());
     }
 
+    @Test
+    void testKeyAdministrationAuditAndRenameAuthorization() throws Exception {
+        List<afirmado.events.AppEventType> events = new java.util.ArrayList<>();
+        EventPublisher publisher = new EventPublisher();
+        publisher.addListener(event -> events.add(event.getType()));
+        KeyManagementService service = new KeyManagementService(publisher);
+        service.createPersistentKey("admin", pw(), RSA);
+        assertThrows(GeneralSecurityException.class,
+                () -> service.changeAlias("admin", "renamed", "wrong".toCharArray()));
+        assertNotNull(service.getPublicKey("admin"));
+        service.changeAlias("admin", "renamed", pw());
+        service.changePassword("renamed", pw(), "new-password".toCharArray());
+        service.deleteKey("renamed", "new-password".toCharArray());
+        assertTrue(events.containsAll(List.of(
+                afirmado.events.AppEventType.PRIVATE_KEY_ACCESS_DENIED,
+                afirmado.events.AppEventType.KEY_ALIAS_CHANGE_FAILED,
+                afirmado.events.AppEventType.KEY_ALIAS_CHANGED,
+                afirmado.events.AppEventType.KEY_PASSWORD_CHANGED,
+                afirmado.events.AppEventType.KEY_PAIR_DELETED)));
+        assertFalse(Files.exists(Path.of(KeyManagementService.directory, "private", "renamed.key")));
+    }
+
     @Test 
     void testInvalidAliasCharsKeyCreation() throws GeneralSecurityException, IOException {
         assertThrows(java.lang.IllegalArgumentException.class, 
@@ -149,13 +171,13 @@ public class KeyManagementServiceTest {
     @Test
     void testChangeAliasEmptyAlias() throws GeneralSecurityException, IOException {
         makeKey(keyMang, RSA);
-        assertThrows(java.lang.IllegalArgumentException.class, () -> keyMang.changeAlias("bob", ""));
+        assertThrows(java.lang.IllegalArgumentException.class, () -> keyMang.changeAlias("bob", "", pw()));
     } 
 
     @Test
     void testChangeAliasInvalidCharacters() throws GeneralSecurityException, IOException {
         makeKey(keyMang, RSA);
-        assertThrows(java.lang.IllegalArgumentException.class, () -> keyMang.changeAlias("bob", "!@#$/+="));
+        assertThrows(java.lang.IllegalArgumentException.class, () -> keyMang.changeAlias("bob", "!@#$/+=", pw()));
     } 
 }
 

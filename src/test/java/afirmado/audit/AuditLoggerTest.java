@@ -172,6 +172,27 @@ class AuditLoggerTest {
         assertEquals(ActivityStatus.SUCCESS, record.status());
     }
 
+    @Test
+    void shouldRecordEveryDeclaredEventType() {
+        for (AppEventType type : AppEventType.values()) {
+            auditLogger.onEvent(new AppEvent(type, "Test event"));
+        }
+        assertEquals(AppEventType.values().length, repository.records.size());
+        assertTrue(repository.records.stream().allMatch(record ->
+                !record.activity().displayName().contains("_")));
+    }
+
+    @Test
+    void showsReadableActivityAndSubjectInTable() {
+        auditLogger.onEvent(new AppEvent(AppEventType.PRIVATE_KEY_ACCESS_DENIED,
+                "Access denied", null, "finance", "Private key could not be unlocked."));
+        var model = new afirmado.ui.components.audit.AuditLogTableModel();
+        model.setActivities(repository.records);
+        assertEquals("Key Access", model.getValueAt(0, 1));
+        assertEquals("finance", model.getValueAt(0, 4));
+        assertEquals("Private key could not be unlocked.", model.getValueAt(0, 5));
+    }
+
     // In-memory repository used for testing.
     private static class FakeActivityRepository
             implements ActivityRepository {

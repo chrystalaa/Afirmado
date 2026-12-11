@@ -1,6 +1,9 @@
 package afirmado.ui.panels;
 
 import afirmado.ui.UITheme;
+import afirmado.events.AppEvent;
+import afirmado.events.AppEventType;
+import afirmado.events.EventPublisher;
 
 import afirmado.core.verification.VerificationReport;
 import afirmado.core.verification.ReportExportService;
@@ -46,12 +49,17 @@ public class ReportPanel extends JPanel{
 
     private final ReportExportService reportExportService = new ReportExportService();
     private final ReportRepository reportRepository;
+    private final EventPublisher eventPublisher;
     private final ReportTableModel reportTableModel = new ReportTableModel();
     private final JTable reportTable = new JTable(reportTableModel);
 
     
     public ReportPanel(ReportRepository reportRepository) {
+        this(reportRepository, new EventPublisher());
+    }
 
+    public ReportPanel(ReportRepository reportRepository, EventPublisher eventPublisher) {
+        this.eventPublisher = Objects.requireNonNull(eventPublisher);
         this.reportRepository = Objects.requireNonNull(
             reportRepository,
             "Report repository is required.");
@@ -344,6 +352,9 @@ public class ReportPanel extends JPanel{
             reportExportService.export(
                     currentReport,
                     outputFile.toPath());
+            eventPublisher.publish(new AppEvent(AppEventType.REPORT_EXPORTED,
+                    "Report exported", null, currentReport.getDocumentName(),
+                    "Verification report exported successfully"));
             JOptionPane.showMessageDialog(
                     this,
                     "Verification report exported successfully.",

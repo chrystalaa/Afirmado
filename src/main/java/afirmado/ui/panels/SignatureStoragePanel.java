@@ -2,6 +2,11 @@
 package afirmado.ui.panels;
 
 import afirmado.core.signature.SignatureRecord;
+import afirmado.core.document.DocumentManagement;
+import afirmado.events.EventPublisher;
+import afirmado.ui.components.signing.SignatureExportDialog;
+import java.io.File;
+import java.io.IOException;
 import afirmado.persistence.repository.SignatureRepository;
 import afirmado.ui.UITheme;
 
@@ -31,6 +36,9 @@ import java.util.List;
 public class SignatureStoragePanel extends JPanel {
 
     private final SignatureRepository signatures;
+    private final DocumentManagement documents;
+    private final EventPublisher events;
+    private List<SignatureRecord> displayedRecords = List.of();
 
     private final DefaultTableModel tableModel =
         new DefaultTableModel(
@@ -56,13 +64,21 @@ public class SignatureStoragePanel extends JPanel {
     private final JTable table = new JTable(tableModel);
 
     private final JButton deleteButton = new JButton("Delete");
+    private final JButton exportButton = new JButton("Export Signature");
 
     private static final DateTimeFormatter DATE_FORMAT =
         DateTimeFormatter.ofPattern("MMM dd, yyyy hh:mm a");
 
     public SignatureStoragePanel(SignatureRepository signatures) {
 
+        this(signatures, null, new EventPublisher());
+    }
+
+    public SignatureStoragePanel(SignatureRepository signatures, DocumentManagement documents,
+            EventPublisher events) {
         this.signatures = signatures;
+        this.documents = documents;
+        this.events = events;
 
         setLayout(new BorderLayout(
             UITheme.SPACING_MEDIUM,
@@ -98,9 +114,8 @@ public class SignatureStoragePanel extends JPanel {
         table.getSelectionModel().addListSelectionListener(e -> {
 
             if (!e.getValueIsAdjusting()) {
-                deleteButton.setEnabled(
-                    table.getSelectedRow() >= 0
-                );
+                deleteButton.setEnabled(table.getSelectedRow() >= 0);
+                exportButton.setEnabled(table.getSelectedRow() >= 0);
             }
         });
 
@@ -145,6 +160,9 @@ public class SignatureStoragePanel extends JPanel {
         JButton refreshButton = new JButton("Refresh");
 
         styleButton(refreshButton, true);
+        styleButton(exportButton, true);
+        exportButton.setEnabled(false);
+        exportButton.addActionListener(e -> exportSelected());
         styleButton(deleteButton, false);
 
         deleteButton.setEnabled(false);
@@ -153,6 +171,7 @@ public class SignatureStoragePanel extends JPanel {
         deleteButton.addActionListener(e -> deleteSelected());
 
         actions.add(refreshButton);
+        actions.add(exportButton);
         actions.add(deleteButton);
 
         toolbar.add(title, BorderLayout.WEST);
@@ -288,6 +307,7 @@ public class SignatureStoragePanel extends JPanel {
             List<SignatureRecord> records =
                 signatures.findAll();
 
+            displayedRecords = List.copyOf(records);
             tableModel.setRowCount(0);
 
             for (SignatureRecord record : records) {
@@ -302,6 +322,7 @@ public class SignatureStoragePanel extends JPanel {
 
             table.clearSelection();
             deleteButton.setEnabled(false);
+            exportButton.setEnabled(false);
 
         } catch (RuntimeException e) {
 
@@ -311,6 +332,27 @@ public class SignatureStoragePanel extends JPanel {
                 "Signature Storage Error",
                 JOptionPane.ERROR_MESSAGE
             );
+        }
+    }
+
+    /** Exports the selected stored signature without accessing a private key. */
+    private void exportSelected() {
+        int row = table.getSelectedRow();
+        if (row < 0) return;
+        SignatureRecord record = displayedRecords.get(table.convertRowIndexToModel(row));
+        try {
+            String baseName = documents == null ? "document-" + record.documentId()
+                    : documents.getDocument(record.documentId())
+                        .flatMap(stored -> stored.document().getOriginalName())
+                        .orElse("document-" + record.documentId());
+            if (SignatureExportDialog.export(this, baseName,
+                    new File(System.getProperty("user.home")), record.signature(),
+                    record.documentId(), events)) {
+                JOptionPane.showMessageDialog(this, "Signature exported successfully.");
+            }
+        } catch (IOException | RuntimeException e) {
+            JOptionPane.showMessageDialog(this, "Could not export signature: " + e.getMessage(),
+                    "Export Failed", JOptionPane.ERROR_MESSAGE);
         }
     }
 
