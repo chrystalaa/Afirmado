@@ -12,6 +12,9 @@ public enum ActivityType {
     SIGNED_DOCUMENT_STORAGE,
     KEY_GENERATION,
     KEY_ACCESS,
+    KEY_ALIAS_CHANGE,
+    KEY_PASSWORD_CHANGE,
+    KEY_DELETION,
     SIGNATURE_EXPORT,
     SIGNATURE_IMPORT,
     REPORT_GENERATION,
@@ -28,6 +31,9 @@ public enum ActivityType {
             case SIGNED_DOCUMENT_STORAGE -> "Signed Document Storage";
             case KEY_GENERATION -> "Key Generation";
             case KEY_ACCESS -> "Key Access";
+            case KEY_ALIAS_CHANGE -> "Key Alias Change";
+            case KEY_PASSWORD_CHANGE -> "Key Password Change";
+            case KEY_DELETION -> "Key Deletion";
             case SIGNATURE_EXPORT -> "Signature Export";
             case SIGNATURE_IMPORT -> "Signature Import";
             case REPORT_GENERATION -> "Report Generation";

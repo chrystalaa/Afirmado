@@ -70,6 +70,16 @@ public class KeyManagementService {
      * @throws IOException if the key files cannot be written
      */
     public void createPersistentKey(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
+        try {
+            createPersistentKeyInternal(alias, password, algo);
+        } catch (GeneralSecurityException | IOException | RuntimeException e) {
+            publishKeyEvent(AppEventType.KEY_PAIR_GENERATION_FAILED, alias, "Key pair generation failed.");
+            throw e;
+        }
+        publishKeyEvent(AppEventType.KEY_PAIR_GENERATED, alias, "Local key pair generated.");
+    }
+
+    private void createPersistentKeyInternal(String alias, char[] password, String algo) throws GeneralSecurityException, IOException {
 
         validateAlias(alias);
         if (password == null || password.length == 0) { throw new IllegalArgumentException("Password cannot be empty."); }
@@ -107,9 +117,6 @@ public class KeyManagementService {
             Arrays.fill(privBlob, (byte) 0);
         }
 
-        // Publish only when both key files have been saved.
-        publishKeyEvent(AppEventType.KEY_PAIR_GENERATED, alias,
-                "Local key pair generated.");
     }
 
     /**
@@ -160,6 +167,16 @@ public class KeyManagementService {
      * @throws IOException if the key files cannot be read or deleted
      */
     public void deleteKey(String alias, char[] password) throws GeneralSecurityException, IOException {
+        try {
+            deleteKeyInternal(alias, password);
+        } catch (GeneralSecurityException | IOException | RuntimeException e) {
+            publishKeyEvent(AppEventType.KEY_PAIR_DELETION_FAILED, alias, "Key pair deletion failed.");
+            throw e;
+        }
+        publishKeyEvent(AppEventType.KEY_PAIR_DELETED, alias, "Local key pair deleted.");
+    }
+
+    private void deleteKeyInternal(String alias, char[] password) throws GeneralSecurityException, IOException {
         Path priv = privPath(alias), pub = pubPath(alias);
 
         if (!Files.exists(priv)) throw new IOException("Key not found: " + alias);
@@ -175,9 +192,21 @@ public class KeyManagementService {
      *
      * @param alias the key alias in the local keystore
      * @param newAlias the new unused key alias
+     * @param password the current private-key password
+     * @throws GeneralSecurityException if the private key cannot be unlocked
      * @throws IOException if the key files cannot be renamed
      */
-    public void changeAlias(String alias, String newAlias) throws IOException {
+    public void changeAlias(String alias, String newAlias, char[] password) throws GeneralSecurityException, IOException {
+        try {
+            changeAliasInternal(alias, newAlias, password);
+        } catch (GeneralSecurityException | IOException | RuntimeException e) {
+            publishKeyEvent(AppEventType.KEY_ALIAS_CHANGE_FAILED, alias, "Key alias change failed.");
+            throw e;
+        }
+        publishKeyEvent(AppEventType.KEY_ALIAS_CHANGED, alias, "Key alias changed to: " + newAlias + ".");
+    }
+
+    private void changeAliasInternal(String alias, String newAlias, char[] password) throws GeneralSecurityException, IOException {
         validateAlias(newAlias);
         if (alias.equals(newAlias)) throw new IllegalArgumentException("New name is the same as the old one.");
 
@@ -192,6 +221,9 @@ public class KeyManagementService {
         if (Files.exists(newPriv) || Files.exists(newPub)) {
             throw new IOException("A key named '" + newAlias + "' already exists.");
         }
+
+        // Authorize the rename before modifying the stored key files.
+        getPrivateKey(alias, password);
 
         // Move overwrrites if same directory
         Files.move(oldPriv, newPriv);
@@ -213,6 +245,16 @@ public class KeyManagementService {
      * @throws IOException if the private key file cannot be read or replaced
      */
     public void changePassword(String alias, char[] oldPass, char[] newPass) throws GeneralSecurityException, IOException {
+        try {
+            changePasswordInternal(alias, oldPass, newPass);
+        } catch (GeneralSecurityException | IOException | RuntimeException e) {
+            publishKeyEvent(AppEventType.KEY_PASSWORD_CHANGE_FAILED, alias, "Private-key password change failed.");
+            throw e;
+        }
+        publishKeyEvent(AppEventType.KEY_PASSWORD_CHANGED, alias, "Private-key password changed.");
+    }
+
+    private void changePasswordInternal(String alias, char[] oldPass, char[] newPass) throws GeneralSecurityException, IOException {
         if (newPass == null || newPass.length == 0) throw new IllegalArgumentException("Invalid password!");
 
         Path priv = privPath(alias);

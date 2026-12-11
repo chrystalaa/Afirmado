@@ -104,10 +104,12 @@ public class ConfigPanel extends JPanel {
         }
         
         try {
-            keyMang.changeAlias(alias, newAlias);
+            keyMang.changeAlias(alias, newAlias, password);
             this.keyId = newAlias; 
             keyTable.refresh();
             statusText.setText("Renamed.");
+        } catch (GeneralSecurityException e) {
+            statusText.setText("Wrong password.");
         } catch (IOException | IllegalArgumentException e) {
             statusText.setText(e.getMessage());
         }
