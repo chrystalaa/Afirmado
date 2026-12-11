@@ -24,7 +24,6 @@ import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
-import java.nio.file.Files;
 import java.io.IOException;
 import java.security.PrivateKey;
 import java.util.Arrays;
@@ -51,6 +50,8 @@ import javax.swing.event.DocumentListener;
 
 import afirmado.core.document.DocumentManagement;
 import afirmado.core.document.Document;
+import afirmado.events.EventPublisher;
+import afirmado.ui.components.signing.SignatureExportDialog;
 import afirmado.core.keymanagement.KeyManagementService;
 import afirmado.core.signing.HashingService;
 import afirmado.core.signing.SignatureServiceSelector.AlgorithmInfo;
@@ -77,6 +78,7 @@ public class SigningPanel extends JPanel {
 
     private long selectedDocumentId = -1;
     private Document pendingDocument;
+    private final EventPublisher eventPublisher;
     
     // directory where <alias>.key and <alias>.pub files are stored
     private static final String PRIVATE_KEY_STORAGE_DIR = "src/main/java/afirmado/persistence/keystore/private";
@@ -125,6 +127,13 @@ public class SigningPanel extends JPanel {
             DocumentManagement documentManagement,
             KeyManagementService keyMang
         ) {
+        this(signingWorkflow, documentManagement, keyMang, new EventPublisher());
+    }
+
+    public SigningPanel(SigningWorkflowService signingWorkflow,
+            DocumentManagement documentManagement, KeyManagementService keyMang,
+            EventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
         this.signingWorkflow = signingWorkflow;
         this.documentManagement = documentManagement;
         this.keyMang = keyMang;
@@ -712,104 +721,15 @@ public class SigningPanel extends JPanel {
         return result;
     }
 
-    /**
-     * Lets the user choose a destination and base filename while keeping the
-     * signature extension fixed. Returns null when export is cancelled.
-     */
-    private File chooseSignatureExportFile() {
-        JTextField filenameField = new JTextField(selectedFile.getName(), 24);
-        JLabel extensionLabel = new JLabel(".sig");
-        JPanel filenameRow = new JPanel(new BorderLayout(6, 0));
-        filenameRow.add(filenameField, BorderLayout.CENTER);
-        filenameRow.add(extensionLabel, BorderLayout.EAST);
-
-        JTextField folderField = new JTextField(
-                selectedFile.getAbsoluteFile().getParent(), 24);
-        folderField.setEditable(false);
-        JButton browseFolder = new JButton("Browse...");
-        browseFolder.addActionListener(e -> {
-            JFileChooser folderChooser = new JFileChooser(new File(folderField.getText()));
-            folderChooser.setDialogTitle("Select Export Folder");
-            folderChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-            if (folderChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-                folderField.setText(folderChooser.getSelectedFile().getAbsolutePath());
-            }
-        });
-
-        JPanel folderRow = new JPanel(new BorderLayout(6, 0));
-        folderRow.add(folderField, BorderLayout.CENTER);
-        folderRow.add(browseFolder, BorderLayout.EAST);
-
-        JPanel form = new JPanel(new GridLayout(0, 1, 0, 6));
-        form.add(new JLabel("File name"));
-        form.add(filenameRow);
-        form.add(new JLabel("Save to folder"));
-        form.add(folderRow);
-
-        Object[] options = {"Save", "Cancel"};
-        while (JOptionPane.showOptionDialog(
-                this, form, "Export Digital Signature",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
-                null, options, options[0]) == 0) {
-            String filename = filenameField.getText().trim();
-            if (filename.isEmpty() || filename.equals(".") || filename.equals("..")
-                    || filename.chars().anyMatch(c -> c < 32 || "<>:\"/\\|?*".indexOf(c) >= 0)) {
-                JOptionPane.showMessageDialog(this,
-                        "Enter a valid file name without path separators.",
-                        "Invalid File Name", JOptionPane.WARNING_MESSAGE);
-                continue;
-            }
-
-            File folder = new File(folderField.getText());
-            if (!folder.isDirectory()) {
-                JOptionPane.showMessageDialog(this,
-                        "Select an existing destination folder.",
-                        "Invalid Folder", JOptionPane.WARNING_MESSAGE);
-                continue;
-            }
-
-            return new File(folder, filename + ".sig");
-        }
-        return null;
-    }
-
     private boolean exportSignature(SigningResult result) {
-        File outputFile = chooseSignatureExportFile();
-        if (outputFile == null) {
-            return false;
-        }
-
-        // Ask before overwriting an existing file.
-        if (outputFile.exists()) {
-            int overwrite = JOptionPane.showConfirmDialog(
-                this,
-                "This file already exists. Do you want to replace it?",
-                "Confirm Overwrite",
-                JOptionPane.YES_NO_OPTION
-            );
-
-            if (overwrite != JOptionPane.YES_OPTION) {
-                return false;
-            }
-        }
-
         try {
-            Files.write(
-                outputFile.toPath(),
-                result.signature(),
-                java.nio.file.StandardOpenOption.CREATE,
-                java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
-            );
-
-            return true;
-
+            return SignatureExportDialog.export(this, selectedFile.getName(),
+                    selectedFile.getAbsoluteFile().getParentFile(), result.signature(),
+                    result.documentId(), eventPublisher);
         } catch (IOException ex) {
-            setStatus(
-                "Signature was created, but export failed: " + ex.getMessage(),
-                STATUS_ERROR,
-                true
-            );
-
+            JOptionPane.showMessageDialog(this,
+                    "Document was signed, but export failed: " + ex.getMessage(),
+                    "Export Failed", JOptionPane.ERROR_MESSAGE);
             return false;
         }
     }

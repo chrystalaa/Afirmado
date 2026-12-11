@@ -52,6 +52,7 @@ public class MainFrame extends JFrame {
 
     // Shared signing workflow
     private final SigningWorkflowService signingWorkflow;
+    private final EventPublisher eventPublisher;
 
     private final KeyManagementService keyMang;
 
@@ -79,6 +80,7 @@ public class MainFrame extends JFrame {
         this.activities = activities;
         this.verificationWorkflow = verificationWorkflow;
         this.keyMang = keyMang;
+        this.eventPublisher = eventPublisher;
         this.reportPanel = new ReportPanel(reportRepository, eventPublisher);
 
         // Create the signing workflow and its dependencies.
@@ -127,7 +129,7 @@ public class MainFrame extends JFrame {
             JPanel panel = switch (page) {
 
                 case "Sign Document" ->
-                    new SigningPanel(signingWorkflow, documents, keyMang);
+                    new SigningPanel(signingWorkflow, documents, keyMang, eventPublisher);
 
                 case "Verify Signature" ->
                     new VerificationPanel(
@@ -145,7 +147,8 @@ public class MainFrame extends JFrame {
                     new RecordsManagementPanel(
                         documents,
                         signatures,
-                        activities
+                        activities,
+                        eventPublisher
                     );
 
                 default ->
@@ -158,6 +161,13 @@ public class MainFrame extends JFrame {
 
     public void showPage(String page) {
         cardLayout.show(contentPanel, page);
+        if ("Records Management".equals(page)) {
+            for (java.awt.Component component : contentPanel.getComponents()) {
+                if (component instanceof RecordsManagementPanel records) {
+                    records.refreshCurrentTab();
+                }
+            }
+        }
     }
 
     /**
