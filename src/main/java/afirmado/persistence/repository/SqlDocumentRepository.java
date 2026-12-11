@@ -96,6 +96,7 @@ public class SqlDocumentRepository implements DocumentRepository {
                 }
 
                 migrateOldDocuments(conn);
+                ensureOriginalNameColumn(conn);
                 return null;
             });
 
@@ -176,6 +177,25 @@ public class SqlDocumentRepository implements DocumentRepository {
         }
     }
 
+    /** Adds filename metadata without deleting existing records. */
+    private void ensureOriginalNameColumn(Connection conn) throws SQLException {
+        boolean present = false;
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("PRAGMA table_info(documents)")) {
+            while (rs.next()) {
+                if ("original_name".equals(rs.getString("name"))) {
+                    present = true;
+                    break;
+                }
+            }
+        }
+        if (!present) {
+            try (Statement st = conn.createStatement()) {
+                st.executeUpdate("ALTER TABLE documents ADD COLUMN original_name TEXT");
+            }
+        }
+    }
+
     // ---------- save ----------
 
     @Override
@@ -189,14 +209,15 @@ public class SqlDocumentRepository implements DocumentRepository {
                 long id = nextId(conn);
 
                 String sql = """
-                    INSERT INTO documents (id, content, created_at)
-                    VALUES (?, ?, ?)
+                    INSERT INTO documents (id, content, created_at, original_name)
+                    VALUES (?, ?, ?, ?)
                 """;
 
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     ps.setLong(1, id);
                     ps.setBytes(2, document.getContent());
                     ps.setString(3, document.getCreatedAt().toString());
+                    ps.setString(4, document.getOriginalName().orElse(null));
                     ps.executeUpdate();
                 }
 
@@ -232,7 +253,7 @@ public class SqlDocumentRepository implements DocumentRepository {
             return inTransaction(conn -> {
                 String sql = """
                     UPDATE documents
-                    SET content = ?, created_at = ?
+                    SET content = ?, created_at = ?, original_name = COALESCE(?, original_name)
                     WHERE id = ?
                 """;
 
@@ -241,7 +262,8 @@ public class SqlDocumentRepository implements DocumentRepository {
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     ps.setBytes(1, document.getContent());
                     ps.setString(2, document.getCreatedAt().toString());
-                    ps.setLong(3, id);
+                    ps.setString(3, document.getOriginalName().orElse(null));
+                    ps.setLong(4, id);
                     updated = ps.executeUpdate();
                 }
 
@@ -308,7 +330,7 @@ public class SqlDocumentRepository implements DocumentRepository {
     public Optional<StoredDocument> findById(long id) {
 
         String sql = """
-            SELECT d.id, d.content, d.created_at, ls.signature
+            SELECT d.id, d.content, d.created_at, d.original_name, ls.signature
             FROM documents d
             LEFT JOIN legacy_signatures ls ON d.id = ls.document_id
             WHERE d.id = ?
@@ -327,7 +349,7 @@ public class SqlDocumentRepository implements DocumentRepository {
     public List<StoredDocument> findAll() {
 
         String sql = """
-            SELECT d.id, d.content, d.created_at, ls.signature
+            SELECT d.id, d.content, d.created_at, d.original_name, ls.signature
             FROM documents d
             LEFT JOIN legacy_signatures ls ON d.id = ls.document_id
             ORDER BY d.id DESC
@@ -380,7 +402,8 @@ public class SqlDocumentRepository implements DocumentRepository {
         Document document = new Document(
             rs.getBytes("content"),
             rs.getBytes("signature"),
-            LocalDateTime.parse(rs.getString("created_at"))
+            LocalDateTime.parse(rs.getString("created_at")),
+            rs.getString("original_name")
         );
 
         return new StoredDocument(

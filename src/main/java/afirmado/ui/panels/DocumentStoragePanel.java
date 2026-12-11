@@ -98,7 +98,7 @@ public class DocumentStoragePanel extends JPanel {
         tableScrollPane.getViewport()
             .setBackground(UITheme.SURFACE);
 
-        // Open document details when the Open column is clicked
+        // Open document details when the filename column is clicked
         // Or when a table row is double-clicked.
         table.addMouseListener(new MouseAdapter() {
 
@@ -200,7 +200,7 @@ public class DocumentStoragePanel extends JPanel {
         DocumentDetailsPanel details =
             new DocumentDetailsPanel();
 
-        details.showDocument(stored);
+        details.showDocument(stored, documents.getSignatures(stored.id()));
 
         JPanel footer = new JPanel(
             new FlowLayout(FlowLayout.RIGHT)

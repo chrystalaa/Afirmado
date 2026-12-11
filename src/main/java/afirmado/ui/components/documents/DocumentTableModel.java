@@ -22,14 +22,14 @@ public class DocumentTableModel extends AbstractTableModel {
         "ID",
         "Status",
         "Size (bytes)",
-        "Document"
+        "Original File Name"
     };
 
     private static final String[] FILTERED_COLUMNS = {
         "Date",
         "ID",
         "Size (bytes)",
-        "Document"
+        "Original File Name"
     };
 
     private final DocumentManagement documents;
@@ -165,7 +165,7 @@ public class DocumentTableModel extends AbstractTableModel {
                 case 1 -> stored.id();
                 case 2 -> StatusStyle.label(getDocumentStatus(row));
                 case 3 -> size;
-                case 4 -> "Open";
+                case 4 -> document.getOriginalName().orElse("Name unavailable");
                 default -> throw new IllegalArgumentException(
                     "Unknown column " + column
                 );
@@ -177,7 +177,7 @@ public class DocumentTableModel extends AbstractTableModel {
                         .format(StatusStyle.DATE_TIME);
                     case 1 -> stored.id();
                     case 2 -> size;
-                    case 3 -> "Open";
+                    case 3 -> document.getOriginalName().orElse("Name unavailable");
                     default -> throw new IllegalArgumentException(
                         "Unknown column " + column
                     );

@@ -132,7 +132,7 @@ public class VerificationWorkflowService {
         // VerificationService publishes the resulting event
         return verificationService.verify(
                 documentId,
-                "Document #" + documentId,
+                document.getOriginalName().orElse("Document #" + documentId),
                 documentData,
                 signature,
                 publicKey,

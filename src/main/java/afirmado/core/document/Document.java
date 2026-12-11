@@ -17,6 +17,7 @@ public class Document {
     private final byte[] content;
     private final byte[] signature;
     private final LocalDateTime createdAt;
+    private final String originalName;
 
     /**
      * Creates a new unsigned document.
@@ -42,6 +43,14 @@ public class Document {
             byte[] content,
             byte[] signature,
             LocalDateTime createdAt) {
+        this(content, signature, createdAt, null);
+    }
+
+    /**
+     * Creates a document with its original filename, when known.
+     */
+    public Document(byte[] content, byte[] signature, LocalDateTime createdAt,
+            String originalName) {
 
         if (content == null || content.length == 0) {
             throw new EmptyDocumentException();
@@ -51,6 +60,7 @@ public class Document {
             throw new IllegalArgumentException("Signature cannot be empty");
         }
 
+        this.originalName = originalName;
         this.content = content.clone();
         this.signature = (signature == null) ? null : signature.clone();
 
@@ -72,7 +82,7 @@ public class Document {
             throw new IllegalArgumentException("Signature is required");
         }
 
-        return new Document(content, signature, createdAt);
+        return new Document(content, signature, createdAt, originalName);
     }
 
     /**
@@ -107,6 +117,11 @@ public class Document {
      */
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    /** Returns the original filename, if it was recorded. */
+    public Optional<String> getOriginalName() {
+        return Optional.ofNullable(originalName);
     }
 
     /**

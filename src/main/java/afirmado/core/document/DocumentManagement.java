@@ -128,13 +128,7 @@ public class DocumentManagement {
      */
     public StoredDocument importFile(Path path) throws IOException {
 
-        byte[] content = Files.readAllBytes(path);
-
-        Document document = new Document(
-            content,
-            null,
-            LocalDateTime.now()
-        );
+        Document document = prepareFile(path);
 
         long id = repository.save(document);
 
@@ -147,6 +141,12 @@ public class DocumentManagement {
         );
 
         return new StoredDocument(id, document);
+    }
+
+    /** Reads a document for signing without adding a database record. */
+    public Document prepareFile(Path path) throws IOException {
+        return new Document(Files.readAllBytes(path), null, LocalDateTime.now(),
+                path.getFileName().toString());
     }
 
     /**
