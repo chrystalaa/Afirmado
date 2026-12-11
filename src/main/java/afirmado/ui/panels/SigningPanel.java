@@ -656,10 +656,16 @@ public class SigningPanel extends JPanel {
 
             String errorMessage = "Signing failed. Please try again.";
 
-            if (ex.getMessage() != null &&
-                ex.getMessage().toLowerCase().contains("not properly padded")) {
+            if (ex.getMessage() != null) {
 
-                errorMessage = "Incorrect password. Unable to access the selected key.";
+                String exceptionMessage = ex.getMessage().toLowerCase();
+
+                if (exceptionMessage.contains("not properly padded")) {
+                    errorMessage = "Incorrect password. Unable to access the selected key.";
+                }
+                else if (exceptionMessage.contains("already signed")) {
+                    errorMessage = "This key alias has already signed this document. Please select a different document or alias.";
+                }
             }
 
             setStatus(
@@ -667,7 +673,6 @@ public class SigningPanel extends JPanel {
                 STATUS_ERROR,
                 true
             );
-
         } finally {
 
             Arrays.fill(password, '\0');
