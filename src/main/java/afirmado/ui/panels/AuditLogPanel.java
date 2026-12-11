@@ -12,6 +12,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -21,6 +23,8 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.List;
 
 /**
@@ -124,6 +128,14 @@ public class AuditLogPanel extends JPanel {
         );
 
         actions.setBackground(UITheme.SURFACE);
+        JButton detailsButton = new JButton("View Details");
+        styleRefreshButton(detailsButton);
+        detailsButton.setEnabled(false);
+        detailsButton.addActionListener(e -> showSelectedActivity());
+        table.getSelectionModel().addListSelectionListener(e ->
+            detailsButton.setEnabled(table.getSelectedRow() >= 0));
+
+        actions.add(detailsButton);
         actions.add(refreshButton);
 
         toolbar.add(title, BorderLayout.WEST);
@@ -153,6 +165,24 @@ public class AuditLogPanel extends JPanel {
         table.setShowVerticalLines(false);
 
         table.setAutoCreateRowSorter(true);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+
+        int[] widths = {220, 200, 105, 115, 195, 460};
+        for (int i = 0; i < widths.length; i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2
+                        && javax.swing.SwingUtilities.isLeftMouseButton(e)
+                        && table.rowAtPoint(e.getPoint()) >= 0) {
+                    showSelectedActivity();
+                }
+            }
+        });
 
         // Center table contents.
         DefaultTableCellRenderer centerRenderer =
@@ -205,6 +235,35 @@ public class AuditLogPanel extends JPanel {
         );
 
         header.setDefaultRenderer(headerRenderer);
+    }
+
+    /**
+     * Displays all values for the selected record, including long details.
+     */
+    private void showSelectedActivity() {
+        int selected = table.getSelectedRow();
+        if (selected < 0) {
+            return;
+        }
+
+        int modelRow = table.convertRowIndexToModel(selected);
+        StringBuilder details = new StringBuilder();
+        for (int column = 0; column < tableModel.getColumnCount(); column++) {
+            details.append(tableModel.getColumnName(column))
+                .append(": ")
+                .append(tableModel.getValueAt(modelRow, column))
+                .append("\n\n");
+        }
+
+        JTextArea text = new JTextArea(details.toString(), 12, 48);
+        text.setEditable(false);
+        text.setLineWrap(true);
+        text.setWrapStyleWord(true);
+        text.setFont(UITheme.BODY_FONT);
+        text.setCaretPosition(0);
+
+        JOptionPane.showMessageDialog(this, new JScrollPane(text),
+            "Audit Log Details", JOptionPane.PLAIN_MESSAGE);
     }
 
     /**
