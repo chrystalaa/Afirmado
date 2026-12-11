@@ -48,7 +48,6 @@ import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
 import afirmado.core.document.DocumentManagement;
 import afirmado.core.document.StoredDocument;
@@ -709,37 +708,71 @@ public class SigningPanel extends JPanel {
 
 
 
-    private boolean exportSignature(SigningResult result) {
+    /**
+     * Lets the user choose a destination and base filename while keeping the
+     * signature extension fixed. Returns null when export is cancelled.
+     */
+    private File chooseSignatureExportFile() {
+        JTextField filenameField = new JTextField(selectedFile.getName(), 24);
+        JLabel extensionLabel = new JLabel(".sig");
+        JPanel filenameRow = new JPanel(new BorderLayout(6, 0));
+        filenameRow.add(filenameField, BorderLayout.CENTER);
+        filenameRow.add(extensionLabel, BorderLayout.EAST);
 
-        JFileChooser fileChooser = new JFileChooser();
+        JTextField folderField = new JTextField(
+                selectedFile.getAbsoluteFile().getParent(), 24);
+        folderField.setEditable(false);
+        JButton browseFolder = new JButton("Browse...");
+        browseFolder.addActionListener(e -> {
+            JFileChooser folderChooser = new JFileChooser(new File(folderField.getText()));
+            folderChooser.setDialogTitle("Select Export Folder");
+            folderChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            if (folderChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+                folderField.setText(folderChooser.getSelectedFile().getAbsolutePath());
+            }
+        });
 
-        // Suggest a filename based on the original document.
-        File defaultFile = new File(
-            selectedFile.getParentFile(),
-            selectedFile.getName() + ".sig"
-        );
+        JPanel folderRow = new JPanel(new BorderLayout(6, 0));
+        folderRow.add(folderField, BorderLayout.CENTER);
+        folderRow.add(browseFolder, BorderLayout.EAST);
 
-        fileChooser.setSelectedFile(defaultFile);
-        fileChooser.setDialogTitle("Export Digital Signature");
-        fileChooser.setFileFilter(new FileNameExtensionFilter(
-                "Digital Signature (*.sig)", "sig"));
-        fileChooser.setAcceptAllFileFilterUsed(false);
+        JPanel form = new JPanel(new GridLayout(0, 1, 0, 6));
+        form.add(new JLabel("File name"));
+        form.add(filenameRow);
+        form.add(new JLabel("Save to folder"));
+        form.add(folderRow);
 
-        int choice = fileChooser.showSaveDialog(this);
+        Object[] options = {"Save", "Cancel"};
+        while (JOptionPane.showOptionDialog(
+                this, form, "Export Digital Signature",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE,
+                null, options, options[0]) == 0) {
+            String filename = filenameField.getText().trim();
+            if (filename.isEmpty() || filename.equals(".") || filename.equals("..")
+                    || filename.chars().anyMatch(c -> c < 32 || "<>:\"/\\|?*".indexOf(c) >= 0)) {
+                JOptionPane.showMessageDialog(this,
+                        "Enter a valid file name without path separators.",
+                        "Invalid File Name", JOptionPane.WARNING_MESSAGE);
+                continue;
+            }
 
-        // User cancelled the export.
-        if (choice != JFileChooser.APPROVE_OPTION) {
-            return false;
+            File folder = new File(folderField.getText());
+            if (!folder.isDirectory()) {
+                JOptionPane.showMessageDialog(this,
+                        "Select an existing destination folder.",
+                        "Invalid Folder", JOptionPane.WARNING_MESSAGE);
+                continue;
+            }
+
+            return new File(folder, filename + ".sig");
         }
+        return null;
+    }
 
-        File outputFile = fileChooser.getSelectedFile();
-
-        // Enforce the .sig file extension.
-        if (!outputFile.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".sig")) {
-            outputFile = new File(
-                outputFile.getParentFile(),
-                outputFile.getName() + ".sig"
-            );
+    private boolean exportSignature(SigningResult result) {
+        File outputFile = chooseSignatureExportFile();
+        if (outputFile == null) {
+            return false;
         }
 
         // Ask before overwriting an existing file.
